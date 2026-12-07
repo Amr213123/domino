@@ -37,6 +37,8 @@ const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audi
 const CHAT_KEEP = 80;
 const CHAT_MAX_TEXT = 200;
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢'];
+/* quick-chat phrases: only the key travels, each client renders it in its own language */
+const QUICK_KEYS = ['attack', 'retreat', 'group', 'wait', 'nice', 'safe', 'bravo', 'start', 'sorry', 'thanks'];
 
 /* ---------------- helpers ---------------- */
 
@@ -588,32 +590,65 @@ export class Room {
     if (!id) return null;
     const r = (this.room.chat || []).find((x) => x.id === String(id));
     if (!r || r.sys || r.deleted) return null;
-    const preview = r.text ? r.text : (r.voice ? '🎤' : '');
-    return { id: r.id, name: r.name || '', text: String(preview).slice(0, 80) };
-  }
-
-  typingNames() {
-    const t = (this.room && this.room.typing) || {};
-    const now = Date.now();
-    const out = [];
-    for (const k of Object.keys(t)) if (now - t[k] < 5000) out.push(k);
+    const preview = r.text ? r.text : (r.q ? '' : (r.voice ? '🎤' : ''));
+    const out = { id: r.id, name: r.name || '', text: String(preview).slice(0, 80) };
+    if (r.q) out.q = r.q;
     return out;
   }
 
+  /* seat -> team (teams mode only), -1 when the mode has no teams */
+  teamIndex(name) {
+    if (!this.room) return -1;
+    const mode = Engine.MODES[this.room.mode];
+    if (!mode || !mode.teams) return -1;
+    const seat = (this.room.players || []).findIndex((p) => p.name === name);
+    return seat < 0 ? -1 : seat % 2;
+  }
+
+  typingNames(ch) {
+    const t = (this.room && this.room.typing) || {};
+    const now = Date.now();
+    const out = [];
+    for (const k of Object.keys(t)) {
+      const v = t[k];
+      const at = typeof v === 'number' ? v : ((v && v.at) || 0);
+      const c = typeof v === 'number' ? 'all' : ((v && v.ch) || 'all');
+      if (now - at < 5000 && c === (ch || 'all')) out.push(k);
+    }
+    return out;
+  }
+
+  /* typing per viewer: team typing only for people on the same team */
+  typingView(seat) {
+    const ps = (this.room && this.room.players) || [];
+    const me = ps[seat] ? ps[seat].name : '';
+    const myTeam = this.teamIndex(me);
+    let team = this.typingNames('team');
+    team = myTeam < 0 ? [] : team.filter((n) => this.teamIndex(n) === myTeam);
+    return { all: this.typingNames('all'), team: team };
+  }
+
   /* chat as each client should see it: delivery + read marks resolved here */
-  viewChat() {
+  viewChat(seat) {
     const chat = (this.room && this.room.chat) || [];
     const humans = (this.room.players || []).filter((p) => !p.isBot);
     const online = humans.filter((p) => this.isConnected(p.name)).map((p) => p.name);
     const ack = (this.room && this.room.ack) || {};
     const seen = (this.room && this.room.seen) || {};
-    return chat.map((m) => {
+    const me = (this.room.players || [])[seat];
+    const myTeam = me ? this.teamIndex(me.name) : -1;
+    return chat.filter((m) => {
+      if (m.sys) return true;
+      if (m.ch !== 'team') return true;
+      return myTeam >= 0 && m.team === myTeam;
+    }).map((m) => {
       if (m.sys) return m;
       const others = online.filter((n) => n !== m.name);
       const delivered = others.length ? others.every((n) => (ack[n] || 0) >= m.seq) : false;
       const read = others.length ? others.every((n) => (seen[n] || 0) >= m.seq) : false;
       return {
         id: m.id, seq: m.seq, ts: m.ts, name: m.name, text: m.text,
+        q: m.q, ch: m.ch || 'all', team: m.team,
         voice: m.voice, replyTo: m.replyTo, reactions: m.reactions,
         deleted: !!m.deleted, delivered: delivered, read: read
       };
@@ -658,8 +693,6 @@ export class Room {
   broadcast() {
     if (!this.room) return;
     const room = this.publicRoom();
-    const chat = this.viewChat();
-    const typing = this.typingNames();
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
       const seat = this.room.players.findIndex((p) => p.name === a.user);
@@ -669,8 +702,8 @@ export class Room {
         room: room,
         you: seat,
         game: this.room.match ? Engine.viewFor(this.room.match, seat) : null,
-        chat: chat,
-        typing: typing
+        chat: this.viewChat(seat),
+        typing: this.typingView(seat)
       });
     }
   }
@@ -791,7 +824,27 @@ export class Room {
       case 'chat': {
         const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
         if (!text) return;
-        this.chatEntry({ name: user, text: text, replyTo: this.resolveReply(msg.replyTo), reactions: {} });
+        const ch = msg.ch === 'team' ? 'team' : 'all';
+        const team = ch === 'team' ? this.teamIndex(user) : -1;
+        if (ch === 'team' && team < 0) return;
+        this.chatEntry({
+          name: user, text: text, ch: ch, team: team,
+          replyTo: this.resolveReply(msg.replyTo), reactions: {}
+        });
+        if (this.room.typing) delete this.room.typing[user];
+        await this.trimChat();
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
+      case 'chatQuick': {
+        const key = String(msg.key || '');
+        if (QUICK_KEYS.indexOf(key) < 0) return;
+        const ch = msg.ch === 'team' ? 'team' : 'all';
+        const team = ch === 'team' ? this.teamIndex(user) : -1;
+        if (ch === 'team' && team < 0) return;
+        this.chatEntry({ name: user, text: '', q: key, ch: ch, team: team, reactions: {} });
         if (this.room.typing) delete this.room.typing[user];
         await this.trimChat();
         await this.save();
@@ -811,8 +864,12 @@ export class Room {
         const id = voiceId();
         try { await this.ctx.storage.put('v:' + id, bytes.buffer); } catch (e) { return; }
         if (!this.room.voiceIds) this.room.voiceIds = [];
+        const vch = msg.ch === 'team' ? 'team' : 'all';
+        const vteam = vch === 'team' ? this.teamIndex(user) : -1;
+        if (vch === 'team' && vteam < 0) return;
         this.chatEntry({
-          name: user, replyTo: this.resolveReply(msg.replyTo), reactions: {},
+          name: user, ch: vch, team: vteam,
+          replyTo: this.resolveReply(msg.replyTo), reactions: {},
           voice: { id: id, dur: Math.round(dur * 10) / 10, mime: mime, size: bytes.byteLength }
         });
         this.room.voiceIds.push(id);
@@ -848,6 +905,7 @@ export class Room {
         if (m.voice && m.voice.id) await this.dropVoice(m.voice.id);
         m.deleted = true;
         delete m.text;
+        delete m.q;
         delete m.voice;
         delete m.reactions;
         delete m.replyTo;
@@ -869,10 +927,29 @@ export class Room {
 
       case 'typing': {
         if (!this.room.typing) this.room.typing = {};
-        if (msg.on) this.room.typing[user] = Date.now();
+        const tch = msg.ch === 'team' ? 'team' : 'all';
+        if (msg.on) this.room.typing[user] = { at: Date.now(), ch: tch };
         else delete this.room.typing[user];
-        const payload = JSON.stringify({ t: 'typing', names: this.typingNames() });
         for (const w of this.ctx.getWebSockets()) {
+          const a = w.deserializeAttachment() || {};
+          const s2 = this.room.players.findIndex((p) => p.name === a.user);
+          if (s2 < 0) continue;
+          wsSend(w, { t: 'typing', ch: this.typingView(s2) });
+        }
+        return;
+      }
+
+      /* WebRTC voice: relay offers, answers and ICE between two players in this room */
+      case 'rtc': {
+        const to = String(msg.to || '');
+        const kind = String(msg.kind || '');
+        if (!to || to === user) return;
+        if (['offer', 'answer', 'ice', 'bye', 'hello'].indexOf(kind) < 0) return;
+        if (!this.room.players.some((p) => p.name === to)) return;
+        const payload = JSON.stringify({ t: 'rtc', from: user, kind: kind, data: msg.data || null });
+        for (const w of this.ctx.getWebSockets()) {
+          const a = w.deserializeAttachment() || {};
+          if (a.user !== to) continue;
           try { w.send(payload); } catch (e) { /* gone */ }
         }
         return;

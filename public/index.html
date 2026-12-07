@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#eff6f0">
 <title>دومينو أونلاين</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/styles.css?v=6">
+<link rel="stylesheet" href="/styles.css?v=7">
 </head>
 <body>
 
@@ -131,28 +131,64 @@
         </div>
       </div>
 
-      <div class="panel chat-panel">
-        <div class="chat-head">
-          <h2 class="panel-title" data-i18n="chat">الشات</h2>
-          <span id="chat-presence" class="chat-presence"></span>
-        </div>
-        <div id="chat-wrap" class="chat-wrap">
-          <div id="chat-list" class="chat-list"></div>
-          <button id="chat-jump" class="chat-jump hidden" type="button"></button>
-        </div>
-        <div id="chat-typing" class="chat-typing"></div>
-        <div id="reply-bar" class="reply-bar hidden"></div>
-        <div id="chat-input" class="chat-input">
-          <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
-          <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">
-          <button id="btn-send" class="btn gold" data-i18n="send">ارسال</button>
-          <div id="rec-bar" class="rec-bar hidden">
-            <span class="rec-dot"></span>
-            <span id="rec-time" class="rec-time">0:00</span>
-            <button id="rec-cancel" class="btn ghost sm" type="button" data-i18n="cancel">إلغاء</button>
-            <button id="rec-send" class="btn gold sm" type="button" data-i18n="send">ارسال</button>
+      <div class="chat-col" id="chat-col">
+        <div class="panel chat-panel" id="chat-panel">
+          <div class="chat-head">
+            <h2 class="panel-title" data-i18n="chat">الشات</h2>
+            <button id="chat-members" class="chat-presence" type="button" data-ttl="members">
+              <i class="cdot"></i><span id="chat-presence"></span>
+            </button>
+            <button id="chat-min" class="chat-tool" type="button" data-ttl="chatMin">▾</button>
+            <button id="chat-hide" class="chat-tool" type="button" data-ttl="chatHide">✕</button>
+          </div>
+          <div id="chat-members-list" class="chat-members hidden"></div>
+          <div class="chat-tabs" id="chat-tabs">
+            <button class="ctab on" type="button" data-ch="all"><span data-i18n="chAll">الكل</span><i class="ctab-badge hidden" data-chb="all"></i></button>
+            <button class="ctab" type="button" data-ch="team"><span data-i18n="chTeam">الفريق</span><i class="ctab-badge hidden" data-chb="team"></i></button>
+          </div>
+          <div class="voice-bar" id="voice-bar">
+            <div class="vb-top">
+              <span id="voice-state" class="vb-state"></span>
+              <button id="voice-power" class="vb-power" type="button">تشغيل الصوت</button>
+            </div>
+            <div class="vb-bot" id="voice-ctrl">
+              <button id="voice-ptt" class="vb-ptt" type="button" data-ttl="voicePttHint"></button>
+              <button id="voice-mode" class="vb-chip" type="button"></button>
+              <button id="voice-mute" class="vb-chip" type="button"></button>
+              <span id="voice-vu" class="vb-vu"><i></i></span>
+            </div>
+          </div>
+          <div id="chat-sys" class="chat-sys hidden"></div>
+          <div id="chat-wrap" class="chat-wrap">
+            <div id="chat-list" class="chat-list"></div>
+            <button id="chat-jump" class="chat-jump hidden" type="button"></button>
+          </div>
+          <div id="chat-typing" class="chat-typing"></div>
+          <div id="reply-bar" class="reply-bar hidden"></div>
+          <div id="quick-panel" class="quick-panel hidden">
+            <div class="qp-head"><span data-i18n="quickTitle">رسايل سريعة</span><button id="qp-close" class="qp-x" type="button">✕</button></div>
+            <div id="qp-grid" class="qp-grid"></div>
+          </div>
+          <div id="chat-input" class="chat-input">
+            <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
+            <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">
+            <button id="btn-quick" class="btn qbtn" type="button" data-ttl="quickTitle">⚡</button>
+            <button id="btn-send" class="btn gold" data-i18n="send">ارسال</button>
+            <div id="rec-bar" class="rec-bar hidden">
+              <span class="rec-dot"></span>
+              <span id="rec-time" class="rec-time">0:00</span>
+              <span id="rec-hint" class="rec-hint"></span>
+              <button id="rec-cancel" class="btn ghost sm" type="button" data-i18n="cancel">إلغاء</button>
+              <button id="rec-send" class="btn gold sm" type="button" data-i18n="send">ارسال</button>
+            </div>
           </div>
         </div>
+        <div id="chat-bubble" class="chat-bubble hidden" role="button" tabindex="0">
+          <span class="cb-ico">💬</span>
+          <span class="cb-body"><b class="cb-name"></b><span class="cb-last"></span></span>
+          <i class="cb-badge hidden">0</i>
+        </div>
+        <button id="chat-chip" class="chat-chip hidden" type="button" data-ttl="chatShow">💬<i class="cb-badge hidden">0</i></button>
       </div>
     </div>
   </section>
@@ -181,7 +217,7 @@
 <div id="toast" class="toast hidden"></div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=6"></script>
-<script src="/app.js?v=6"></script>
+<script src="/game.js?v=7"></script>
+<script src="/app.js?v=7"></script>
 </body>
 </html>
