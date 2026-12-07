@@ -3,8 +3,9 @@
    Pure functions over a plain-JSON match state.
    ============================================================ */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.DominoEngine = factory();
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  if (root && !root.DominoEngine) root.DominoEngine = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
