@@ -11,19 +11,19 @@
 
   var MODES = {
     '101': {
-      id: '101', name: '101', sub: 'لاعبين اتنين',
+      id: '101', name: '1vs1', sub: 'لاعب ضد لاعب',
       players: 2, handSize: 7, target: 101, teams: false, noDoubleBlank: false
     },
     '151-3': {
-      id: '151-3', name: '151 ثلاثي', sub: 'تلات لاعبين',
+      id: '151-3', name: '3 لاعبين', sub: 'كل واحد لوحده',
       players: 3, handSize: 9, target: 151, teams: false, noDoubleBlank: true
     },
     '151-4t': {
-      id: '151-4t', name: '151 فرق', sub: 'أربعة، فريقين متقابلين',
+      id: '151-4t', name: '2vs2', sub: 'فريقين متقابلين',
       players: 4, handSize: 7, target: 151, teams: true, noDoubleBlank: false
     },
     '151-4s': {
-      id: '151-4s', name: '151 فردي', sub: 'أربعة، كل واحد لوحده',
+      id: '151-4s', name: '4 لاعبين', sub: 'كل واحد لوحده',
       players: 4, handSize: 7, target: 151, teams: false, noDoubleBlank: false
     }
   };
