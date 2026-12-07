@@ -541,6 +541,7 @@
     if (Rec.isActive()) Rec.stop(false);
     stopVoices();
     stopTyping();
+    closeActPop();
     state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = [];
     state.room = null; state.game = null; state.chat = []; state.prevGame = null;
     openSocket(null);
@@ -1276,7 +1277,7 @@
 
   /* ---------------- live chat ---------------- */
 
-  var REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+  var REACTIONS = ['👍', '❤️', '😂', '😮', '😢'];
 
   function two(x) { return (x < 10 ? '0' : '') + x; }
   function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '/' + d.getMonth() + '/' + d.getDate(); }
@@ -1381,41 +1382,130 @@
     box.textContent = label + ' ' + (names.length > 1 ? t('typingMany') : t('typingOne'));
   }
 
-  function actionBar(m) {
-    var wrap = el('div', 'msg-act');
-    var open = state.chatAct === m.id;
-    var menu = el('button', 'act-btn' + (open ? ' on' : ''), '⋯');
-    menu.type = 'button';
-    menu.title = t('react');
-    menu.addEventListener('click', function (e) {
-      e.stopPropagation();
-      state.chatAct = open ? '' : m.id;
-      renderChat();
-    });
-    wrap.appendChild(menu);
-    if (!open) return wrap;
+  /* ---- floating message menu: one node, fixed position, never in the list ---- */
+  var actPop = null;
+
+  function actBtnState() {
+    var btns = document.querySelectorAll('#chat-list .act-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-mid') === state.chatAct);
+    }
+  }
+
+  function closeActPop() {
+    if (actPop && actPop.parentNode) actPop.parentNode.removeChild(actPop);
+    actPop = null;
+    document.removeEventListener('pointerdown', onActDocDown, true);
+    document.removeEventListener('keydown', onActKey, true);
+    window.removeEventListener('resize', closeActPop, true);
+    var list = $('chat-list');
+    if (list) list.removeEventListener('scroll', closeActPop, true);
+    if (state.chatAct) { state.chatAct = ''; actBtnState(); }
+  }
+
+  function onActDocDown(e) {
+    if (!actPop) return;
+    if (actPop.contains(e.target)) return;
+    if (e.target && e.target.closest && e.target.closest('.act-btn')) return;
+    closeActPop();
+  }
+
+  function onActKey(e) {
+    if (e.key === 'Escape' || e.key === 'Esc') closeActPop();
+  }
+
+  function placeActPop(pop, anchor) {
+    var r = anchor.getBoundingClientRect();
+    var pr = pop.getBoundingClientRect();
+    var panel = document.querySelector('.chat-panel');
+    var box = panel ? panel.getBoundingClientRect()
+      : { left: 8, top: 8, right: window.innerWidth - 8, bottom: window.innerHeight - 8 };
+    var pad = 8;
+    var left = r.right - pr.width;
+    if (left < box.left + pad) left = box.left + pad;
+    if (left + pr.width > box.right - pad) left = box.right - pad - pr.width;
+    var top = r.bottom + 6;
+    if (top + pr.height > box.bottom - pad) top = r.top - 6 - pr.height;
+    if (top < box.top + pad) top = box.top + pad;
+    if (top + pr.height > window.innerHeight - pad) top = Math.max(pad, window.innerHeight - pad - pr.height);
+    if (left + pr.width > window.innerWidth - pad) left = Math.max(pad, window.innerWidth - pad - pr.width);
+    if (left < pad) left = pad;
+    pop.style.left = Math.round(left) + 'px';
+    pop.style.top = Math.round(top) + 'px';
+  }
+
+  function reanchorActPop() {
+    if (!actPop) return;
+    var btn = document.querySelector('#chat-list .act-btn[data-mid="' + state.chatAct + '"]');
+    if (!btn) { closeActPop(); return; }
+    placeActPop(actPop, btn);
+  }
+
+  function openActPop(m, anchor) {
+    var wasOpen = !!actPop && state.chatAct === m.id;
+    closeActPop();
+    if (wasOpen) return;
+    state.chatAct = m.id;
+    actBtnState();
+    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
     var pop = el('div', 'act-pop');
+    pop.setAttribute('role', 'menu');
+    pop.style.cssText = 'position:fixed;z-index:90;width:186px;padding:7px;border-radius:12px;left:0;top:0;' +
+      'background:' + (dark ? '#12291e' : '#ffffff') + ';' +
+      'border:1px solid ' + (dark ? 'rgba(255,255,255,.18)' : 'rgba(20,50,35,.16)') + ';' +
+      'box-shadow:0 16px 36px rgba(0,0,0,' + (dark ? '.55' : '.18') + ');' +
+      'color:' + (dark ? '#eaf1ec' : '#16241c') + ';';
     var emo = el('div', 'act-emo');
+    emo.style.cssText = 'display:flex;justify-content:space-between;gap:2px;margin-bottom:5px;';
     REACTIONS.forEach(function (k) {
       var b = el('button', 'act-emo-b', k);
       b.type = 'button';
-      b.addEventListener('click', function () { state.chatAct = ''; send({ t: 'chatReact', id: m.id, emoji: k }); });
+      b.style.cssText = 'border:0;background:transparent;font-size:17px;line-height:1;padding:3px 2px;border-radius:8px;cursor:pointer;color:inherit;';
+      b.addEventListener('click', function () {
+        closeActPop();
+        send({ t: 'chatReact', id: m.id, emoji: k });
+      });
       emo.appendChild(b);
     });
     pop.appendChild(emo);
     var rows = el('div', 'act-rows');
-    var rep = el('button', 'act-row', t('reply'));
-    rep.type = 'button';
-    rep.addEventListener('click', function () { state.chatAct = ''; startReply(m); });
-    rows.appendChild(rep);
+    rows.style.cssText = 'display:flex;flex-direction:column;';
+    function row(label, danger, fn) {
+      var b = el('button', 'act-row' + (danger ? ' danger' : ''), label);
+      b.type = 'button';
+      b.style.cssText = 'display:block;width:100%;text-align:start;font:inherit;font-size:13px;padding:7px 9px;border:0;border-radius:8px;background:transparent;cursor:pointer;color:' +
+        (danger ? (dark ? '#ff9d9d' : '#b03030') : 'inherit') + ';';
+      b.addEventListener('click', function () { closeActPop(); fn(); });
+      rows.appendChild(b);
+    }
+    row(t('reply'), false, function () { startReply(m); });
     if (!m.deleted && (m.name === state.user || state.admin)) {
-      var del = el('button', 'act-row danger', t('delete'));
-      del.type = 'button';
-      del.addEventListener('click', function () { state.chatAct = ''; send({ t: 'chatDelete', id: m.id }); });
-      rows.appendChild(del);
+      row(t('delete'), true, function () { send({ t: 'chatDelete', id: m.id }); });
     }
     pop.appendChild(rows);
-    wrap.appendChild(pop);
+    document.body.appendChild(pop);
+    actPop = pop;
+    placeActPop(pop, anchor);
+    setTimeout(function () {
+      document.addEventListener('pointerdown', onActDocDown, true);
+      document.addEventListener('keydown', onActKey, true);
+      window.addEventListener('resize', closeActPop, true);
+      var list = $('chat-list');
+      if (list) list.addEventListener('scroll', closeActPop, true);
+    }, 0);
+  }
+
+  function actionBar(m) {
+    var wrap = el('div', 'msg-act');
+    var btn = el('button', 'act-btn' + (state.chatAct === m.id ? ' on' : ''), '⋯');
+    btn.type = 'button';
+    btn.title = t('react');
+    btn.setAttribute('data-mid', m.id);
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      openActPop(m, btn);
+    });
+    wrap.appendChild(btn);
     return wrap;
   }
 
@@ -1546,6 +1636,7 @@
     }
     state.chatCount = msgs.length;
     updateJump(state.unread || 0);
+      reanchorActPop();
   }
 
   var ackTimer = 0, seenTimer = 0;

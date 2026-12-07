@@ -36,7 +36,7 @@ const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audi
 /* live chat */
 const CHAT_KEEP = 80;
 const CHAT_MAX_TEXT = 200;
-const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢'];
 
 /* ---------------- helpers ---------------- */
 
