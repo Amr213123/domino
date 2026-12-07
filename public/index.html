@@ -132,8 +132,16 @@
       </div>
 
       <div class="panel chat-panel">
-        <h2 class="panel-title" data-i18n="chat">الشات</h2>
-        <div id="chat-list" class="chat-list"></div>
+        <div class="chat-head">
+          <h2 class="panel-title" data-i18n="chat">الشات</h2>
+          <span id="chat-presence" class="chat-presence"></span>
+        </div>
+        <div id="chat-wrap" class="chat-wrap">
+          <div id="chat-list" class="chat-list"></div>
+          <button id="chat-jump" class="chat-jump hidden" type="button"></button>
+        </div>
+        <div id="chat-typing" class="chat-typing"></div>
+        <div id="reply-bar" class="reply-bar hidden"></div>
         <div id="chat-input" class="chat-input">
           <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
           <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">

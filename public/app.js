@@ -115,7 +115,27 @@
     noUsers:      ['مفيش مستخدمين', 'No users'],
     closedOk:     ['الغرفة اتقفلت', 'Room closed'],
     kickedOk:     ['اللاعب اتطرد', 'Player removed'],
-    errKicked:    ['المشرف طردك من الغرفة', 'An admin removed you from the room']
+    errKicked:    ['المشرف طردك من الغرفة', 'An admin removed you from the room'],
+    today:        ['اليوم', 'Today'],
+    yesterday:    ['أمس', 'Yesterday'],
+    newMsgs:      ['رسالة جديدة', 'new'],
+    reply:        ['رد', 'Reply'],
+    delete:       ['حذف', 'Delete'],
+    react:        ['تفاعل', 'React'],
+    cancelReply:  ['إلغاء الرد', 'Cancel reply'],
+    deletedMsg:   ['الرسالة اتشالت', 'This message was deleted'],
+    stSent:       ['اتبعتت', 'Sent'],
+    stDelivered:  ['اتوصلت', 'Delivered'],
+    stRead:       ['اتقرأت', 'Read'],
+    sysJoin:      ['انضم للغرفة', 'joined the room'],
+    sysLeave:     ['خرج من الغرفة', 'left the room'],
+    sysKick:      ['اتطرد من الغرفة', 'was removed from the room'],
+    sysJoinYou:   ['انت انضميت للغرفة', 'You joined the room'],
+    sysLeaveYou:  ['انت خرجت من الغرفة', 'You left the room'],
+    sysKickYou:   ['انت اتطردت من الغرفة', 'You were removed from the room'],
+    online:       ['متصل', 'online'],
+    typingOne:    ['بيكتب…', 'is typing…'],
+    typingMany:   ['بيكتبوا…', 'are typing…']
   };
 
   function t(k) {
@@ -147,6 +167,10 @@
     you: -1,
     game: null,
     chat: [],
+    typing: [],
+    unread: 0,
+    chatAct: '',
+    replyTo: null,
     selected: '',
     sound: true,
     admin: false,
@@ -179,6 +203,8 @@
   var ICON_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 4.6v14.8L20 12z"/></svg>';
   var ICON_PAUSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6.2" y="4.8" width="4.4" height="14.4" rx="1.2"/><rect x="13.4" y="4.8" width="4.4" height="14.4" rx="1.2"/></svg>';
   var ICON_SPIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3.4a8.6 8.6 0 1 0 8.6 8.6"/></svg>';
+  var ICON_TICK1 = '<svg ' + SVG + '><path d="M4.5 12.6l4.8 4.8L20 6.6"/></svg>';
+  var ICON_TICK2 = '<svg ' + SVG + '><path d="M2.4 12.7l4.5 4.5L15 8.2"/><path d="M9.2 15.6l1.7 1.6L19.6 8.2"/></svg>';
 
   /* ---------------- sound (WebAudio, no files) ---------------- */
 
@@ -330,6 +356,7 @@
     paintSound();
     paintMic();
     applyTheme();
+    renderReplyBar();
     if (state.screen === 'admin') loadAdmin();
   }
 
@@ -513,6 +540,8 @@
   function connectLobby() {
     if (Rec.isActive()) Rec.stop(false);
     stopVoices();
+    stopTyping();
+    state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = [];
     state.room = null; state.game = null; state.chat = []; state.prevGame = null;
     openSocket(null);
   }
@@ -548,8 +577,14 @@
         state.you = (typeof msg.you === 'number') ? msg.you : -1;
         state.game = msg.game || null;
         state.chat = msg.chat || [];
+        state.typing = msg.typing || [];
         handleSounds(state.game);
         renderRoom();
+        sendAck();
+        return;
+      case 'typing':
+        state.typing = msg.names || [];
+        renderTyping();
         return;
       case 'voiceData':
         loadVoiceData(msg.id, msg.mime, msg.dur, msg.data);
@@ -943,7 +978,12 @@
     v.els.play.classList.toggle('playing', playing);
     var pct = 0;
     if (v.audio && v.dur) pct = Math.min(100, Math.max(0, (v.audio.currentTime / v.dur) * 100));
-    v.els.fill.style.width = pct.toFixed(1) + '%';
+    if (v.els.fill) {
+      var rtl = document.documentElement.getAttribute('dir') === 'rtl';
+      v.els.fill.style.clipPath = rtl
+        ? 'inset(0 0 0 ' + (100 - pct).toFixed(1) + '%)'
+        : 'inset(0 ' + (100 - pct).toFixed(1) + '% 0 0)';
+    }
     v.els.dur.textContent = fmtDur(v.dur);
     v.els.node.classList.toggle('missing', !!v.missing);
   }
@@ -1000,31 +1040,6 @@
     Object.keys(VOICE).forEach(function (k) {
       if (VOICE[k].audio) { try { VOICE[k].audio.pause(); } catch (e) {} }
     });
-  }
-
-  function voiceNode(m) {
-    var v = voiceEntry(m.voice.id);
-    if (m.voice.dur) v.dur = Number(m.voice.dur) || v.dur;
-    if (m.voice.mime && !v.mime) v.mime = m.voice.mime;
-    var node = el('div', 'msg voice' + (m.name === state.user ? ' mine' : ''));
-    node.appendChild(whoNode(m));
-    var row = el('div', 'voice-row');
-    var play = el('button', 'vplay');
-    play.type = 'button';
-    play.title = t('voiceMsg');
-    play.setAttribute('aria-label', t('voiceMsg'));
-    play.addEventListener('click', function () { toggleVoice(m.voice.id); });
-    var bar = el('div', 'vbar');
-    var fill = el('div', 'vfill');
-    bar.appendChild(fill);
-    bar.addEventListener('click', function () { toggleVoice(m.voice.id); });
-    var dur = el('span', 'vdur', '');
-    row.appendChild(play); row.appendChild(bar); row.appendChild(dur);
-    node.appendChild(row);
-    v.els = { node: node, play: play, fill: fill, dur: dur };
-    ensureVoice(m.voice.id);
-    paintVoice(m.voice.id);
-    return node;
   }
 
   /* recorder: MediaRecorder -> base64 -> room socket */
@@ -1259,37 +1274,329 @@
     });
   }
 
-  /* ---------------- chat ---------------- */
+  /* ---------------- live chat ---------------- */
+
+  var REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
+  function two(x) { return (x < 10 ? '0' : '') + x; }
+  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '/' + d.getMonth() + '/' + d.getDate(); }
+  function fmtClock(ts) { var d = new Date(ts); return n(two(d.getHours()) + ':' + two(d.getMinutes())); }
+  function dayLabel(ts) {
+    var d = new Date(ts);
+    var k = dayKey(ts);
+    if (k === dayKey(Date.now())) return t('today');
+    if (k === dayKey(Date.now() - 86400000)) return t('yesterday');
+    return n(d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate());
+  }
+
+  function sysText(m) {
+    var self = m.who === state.user;
+    if (m.sys === 'join') return self ? t('sysJoinYou') : (m.who || '') + ' ' + t('sysJoin');
+    if (m.sys === 'leave') return self ? t('sysLeaveYou') : (m.who || '') + ' ' + t('sysLeave');
+    if (m.sys === 'kick') return self ? t('sysKickYou') : (m.who || '') + ' ' + t('sysKick');
+    return m.who || '';
+  }
+
+  function ticks(m) {
+    var s = el('span', 'ticks' + (m.read ? ' read' : ''));
+    s.innerHTML = (m.delivered || m.read) ? ICON_TICK2 : ICON_TICK1;
+    s.title = m.read ? t('stRead') : (m.delivered ? t('stDelivered') : t('stSent'));
+    return s;
+  }
+
+  function reactionsRow(m) {
+    if (!m.reactions) return null;
+    var keys = Object.keys(m.reactions).filter(function (k) { return m.reactions[k] && m.reactions[k].length; });
+    if (!keys.length) return null;
+    var row = el('div', 'reacts');
+    keys.forEach(function (k) {
+      var mine = m.reactions[k].indexOf(state.user) >= 0;
+      var chip = el('button', 'react' + (mine ? ' mine' : ''), k + ' ' + n(m.reactions[k].length));
+      chip.type = 'button';
+      chip.title = m.reactions[k].join(', ');
+      chip.addEventListener('click', function () { send({ t: 'chatReact', id: m.id, emoji: k }); });
+      row.appendChild(chip);
+    });
+    return row;
+  }
+
+  function startReply(m) {
+    state.replyTo = { id: m.id, name: m.name, text: m.text || (m.voice ? '🎤' : '') };
+    renderReplyBar();
+    var inp = $('chat-text');
+    if (inp) inp.focus();
+  }
+
+  function renderReplyBar() {
+    var bar = $('reply-bar');
+    if (!bar) return;
+    clear(bar);
+    if (!state.replyTo) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    var nm = el('span', 'rb-name', state.replyTo.name === state.user ? t('you') : state.replyTo.name);
+    var tx = el('span', 'rb-text', state.replyTo.text);
+    var x = el('button', 'rb-x', '✕');
+    x.type = 'button';
+    x.title = t('cancelReply');
+    x.addEventListener('click', function () { state.replyTo = null; renderReplyBar(); });
+    bar.appendChild(nm);
+    bar.appendChild(tx);
+    bar.appendChild(x);
+  }
+
+  function scrollToMsg(id) {
+    var list = $('chat-list');
+    if (!list) return;
+    var node = list.querySelector('[data-mid="' + id + '"]');
+    if (!node) return;
+    node.scrollIntoView({ block: 'center' });
+    node.classList.add('flash');
+    setTimeout(function () { node.classList.remove('flash'); }, 900);
+  }
+
+  function updateJump(count) {
+    var b = $('chat-jump');
+    if (!b) return;
+    if (!count) { b.classList.add('hidden'); return; }
+    b.classList.remove('hidden');
+    b.textContent = '↓ ' + n(count) + ' ' + t('newMsgs');
+  }
+
+  function renderPresence() {
+    var box = $('chat-presence');
+    if (!box) return;
+    clear(box);
+    var ps = (state.room && state.room.players) || [];
+    var on = ps.filter(function (p) { return p.connected; }).length;
+    box.appendChild(el('i', 'cdot'));
+    box.appendChild(document.createTextNode(n(on) + ' ' + t('online')));
+  }
+
+  function renderTyping() {
+    var box = $('chat-typing');
+    if (!box) return;
+    var names = (state.typing || []).filter(function (nm) { return nm !== state.user; });
+    if (!names.length) { box.textContent = ''; return; }
+    var label = names.join('، ');
+    box.textContent = label + ' ' + (names.length > 1 ? t('typingMany') : t('typingOne'));
+  }
+
+  function actionBar(m) {
+    var wrap = el('div', 'msg-act');
+    var open = state.chatAct === m.id;
+    var menu = el('button', 'act-btn' + (open ? ' on' : ''), '⋯');
+    menu.type = 'button';
+    menu.title = t('react');
+    menu.addEventListener('click', function (e) {
+      e.stopPropagation();
+      state.chatAct = open ? '' : m.id;
+      renderChat();
+    });
+    wrap.appendChild(menu);
+    if (!open) return wrap;
+    var pop = el('div', 'act-pop');
+    var emo = el('div', 'act-emo');
+    REACTIONS.forEach(function (k) {
+      var b = el('button', 'act-emo-b', k);
+      b.type = 'button';
+      b.addEventListener('click', function () { state.chatAct = ''; send({ t: 'chatReact', id: m.id, emoji: k }); });
+      emo.appendChild(b);
+    });
+    pop.appendChild(emo);
+    var rows = el('div', 'act-rows');
+    var rep = el('button', 'act-row', t('reply'));
+    rep.type = 'button';
+    rep.addEventListener('click', function () { state.chatAct = ''; startReply(m); });
+    rows.appendChild(rep);
+    if (!m.deleted && (m.name === state.user || state.admin)) {
+      var del = el('button', 'act-row danger', t('delete'));
+      del.type = 'button';
+      del.addEventListener('click', function () { state.chatAct = ''; send({ t: 'chatDelete', id: m.id }); });
+      rows.appendChild(del);
+    }
+    pop.appendChild(rows);
+    wrap.appendChild(pop);
+    return wrap;
+  }
+
+  function voiceRow(m) {
+    var v = voiceEntry(m.voice.id);
+    if (m.voice.dur) v.dur = Number(m.voice.dur) || v.dur;
+    if (m.voice.mime && !v.mime) v.mime = m.voice.mime;
+    var row = el('div', 'voice-row');
+    var play = el('button', 'vplay');
+    play.type = 'button';
+    play.title = t('voiceMsg');
+    play.setAttribute('aria-label', t('voiceMsg'));
+    play.addEventListener('click', function () { toggleVoice(m.voice.id); });
+    var wave = el('div', 'vwave');
+    var seed = 7;
+    for (var i = 0; i < m.voice.id.length; i++) seed = (seed * 31 + m.voice.id.charCodeAt(i)) % 9973;
+    var base = el('div', 'vbars');
+    var on = el('div', 'vbars on');
+    for (var j = 0; j < 18; j++) {
+      seed = (seed * 61 + 17) % 9973;
+      var h = 24 + (seed % 70);
+      var b1 = el('i'); b1.style.height = h + '%';
+      var b2 = el('i'); b2.style.height = h + '%';
+      base.appendChild(b1); on.appendChild(b2);
+    }
+    wave.appendChild(base);
+    wave.appendChild(on);
+    wave.addEventListener('click', function () { toggleVoice(m.voice.id); });
+    var dur = el('span', 'vdur', '');
+    row.appendChild(play);
+    row.appendChild(wave);
+    row.appendChild(dur);
+    v.els = { node: row, play: play, fill: on, dur: dur };
+    ensureVoice(m.voice.id);
+    paintVoice(m.voice.id);
+    return row;
+  }
+
+  function msgNode(m, grouped) {
+    var mine = m.name === state.user;
+    var row = el('div', 'msg-row' + (mine ? ' mine' : '') + (grouped ? ' grouped' : ''));
+    row.setAttribute('data-mid', m.id);
+    var av = el('div', 'mav' + (grouped ? ' ghost' : ''), (m.name || '?').slice(0, 1).toUpperCase());
+    row.appendChild(av);
+    var body = el('div', 'mbody' + (m.voice && !m.deleted ? ' vb' : ''));
+    if (!grouped) {
+      var head = el('div', 'mhead');
+      head.appendChild(el('span', 'mname', mine ? t('you') : m.name));
+      if (isAdminName(m.name)) head.appendChild(el('span', 'abadge', t('adminBadge')));
+      body.appendChild(head);
+    }
+    var bubble = el('div', 'bubble' + (m.deleted ? ' gone' : '') + (m.voice ? ' voice' : ''));
+    if (m.replyTo) {
+      var q = el('div', 'quote');
+      q.appendChild(el('span', 'qname', m.replyTo.name === state.user ? t('you') : m.replyTo.name));
+      q.appendChild(el('span', 'qtext', m.replyTo.text));
+      q.addEventListener('click', function () { scrollToMsg(m.replyTo.id); });
+      bubble.appendChild(q);
+    }
+    if (m.deleted) bubble.appendChild(el('span', 'gone-txt', t('deletedMsg')));
+    else if (m.voice) bubble.appendChild(voiceRow(m));
+    else bubble.appendChild(document.createTextNode(m.text || ''));
+    body.appendChild(bubble);
+    var r = reactionsRow(m);
+    if (r) body.appendChild(r);
+    var foot = el('div', 'mfoot');
+    foot.appendChild(el('span', 'mclock', fmtClock(m.ts)));
+    if (mine) foot.appendChild(ticks(m));
+    body.appendChild(foot);
+    row.appendChild(body);
+    row.appendChild(actionBar(m));
+    return row;
+  }
 
   function renderChat() {
     var list = $('chat-list');
     if (!list) return;
+    renderPresence();
+    renderTyping();
     var msgs = state.chat || [];
+    var atBottom = true;
+    if (list.scrollHeight > list.clientHeight + 4) {
+      atBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 56;
+    }
+    var prevTop = list.scrollTop;
+    var prevCount = state.chatCount || 0;
+    if (msgs.length > prevCount && !atBottom) {
+      var added = msgs.slice(prevCount);
+      var nNew = added.filter(function (m) { return !m.sys && m.name !== state.user; }).length;
+      if (nNew) state.unread = (state.unread || 0) + nNew;
+    }
     clear(list);
     if (!msgs.length) {
       list.appendChild(el('div', 'chat-empty', t('chatEmpty')));
       state.chatCount = 0;
+      updateJump(0);
       return;
     }
+    var lastDay = '', lastName = '', lastTs = 0;
     msgs.forEach(function (m) {
-      if (m.voice && m.voice.id) { list.appendChild(voiceNode(m)); return; }
-      var node = el('div', 'msg' + (m.name === state.user ? ' mine' : ''));
-      node.appendChild(whoNode(m));
-      node.appendChild(document.createTextNode(m.text));
-      list.appendChild(node);
+      if (m.sys) {
+        var line = el('div', 'sys-line');
+        line.appendChild(el('span', 'sys-txt', sysText(m)));
+        line.appendChild(el('span', 'sys-time', fmtClock(m.ts)));
+        list.appendChild(line);
+        lastName = '';
+        return;
+      }
+      var dk = dayKey(m.ts);
+      if (dk !== lastDay) {
+        var sep = el('div', 'day-sep');
+        sep.appendChild(el('span', null, dayLabel(m.ts)));
+        list.appendChild(sep);
+        lastDay = dk;
+        lastName = '';
+      }
+      var grouped = m.name === lastName && (m.ts - lastTs) < 180000;
+      list.appendChild(msgNode(m, grouped));
+      lastName = m.name;
+      lastTs = m.ts;
     });
-    if (msgs.length !== state.chatCount) {
-      state.chatCount = msgs.length;
+    if (atBottom || !prevCount) {
       list.scrollTop = list.scrollHeight;
+      state.unread = 0;
+      markSeen();
+    } else {
+      list.scrollTop = prevTop;
     }
+    state.chatCount = msgs.length;
+    updateJump(state.unread || 0);
+  }
+
+  var ackTimer = 0, seenTimer = 0;
+  function sendAck() {
+    if (!state.chat.length || ackTimer) return;
+    ackTimer = setTimeout(function () {
+      ackTimer = 0;
+      var last = state.chat[state.chat.length - 1];
+      if (last && last.seq) send({ t: 'chatAck', seq: last.seq });
+    }, 350);
+  }
+  function markSeen() {
+    if (seenTimer || !state.chat.length) return;
+    if (document.visibilityState !== 'visible') return;
+    seenTimer = setTimeout(function () {
+      seenTimer = 0;
+      var last = state.chat[state.chat.length - 1];
+      if (last && last.seq) send({ t: 'chatSeen', seq: last.seq });
+    }, 600);
+  }
+
+  var typingOn = false, typingTimer = 0, typingSent = 0;
+  function noteTyping() {
+    var now = Date.now();
+    if (!typingOn || now - typingSent > 1500) {
+      typingOn = true;
+      typingSent = now;
+      send({ t: 'typing', on: true });
+    }
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(stopTyping, 2200);
+  }
+  function stopTyping() {
+    clearTimeout(typingTimer);
+    typingTimer = 0;
+    if (!typingOn) return;
+    typingOn = false;
+    send({ t: 'typing', on: false });
   }
 
   function sendChat() {
     var input = $('chat-text');
     var text = input.value.trim();
     if (!text) return;
-    if (!send({ t: 'chat', text: text })) { toast(t('errConn'), true); return; }
+    var payload = { t: 'chat', text: text };
+    if (state.replyTo) payload.replyTo = state.replyTo.id;
+    if (!send(payload)) { toast(t('errConn'), true); return; }
     input.value = '';
+    state.replyTo = null;
+    renderReplyBar();
+    stopTyping();
   }
 
   /* ---------------- result sheet ---------------- */
@@ -1352,6 +1659,9 @@
   function leaveRoom() {
     if (Rec.isActive()) Rec.stop(false);
     stopVoices();
+    stopTyping();
+    state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = [];
+    renderReplyBar();
     if (state.wsKind === 'room') send({ t: 'leave' });
     state.room = null; state.game = null; state.chat = []; state.selected = ''; state.sheetKey = '';
     state.chatCount = 0;
@@ -1430,6 +1740,27 @@
     });
     if ($('rec-send')) $('rec-send').addEventListener('click', function () { Rec.stop(true); });
     if ($('rec-cancel')) $('rec-cancel').addEventListener('click', function () { Rec.stop(false); });
+    if ($('chat-text')) $('chat-text').addEventListener('input', noteTyping);
+    if ($('chat-jump')) $('chat-jump').addEventListener('click', function () {
+      var list = $('chat-list');
+      if (list) list.scrollTop = list.scrollHeight;
+      state.unread = 0;
+      updateJump(0);
+      markSeen();
+    });
+    var chatList = $('chat-list');
+    if (chatList) {
+      chatList.addEventListener('scroll', function () {
+        var near = (chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight) < 56;
+        if (near) {
+          if (state.unread) { state.unread = 0; updateJump(0); }
+          markSeen();
+        }
+      });
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') markSeen();
+    });
     if ($('btn-admin')) $('btn-admin').addEventListener('click', openAdmin);
     if ($('btn-admin-refresh')) $('btn-admin-refresh').addEventListener('click', loadAdmin);
     if ($('btn-admin-back')) $('btn-admin-back').addEventListener('click', function () {

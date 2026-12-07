@@ -33,6 +33,11 @@ const VOICE_MAX_B64 = 160000;
 const VOICE_KEEP = 24;                   /* clips kept per room */
 const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac'];
 
+/* live chat */
+const CHAT_KEEP = 80;
+const CHAT_MAX_TEXT = 200;
+const REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🔥'];
+
 /* ---------------- helpers ---------------- */
 
 function json(data, status) {
@@ -509,6 +514,8 @@ export class Room {
     const idx = this.room.players.findIndex((p) => p.name === name);
     if (idx < 0) return { ok: false, error: 'not-found' };
     this.room.players.splice(idx, 1);
+    this.pushSys('kick', name, 'admin');
+    await this.trimChat();
     if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
     if (this.room.host === name) {
       const next = this.room.players.find((p) => !p.isBot);
@@ -544,9 +551,9 @@ export class Room {
   async trimChat() {
     if (!this.room) return;
     if (!this.room.chat) this.room.chat = [];
-    if (this.room.chat.length <= 60) return;
-    const gone = this.room.chat.slice(0, this.room.chat.length - 60);
-    this.room.chat = this.room.chat.slice(-60);
+    if (this.room.chat.length <= CHAT_KEEP) return;
+    const gone = this.room.chat.slice(0, this.room.chat.length - CHAT_KEEP);
+    this.room.chat = this.room.chat.slice(-CHAT_KEEP);
     for (const m of gone) {
       if (m.voice && m.voice.id) await this.dropVoice(m.voice.id);
     }
@@ -558,6 +565,59 @@ export class Room {
     if (this.room && Array.isArray(this.room.voiceIds)) {
       this.room.voiceIds = this.room.voiceIds.filter((x) => x !== id);
     }
+  }
+
+  /* ---- live chat helpers ---- */
+
+  chatEntry(fields) {
+    if (!this.room.chat) this.room.chat = [];
+    this.room.msgSeq = (this.room.msgSeq || 0) + 1;
+    const entry = Object.assign({
+      id: 'm' + this.room.msgSeq, seq: this.room.msgSeq, ts: Date.now()
+    }, fields);
+    this.room.chat.push(entry);
+    return entry;
+  }
+
+  pushSys(kind, who, by) {
+    if (!this.room) return;
+    this.chatEntry({ sys: kind, who: who, by: by || '', name: '' });
+  }
+
+  resolveReply(id) {
+    if (!id) return null;
+    const r = (this.room.chat || []).find((x) => x.id === String(id));
+    if (!r || r.sys || r.deleted) return null;
+    const preview = r.text ? r.text : (r.voice ? '🎤' : '');
+    return { id: r.id, name: r.name || '', text: String(preview).slice(0, 80) };
+  }
+
+  typingNames() {
+    const t = (this.room && this.room.typing) || {};
+    const now = Date.now();
+    const out = [];
+    for (const k of Object.keys(t)) if (now - t[k] < 5000) out.push(k);
+    return out;
+  }
+
+  /* chat as each client should see it: delivery + read marks resolved here */
+  viewChat() {
+    const chat = (this.room && this.room.chat) || [];
+    const humans = (this.room.players || []).filter((p) => !p.isBot);
+    const online = humans.filter((p) => this.isConnected(p.name)).map((p) => p.name);
+    const ack = (this.room && this.room.ack) || {};
+    const seen = (this.room && this.room.seen) || {};
+    return chat.map((m) => {
+      if (m.sys) return m;
+      const others = online.filter((n) => n !== m.name);
+      const delivered = others.length ? others.every((n) => (ack[n] || 0) >= m.seq) : false;
+      const read = others.length ? others.every((n) => (seen[n] || 0) >= m.seq) : false;
+      return {
+        id: m.id, seq: m.seq, ts: m.ts, name: m.name, text: m.text,
+        voice: m.voice, replyTo: m.replyTo, reactions: m.reactions,
+        deleted: !!m.deleted, delivered: delivered, read: read
+      };
+    });
   }
 
   summary() {
@@ -598,7 +658,8 @@ export class Room {
   broadcast() {
     if (!this.room) return;
     const room = this.publicRoom();
-    const chat = this.room.chat || [];
+    const chat = this.viewChat();
+    const typing = this.typingNames();
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
       const seat = this.room.players.findIndex((p) => p.name === a.user);
@@ -608,7 +669,8 @@ export class Room {
         room: room,
         you: seat,
         game: this.room.match ? Engine.viewFor(this.room.match, seat) : null,
-        chat: chat
+        chat: chat,
+        typing: typing
       });
     }
   }
@@ -688,6 +750,10 @@ export class Room {
           players: [{ name: user, isBot: false, isAdmin: isAdminUser }],
           match: null,
           chat: [],
+          msgSeq: 0,
+          ack: {},
+          seen: {},
+          typing: {},
           botSeq: 0,
           touchedAt: Date.now()
         };
@@ -703,6 +769,8 @@ export class Room {
         }
         this.room.players.push({ name: user, isBot: false, isAdmin: isAdminUser });
         seat = this.room.players.length - 1;
+        this.pushSys('join', user);
+        await this.trimChat();
       }
       this.room.players[seat].isAdmin = isAdminUser;
       ws.serializeAttachment({ user: user, admin: isAdminUser });
@@ -721,10 +789,10 @@ export class Room {
 
     switch (msg.t) {
       case 'chat': {
-        const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
         if (!text) return;
-        if (!this.room.chat) this.room.chat = [];
-        this.room.chat.push({ name: user, text: text, ts: Date.now() });
+        this.chatEntry({ name: user, text: text, replyTo: this.resolveReply(msg.replyTo), reactions: {} });
+        if (this.room.typing) delete this.room.typing[user];
         await this.trimChat();
         await this.save();
         this.broadcast();
@@ -742,19 +810,71 @@ export class Room {
         if (!bytes || !bytes.byteLength || bytes.byteLength > VOICE_MAX_BYTES) return;
         const id = voiceId();
         try { await this.ctx.storage.put('v:' + id, bytes.buffer); } catch (e) { return; }
-        if (!this.room.chat) this.room.chat = [];
         if (!this.room.voiceIds) this.room.voiceIds = [];
-        this.room.chat.push({
-          name: user, ts: Date.now(),
+        this.chatEntry({
+          name: user, replyTo: this.resolveReply(msg.replyTo), reactions: {},
           voice: { id: id, dur: Math.round(dur * 10) / 10, mime: mime, size: bytes.byteLength }
         });
         this.room.voiceIds.push(id);
+        if (this.room.typing) delete this.room.typing[user];
         await this.trimChat();
         while (this.room.voiceIds.length > VOICE_KEEP) {
           await this.dropVoice(this.room.voiceIds[0]);
         }
         await this.save();
         this.broadcast();
+        return;
+      }
+
+      case 'chatReact': {
+        const emoji = String(msg.emoji || '');
+        if (REACTIONS.indexOf(emoji) < 0) return;
+        const m = (this.room.chat || []).find((x) => x.id === String(msg.id || ''));
+        if (!m || m.sys || m.deleted) return;
+        if (!m.reactions) m.reactions = {};
+        const list = m.reactions[emoji] || [];
+        const i = list.indexOf(user);
+        if (i >= 0) list.splice(i, 1); else list.push(user);
+        if (list.length) m.reactions[emoji] = list; else delete m.reactions[emoji];
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
+      case 'chatDelete': {
+        const m = (this.room.chat || []).find((x) => x.id === String(msg.id || ''));
+        if (!m || m.sys || m.deleted) return;
+        if (m.name !== user && !isAdminUser) return;
+        if (m.voice && m.voice.id) await this.dropVoice(m.voice.id);
+        m.deleted = true;
+        delete m.text;
+        delete m.voice;
+        delete m.reactions;
+        delete m.replyTo;
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
+      case 'chatAck':
+      case 'chatSeen': {
+        const field = msg.t === 'chatAck' ? 'ack' : 'seen';
+        if (!this.room[field]) this.room[field] = {};
+        const seq = Math.max(0, Math.min(Number(msg.seq) || 0, this.room.msgSeq || 0));
+        if ((this.room[field][user] || 0) >= seq) return;
+        this.room[field][user] = seq;
+        this.broadcast();
+        return;
+      }
+
+      case 'typing': {
+        if (!this.room.typing) this.room.typing = {};
+        if (msg.on) this.room.typing[user] = Date.now();
+        else delete this.room.typing[user];
+        const payload = JSON.stringify({ t: 'typing', names: this.typingNames() });
+        for (const w of this.ctx.getWebSockets()) {
+          try { w.send(payload); } catch (e) { /* gone */ }
+        }
         return;
       }
 
@@ -776,6 +896,8 @@ export class Room {
 
       case 'leave': {
         this.room.players.splice(seat, 1);
+        this.pushSys('leave', user);
+        await this.trimChat();
         if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
         if (!this.room.players.some((p) => !p.isBot)) {
           await this.destroy();
