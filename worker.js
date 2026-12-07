@@ -15,7 +15,23 @@ const EMPTY_ROOM_MS = 3 * 60 * 1000;
 const LOBBY_TTL_MS = 2 * 60 * 60 * 1000;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const PBKDF2_ITERATIONS = 10000;
+
+/* password rule: letters + numbers, at least 6 characters, nothing else */
+const PASS_MIN = 6;
+const PASS_MAX = 200;
+const PASS_RE = /^(?=.*\p{L})(?=.*\p{N})[\s\S]{6,200}$/u;
+
+/* seeded admin: only the PBKDF2 salt + hash are in the repo, never the password */
+const ADMIN_USER = 'admin';
+const ADMIN_SALT = 'sciUTeah8YROu+scBTRuYQ==';
+const ADMIN_HASH = 'H73rxOApVYL89lPoXp5b6k+tPNRfiRG4xIMGbIosi/k=';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/* voice notes: a WebSocket frame is capped at 1 MiB, so keep clips far below it */
+const VOICE_MAX_BYTES = 120000;          /* raw audio per clip (base64 ~160 KB) */
+const VOICE_MAX_B64 = 160000;
+const VOICE_KEEP = 24;                   /* clips kept per room */
+const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audio/aac'];
 
 /* ---------------- helpers ---------------- */
 
@@ -32,6 +48,28 @@ function wsSend(ws, msg) {
 
 function wsError(ws, code, message) {
   wsSend(ws, { t: 'error', code: code, message: message || code });
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const len = bin.length;
+  const out = new Uint8Array(len);
+  for (let i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function bytesToB64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = '';
+  const CH = 0x8000;
+  for (let i = 0; i < bytes.length; i += CH) {
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(s);
+}
+
+function voiceId() {
+  return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
 function randomCode() {
@@ -80,6 +118,27 @@ export default {
 
     if (path === '/healthz') return new Response('ok');
 
+    if (path.indexOf('/api/admin/') === 0) {
+      const token = url.searchParams.get('token') || '';
+      const who = await verifyToken(env, token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      if (!who.admin) return json({ ok: false, error: 'forbidden' }, 403);
+      const body = request.method === 'POST' ? await request.text() : undefined;
+      const headers = { 'content-type': 'application/json', 'x-admin': '1' };
+      if (path === '/api/admin/users') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/admin/users');
+        return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      const sub = path === '/api/admin/rooms' ? '/admin/rooms'
+        : path === '/api/admin/close' ? '/admin/close'
+        : path === '/api/admin/kick' ? '/admin/kick' : '';
+      if (!sub) return json({ ok: false, error: 'notfound' }, 404);
+      const res = await env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch('https://lobby' + sub, {
+        method: request.method, headers: headers, body: body
+      });
+      return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+
     if (path.indexOf('/api/') === 0) {
       const body = request.method === 'POST' ? await request.text() : undefined;
       const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
@@ -97,7 +156,8 @@ export default {
       const who = await verifyToken(env, token);
       if (!who) return new Response('unauthorized', { status: 401 });
       const headers = new Headers(request.headers);
-      headers.set('x-user', encodeURIComponent(who));
+      headers.set('x-user', encodeURIComponent(who.user));
+      headers.set('x-admin', who.admin ? '1' : '0');
       const forwarded = new Request(request, { headers: headers });
       const code = (url.searchParams.get('room') || '').trim().toUpperCase();
       if (code) return env.ROOMS.get(env.ROOMS.idFromName('room:' + code)).fetch(forwarded);
@@ -115,7 +175,8 @@ async function verifyToken(env, token) {
   );
   if (!res.ok) return null;
   const data = await res.json();
-  return data && data.ok ? data.username : null;
+  if (!data || !data.ok) return null;
+  return { user: data.username, admin: !!data.admin };
 }
 
 function userFrom(request) {
@@ -132,6 +193,18 @@ export class Users {
   constructor(ctx, env) {
     this.ctx = ctx;
     this.env = env;
+    this.ctx.blockConcurrencyWhile(async () => {
+      const key = 'u:' + ADMIN_USER.toLowerCase();
+      const existing = await this.ctx.storage.get(key);
+      if (!existing) {
+        await this.ctx.storage.put(key, {
+          username: ADMIN_USER, salt: ADMIN_SALT, hash: ADMIN_HASH,
+          createdAt: Date.now(), lastSeenAt: 0, isAdmin: true
+        });
+      } else if (!existing.isAdmin) {
+        await this.ctx.storage.put(key, Object.assign({}, existing, { isAdmin: true }));
+      }
+    });
   }
 
   async fetch(request) {
@@ -144,7 +217,11 @@ export class Users {
       const username = String(body.username || '').trim();
       const password = String(body.password || '');
       if (!NAME_RE.test(username)) return json({ ok: false, error: 'badname' }, 400);
-      if (password.length < 8) return json({ ok: false, error: 'shortpass' }, 400);
+      if (path === '/signup') {
+        if (password.length < PASS_MIN || password.length > PASS_MAX || !PASS_RE.test(password)) {
+          return json({ ok: false, error: 'shortpass' }, 400);
+        }
+      }
 
       const key = 'u:' + username.toLowerCase();
       const existing = await this.ctx.storage.get(key);
@@ -154,7 +231,8 @@ export class Users {
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const hash = await derive(password, salt, PBKDF2_ITERATIONS);
         await this.ctx.storage.put(key, {
-          username: username, salt: b64(salt), hash: hash, createdAt: Date.now()
+          username: username, salt: b64(salt), hash: hash,
+          createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false
         });
       } else {
         if (!existing) return json({ ok: false, error: 'badlogin' }, 401);
@@ -165,7 +243,8 @@ export class Users {
       const account = await this.ctx.storage.get(key);
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
-      return json({ ok: true, token: token, username: account.username });
+      await this.ctx.storage.put(key, Object.assign({}, account, { lastSeenAt: Date.now() }));
+      return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin });
     }
 
     if (path === '/verify') {
@@ -173,7 +252,27 @@ export class Users {
       if (!token) return json({ ok: false }, 401);
       const session = await this.ctx.storage.get('s:' + token);
       if (!session || session.exp < Date.now()) return json({ ok: false }, 401);
-      return json({ ok: true, username: session.user });
+      const key = 'u:' + String(session.user).toLowerCase();
+      const acc = await this.ctx.storage.get(key);
+      if (acc && Date.now() - (acc.lastSeenAt || 0) > 60000) {
+        await this.ctx.storage.put(key, Object.assign({}, acc, { lastSeenAt: Date.now() }));
+      }
+      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin) });
+    }
+
+    if (path === '/admin/users') {
+      const out = [];
+      const all = await this.ctx.storage.list({ prefix: 'u:' });
+      for (const pair of all) {
+        const v = pair[1];
+        if (!v || !v.username) continue;
+        out.push({
+          username: v.username, createdAt: v.createdAt || 0,
+          lastSeenAt: v.lastSeenAt || 0, isAdmin: !!v.isAdmin
+        });
+      }
+      out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return json({ ok: true, users: out });
     }
 
     if (path === '/logout') {
@@ -203,6 +302,42 @@ export class Lobby {
 
   async fetch(request) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/admin/rooms') {
+      await this.prune();
+      const rooms = Object.keys(this.rooms).map((k) => this.rooms[k]);
+      return json({ ok: true, rooms: rooms });
+    }
+
+    if (url.pathname === '/admin/close' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { /* ignore */ }
+      const code = String(body.code || '').toUpperCase();
+      if (!code) return json({ ok: false, error: 'bad' }, 400);
+      try {
+        await this.env.ROOMS.get(this.env.ROOMS.idFromName('room:' + code)).fetch('https://room/close', { method: 'POST' });
+      } catch (e) { /* room may already be gone */ }
+      delete this.rooms[code];
+      await this.ctx.storage.put('rooms', this.rooms);
+      this.broadcast();
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/admin/kick' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { /* ignore */ }
+      const code = String(body.code || '').toUpperCase();
+      const name = String(body.name || '');
+      if (!code || !name) return json({ ok: false, error: 'bad' }, 400);
+      const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName('room:' + code)).fetch('https://room/kick', {
+        method: 'POST', body: JSON.stringify({ name: name })
+      });
+      const data = await res.json().catch(() => ({ ok: false }));
+      if (data && data.closed) delete this.rooms[code];
+      await this.ctx.storage.put('rooms', this.rooms);
+      this.broadcast();
+      return json(data, res.ok ? 200 : 400);
+    }
 
     if (url.pathname === '/update' && request.method === 'POST') {
       const body = await request.json();
@@ -253,6 +388,28 @@ export class Lobby {
     }
   }
 
+  /* drop rooms whose Durable Object is gone, and refresh live details */
+  async prune() {
+    let changed = false;
+    for (const code of Object.keys(this.rooms)) {
+      const cached = this.rooms[code] || {};
+      let live = null;
+      try {
+        const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName('room:' + code)).fetch('https://room/');
+        if (res.ok) live = await res.json();
+      } catch (e) { live = null; }
+      if (!live || !live.mode) { delete this.rooms[code]; changed = true; continue; }
+      const fresh = {
+        code: code, mode: live.mode, host: live.host || '', names: live.names || [],
+        count: live.count, capacity: live.capacity, isPrivate: !!live.isPrivate,
+        phase: live.phase, at: cached.at || Date.now()
+      };
+      if (JSON.stringify(fresh) !== JSON.stringify(cached)) { this.rooms[code] = fresh; changed = true; }
+    }
+    if (changed) await this.ctx.storage.put('rooms', this.rooms);
+    return this.rooms;
+  }
+
   async webSocketMessage(ws, raw) {
     let msg;
     try { msg = JSON.parse(raw); } catch (e) { return; }
@@ -261,12 +418,14 @@ export class Lobby {
     if (!user) { wsError(ws, 'auth'); return; }
 
     if (msg.t === 'hello') {
+      await this.prune();
       wsSend(ws, { t: 'welcome', username: user });
       wsSend(ws, { t: 'rooms', rooms: this.list() });
       return;
     }
 
     if (msg.t === 'rooms') {
+      await this.prune();
       wsSend(ws, { t: 'rooms', rooms: this.list() });
       return;
     }
@@ -319,14 +478,58 @@ export class Room {
 
   async fetch(request) {
     const user = userFrom(request);
+    const url = new URL(request.url);
+
+    if (url.pathname === '/close') {
+      await this.destroy();
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/kick') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { /* ignore */ }
+      const out = await this.kick(String(body.name || ''));
+      return json(out, out.ok ? 200 : 400);
+    }
+
     if (request.headers.get('Upgrade') !== 'websocket') {
       return json(this.room ? this.summary() : null, this.room ? 200 : 404);
     }
+    const admin = request.headers.get('x-admin') === '1';
     const pair = new WebSocketPair();
     const server = pair[1];
-    server.serializeAttachment({ user: user });
+    server.serializeAttachment({ user: user, admin: admin });
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+
+  /* admin: remove a player and disconnect them */
+  async kick(name) {
+    if (!this.room) return { ok: false, error: 'no-room' };
+    const idx = this.room.players.findIndex((p) => p.name === name);
+    if (idx < 0) return { ok: false, error: 'not-found' };
+    this.room.players.splice(idx, 1);
+    if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
+    if (this.room.host === name) {
+      const next = this.room.players.find((p) => !p.isBot);
+      if (next) this.room.host = next.name;
+    }
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.user === name) {
+        wsSend(ws, { t: 'error', code: 'kicked', message: 'kicked' });
+        try { ws.close(4001, 'kicked'); } catch (e) { /* gone */ }
+      }
+    }
+    if (!this.room.players.some((p) => !p.isBot)) {
+      await this.destroy();
+      return { ok: true, closed: true };
+    }
+    await this.save();
+    this.broadcast();
+    await this.updateDirectory();
+    await this.scheduleBot();
+    return { ok: true };
   }
 
   /* ---------- state ---------- */
@@ -335,6 +538,26 @@ export class Room {
     if (!this.room) { await this.ctx.storage.deleteAll(); return; }
     this.room.touchedAt = Date.now();
     await this.ctx.storage.put('room', this.room);
+  }
+
+  /* keep the chat short and drop the audio of clips that fall out of it */
+  async trimChat() {
+    if (!this.room) return;
+    if (!this.room.chat) this.room.chat = [];
+    if (this.room.chat.length <= 60) return;
+    const gone = this.room.chat.slice(0, this.room.chat.length - 60);
+    this.room.chat = this.room.chat.slice(-60);
+    for (const m of gone) {
+      if (m.voice && m.voice.id) await this.dropVoice(m.voice.id);
+    }
+  }
+
+  async dropVoice(id) {
+    if (!id) return;
+    try { await this.ctx.storage.delete('v:' + id); } catch (e) { /* already gone */ }
+    if (this.room && Array.isArray(this.room.voiceIds)) {
+      this.room.voiceIds = this.room.voiceIds.filter((x) => x !== id);
+    }
   }
 
   summary() {
@@ -363,7 +586,7 @@ export class Room {
       mode: this.room.mode,
       capacity: mode.players,
       players: this.room.players.map((p, i) => ({
-        name: p.name, seat: i, isBot: !!p.isBot,
+        name: p.name, seat: i, isBot: !!p.isBot, isAdmin: !!p.isAdmin,
         connected: p.isBot ? true : this.isConnected(p.name)
       })),
       isPrivate: !!this.room.isPrivate,
@@ -411,6 +634,7 @@ export class Room {
       } catch (e) { /* ignore */ }
     }
     for (const ws of this.ctx.getWebSockets()) {
+      wsSend(ws, { t: 'error', code: 'room-closed' });
       try { ws.close(1000, 'room closed'); } catch (e) { /* ignore */ }
     }
   }
@@ -443,7 +667,9 @@ export class Room {
   /* ---------- protocol ---------- */
 
   async handle(ws, msg) {
-    const user = (ws.deserializeAttachment() || {}).user || '';
+    const att = ws.deserializeAttachment() || {};
+    const user = att.user || '';
+    const isAdminUser = !!att.admin;
     if (!user) { const e = new Error('auth'); e.code = 'auth'; throw e; }
 
     if (msg.t === 'hello') {
@@ -459,7 +685,7 @@ export class Room {
           isPrivate: !!create.private,
           host: user,
           phase: 'lobby',
-          players: [{ name: user, isBot: false }],
+          players: [{ name: user, isBot: false, isAdmin: isAdminUser }],
           match: null,
           chat: [],
           botSeq: 0,
@@ -475,10 +701,11 @@ export class Room {
         if (this.room.players.length >= Engine.MODES[this.room.mode].players) {
           const e = new Error('room-full'); e.code = 'room-full'; throw e;
         }
-        this.room.players.push({ name: user, isBot: false });
+        this.room.players.push({ name: user, isBot: false, isAdmin: isAdminUser });
         seat = this.room.players.length - 1;
       }
-      ws.serializeAttachment({ user: user });
+      this.room.players[seat].isAdmin = isAdminUser;
+      ws.serializeAttachment({ user: user, admin: isAdminUser });
       wsSend(ws, { t: 'joined', code: this.room.code });
       await this.save();
       this.broadcast();
@@ -498,9 +725,52 @@ export class Room {
         if (!text) return;
         if (!this.room.chat) this.room.chat = [];
         this.room.chat.push({ name: user, text: text, ts: Date.now() });
-        if (this.room.chat.length > 60) this.room.chat = this.room.chat.slice(-60);
+        await this.trimChat();
         await this.save();
         this.broadcast();
+        return;
+      }
+
+      case 'chatVoice': {
+        const data = typeof msg.data === 'string' ? msg.data : '';
+        const mime = String(msg.mime || '').split(';')[0].trim().toLowerCase();
+        const dur = Math.max(0, Math.min(31, Number(msg.dur) || 0));
+        if (!data || data.length > VOICE_MAX_B64) return;
+        if (!VOICE_MIMES.some((m) => mime.indexOf(m) === 0)) return;
+        let bytes;
+        try { bytes = b64ToBytes(data); } catch (e) { return; }
+        if (!bytes || !bytes.byteLength || bytes.byteLength > VOICE_MAX_BYTES) return;
+        const id = voiceId();
+        try { await this.ctx.storage.put('v:' + id, bytes.buffer); } catch (e) { return; }
+        if (!this.room.chat) this.room.chat = [];
+        if (!this.room.voiceIds) this.room.voiceIds = [];
+        this.room.chat.push({
+          name: user, ts: Date.now(),
+          voice: { id: id, dur: Math.round(dur * 10) / 10, mime: mime, size: bytes.byteLength }
+        });
+        this.room.voiceIds.push(id);
+        await this.trimChat();
+        while (this.room.voiceIds.length > VOICE_KEEP) {
+          await this.dropVoice(this.room.voiceIds[0]);
+        }
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
+      case 'voiceGet': {
+        const id = String(msg.id || '');
+        if (!/^v[0-9a-z]{4,24}$/.test(id)) return;
+        if (!this.room.chat) return;
+        const entry = this.room.chat.find((m) => m.voice && m.voice.id === id);
+        if (!entry) { wsSend(ws, { t: 'voiceFail', id: id }); return; }
+        let buf = null;
+        try { buf = await this.ctx.storage.get('v:' + id); } catch (e) { buf = null; }
+        if (!buf) { wsSend(ws, { t: 'voiceFail', id: id }); return; }
+        wsSend(ws, {
+          t: 'voiceData', id: id, mime: entry.voice.mime,
+          dur: entry.voice.dur, data: bytesToB64(buf)
+        });
         return;
       }
 

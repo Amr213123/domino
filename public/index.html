@@ -21,7 +21,8 @@
     <span data-i18n="appName">دومينو أونلاين</span>
   </div>
   <div class="tb-tools">
-    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span></div>
+    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span><span id="user-badge" class="abadge hidden" data-i18n="adminBadge">مشرف</span></div>
+    <button id="btn-admin" class="tb-btn hidden" data-i18n="admin">الإدارة</button>
     <button id="btn-theme" class="tb-btn icon" aria-label="theme"></button>
     <button id="btn-sound" class="tb-btn icon" aria-label="sound"></button>
     <button id="btn-lang" class="tb-btn">English</button>
@@ -133,14 +134,41 @@
       <div class="panel chat-panel">
         <h2 class="panel-title" data-i18n="chat">الشات</h2>
         <div id="chat-list" class="chat-list"></div>
-        <div class="chat-input">
+        <div id="chat-input" class="chat-input">
+          <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
           <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">
           <button id="btn-send" class="btn gold" data-i18n="send">ارسال</button>
+          <div id="rec-bar" class="rec-bar hidden">
+            <span class="rec-dot"></span>
+            <span id="rec-time" class="rec-time">0:00</span>
+            <button id="rec-cancel" class="btn ghost sm" type="button" data-i18n="cancel">إلغاء</button>
+            <button id="rec-send" class="btn gold sm" type="button" data-i18n="send">ارسال</button>
+          </div>
         </div>
       </div>
     </div>
   </section>
 </main>
+
+<section id="screen-admin" class="screen hidden">
+  <div class="app">
+    <div class="admin-head">
+      <h1 class="page-title" data-i18n="adminTitle">لوحة الإدارة</h1>
+      <div class="admin-actions">
+        <button id="btn-admin-refresh" class="btn ghost small" data-i18n="refresh">تحديث</button>
+        <button id="btn-admin-back" class="btn ghost small" data-i18n="back">رجوع</button>
+      </div>
+    </div>
+    <div class="panel admin-panel">
+      <h2 class="panel-title" data-i18n="adminRooms">كل الغرف</h2>
+      <div id="admin-rooms" class="admin-list"></div>
+    </div>
+    <div class="panel admin-panel">
+      <h2 class="panel-title" data-i18n="adminUsers">المستخدمين</h2>
+      <div id="admin-users" class="admin-list"></div>
+    </div>
+  </div>
+</section>
 
 <div id="toast" class="toast hidden"></div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>

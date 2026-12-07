@@ -19,8 +19,8 @@
     authSub:      ['سجل حساب والعب أونلاين مع صحابك', 'Create an account and play online with friends'],
     username:     ['اسم المستخدم', 'Username'],
     usernamePh:   ['مثال: ahmed_99', 'e.g. ahmed_99'],
-    password:     ['كلمة السر', 'Password'],
-    passwordPh:   ['٨ حروف على الأقل', 'At least 8 characters'],
+    password:     ['كلمة السر (حروف وأرقام)', 'Password (letters and numbers)'],
+    passwordPh:   ['٦ حروف وأرقام على الأقل', 'At least 6 letters and numbers'],
     chooseMode:   ['اختار طريقة اللعب', 'Choose a game mode'],
     chooseModeSub:['قوانين ثابتة وواحدة لكل وضع — اختار واحدًا للعب فورًا', 'One fixed rule set per mode. Pick one and play.'],
     back:         ['رجوع', 'Back'],
@@ -67,7 +67,7 @@
     privateTag:   ['خاصة (بدعو)', 'Private (invite)'],
     noRooms:      ['مفيش غرف عامة دلوقتي — اعمل واحدة', 'No public rooms right now, create one'],
     errBadName:   ['الاسم ٣–١٨ حرف أو رقم، من غير مسافات', 'Name must be 3-18 letters, digits or _'],
-    errShortPass: ['كلمة السر ٨ حروف على الأقل', 'Password needs at least 8 characters'],
+    errShortPass: ['كلمة السر لازم ٦ حروف على الأقل، وفيهم حرف ورقم', 'Password needs at least 6 characters, with a letter and a number'],
     errTaken:     ['الاسم ده محجوز، جرّب غيره', 'That name is taken, try another'],
     errBadLogin:  ['الاسم أو كلمة السر غلط', 'Wrong username or password'],
     errOffline:   ['مفيش اتصال بالسيرفر، جرّب تاني', 'Cannot reach the server, try again'],
@@ -85,7 +85,37 @@
     soundOn:      ['الصوت شغال', 'Sound on'],
     soundOff:     ['الصوت مقفول', 'Sound off'],
     themeDark:    ['وضع غامق', 'Dark mode'],
-    themeLight:   ['وضع فاتح', 'Light mode']
+    themeLight:   ['وضع فاتح', 'Light mode'],
+    micStart:     ['سجّل رسالة صوتية', 'Record a voice message'],
+    micStop:      ['وقّف التسجيل', 'Stop recording'],
+    micDenied:    ['محتاج إذن المايك. افتح إعدادات المتصفح واسمح للموقع بالمايك وجرّب تاني.', 'Microphone permission is needed. Allow the mic for this site in your browser and try again.'],
+    micNoDevice:  ['مفيش مايك متاح على الجهاز ده', 'No microphone found on this device'],
+    micFail:      ['التسجيل فشل، جرّب تاني', 'Recording failed, try again'],
+    micShort:     ['المقطع قصير أوي', 'That clip is too short'],
+    voiceTooBig:  ['المقطع كبير، جرّب مقطع أقصر', 'That clip is too big, try a shorter one'],
+    voiceMsg:     ['رسالة صوتية', 'Voice message'],
+    voiceUnavailable: ['الرسالة الصوتية دي مش متاحة دلوقتي', 'This voice message is no longer available'],
+    cancel:       ['إلغاء', 'Cancel'],
+    admin:        ['الإدارة', 'Admin'],
+    adminTitle:   ['لوحة الإدارة', 'Admin panel'],
+    adminBadge:   ['مشرف', 'Admin'],
+    adminRooms:   ['كل الغرف', 'All rooms'],
+    adminUsers:   ['المستخدمين', 'Users'],
+    adminOnly:    ['الصفحة دي للمشرف بس', 'Admins only'],
+    refresh:      ['تحديث', 'Refresh'],
+    closeRoom:    ['اقفل', 'Close'],
+    kick:         ['اطرد', 'Kick'],
+    host:         ['المضيف', 'Host'],
+    registered:   ['اتسجل', 'Registered'],
+    lastSeen:     ['آخر ظهور', 'Last seen'],
+    never:        ['لسه ما دخلش', 'Never'],
+    phaseLobby:   ['لوبي', 'Lobby'],
+    phasePlaying: ['جاري اللعب', 'Playing'],
+    noRoomsAdmin: ['مفيش غرف دلوقتي', 'No rooms right now'],
+    noUsers:      ['مفيش مستخدمين', 'No users'],
+    closedOk:     ['الغرفة اتقفلت', 'Room closed'],
+    kickedOk:     ['اللاعب اتطرد', 'Player removed'],
+    errKicked:    ['المشرف طردك من الغرفة', 'An admin removed you from the room']
   };
 
   function t(k) {
@@ -119,6 +149,9 @@
     chat: [],
     selected: '',
     sound: true,
+    admin: false,
+    adminFrom: 'modes',
+    quietClose: false,
     prevGame: null,
     chatCount: 0,
     sheetKey: '',
@@ -141,6 +174,11 @@
   var ICON_SUN = '<svg ' + SVG + '><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.3M12 19.3v2.3M2.4 12h2.3M19.3 12h2.3M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7"/></svg>';
   var ICON_SOUND_ON = '<svg ' + SVG + '><path d="M3.6 9.4h3.3L12 5.3v13.4L6.9 14.6H3.6z" fill="currentColor" stroke="none"/><path d="M15.5 8.7a4.7 4.7 0 0 1 0 6.6"/><path d="M18.2 6a8.4 8.4 0 0 1 0 12"/></svg>';
   var ICON_SOUND_OFF = '<svg ' + SVG + '><path d="M3.6 9.4h3.3L12 5.3v13.4L6.9 14.6H3.6z" fill="currentColor" stroke="none"/><path d="M16 9.6l5 4.8M21 9.6l-5 4.8"/></svg>';
+  var ICON_MIC = '<svg ' + SVG + '><rect x="9" y="2.6" width="6" height="10.6" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0"/><path d="M12 17.8v3.4"/><path d="M8.8 21.2h6.4"/></svg>';
+  var ICON_STOP = '<svg ' + SVG + '><rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2.2" fill="currentColor" stroke="none"/></svg>';
+  var ICON_PLAY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M8 4.6v14.8L20 12z"/></svg>';
+  var ICON_PAUSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><rect x="6.2" y="4.8" width="4.4" height="14.4" rx="1.2"/><rect x="13.4" y="4.8" width="4.4" height="14.4" rx="1.2"/></svg>';
+  var ICON_SPIN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3.4a8.6 8.6 0 1 0 8.6 8.6"/></svg>';
 
   /* ---------------- sound (WebAudio, no files) ---------------- */
 
@@ -250,7 +288,8 @@
       badname: 'errBadName', shortpass: 'errShortPass', taken: 'errTaken',
       badlogin: 'errBadLogin', offline: 'errOffline', 'no-room': 'errNoRoom',
       'room-started': 'errStarted', 'room-full': 'errFull', auth: 'errAuth',
-      'not-host': 'errNotHost', 'not-enough': 'errNotEnough'
+      'not-host': 'errNotHost', 'not-enough': 'errNotEnough',
+      forbidden: 'adminOnly', kicked: 'errKicked'
     };
     if (map[code]) return t(map[code]);
     if (fallback && /[\u0600-\u06FF]/.test(fallback)) return fallback;
@@ -289,20 +328,23 @@
     renderLobby();
     renderRoom();
     paintSound();
+    paintMic();
     applyTheme();
+    if (state.screen === 'admin') loadAdmin();
   }
 
   /* ---------------- screens ---------------- */
 
   function show(name) {
     state.screen = name;
-    var map = { login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby', room: 'screen-room' };
+    var map = { login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby', room: 'screen-room', admin: 'screen-admin' };
     Object.keys(map).forEach(function (k) {
       var node = $(map[k]);
       if (node) node.classList.toggle('hidden', k !== name);
     });
     $('btn-logout').classList.toggle('hidden', name === 'login');
     $('user-chip').classList.toggle('hidden', name === 'login');
+    if ($('btn-admin')) $('btn-admin').classList.toggle('hidden', !state.admin || name === 'login');
   }
 
   /* ---------------- auth ---------------- */
@@ -324,9 +366,11 @@
     box.className = 'auth-msg' + (ok ? ' ok' : '');
   }
 
-  function signedIn(token, user) {
+  function signedIn(token, user, admin) {
     state.token = token;
     state.user = user;
+    state.admin = !!admin;
+    if ($('user-badge')) $('user-badge').classList.toggle('hidden', !state.admin);
     try {
       localStorage.setItem('domino.token', token);
       localStorage.setItem('domino.user', user);
@@ -343,13 +387,22 @@
     }
   }
 
+  function passOk(p) {
+    if (!p || p.length < 6 || p.length > 200) return false;
+    var hasL = false, hasN = false;
+    try { hasL = /\p{L}/u.test(p); hasN = /\p{N}/u.test(p); }
+    catch (e) { hasL = /[A-Za-z\u0600-\u06FF]/.test(p); hasN = /[0-9\u0660-\u0669]/.test(p); }
+    return hasL && hasN;
+  }
+
   function doLogin() {
     var user = $('login-user').value.trim();
     var pass = $('login-pass').value;
-    if (user.length < 3 || pass.length < 8) { setAuthMsg(t('errShortPass')); return; }
+    if (user.length < 3) { setAuthMsg(t('errBadName')); return; }
+    if (pass.length < 6) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
     api('/login', { username: user, password: pass }).then(function (r) {
-      if (r.ok) signedIn(r.token, r.username);
+      if (r.ok) signedIn(r.token, r.username, r.admin);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -358,10 +411,10 @@
     var user = $('login-user').value.trim();
     var pass = $('login-pass').value;
     if (user.length < 3) { setAuthMsg(t('errBadName')); return; }
-    if (pass.length < 8) { setAuthMsg(t('errShortPass')); return; }
+    if (!passOk(pass)) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
     api('/signup', { username: user, password: pass }).then(function (r) {
-      if (r.ok) signedIn(r.token, r.username);
+      if (r.ok) signedIn(r.token, r.username, r.admin);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -385,7 +438,7 @@
     } catch (e) {}
     if (!token) { show('login'); return; }
     api('/verify?token=' + encodeURIComponent(token)).then(function (r) {
-      if (r && r.ok) signedIn(token, r.username);
+      if (r && r.ok) signedIn(token, r.username, r.admin);
       else {
         try { localStorage.removeItem('domino.token'); localStorage.removeItem('domino.user'); } catch (e) {}
         show('login');
@@ -438,10 +491,12 @@
       if (state.ws !== ws) return;
       state.ws = null;
       if (state.wsKind === 'room') {
+        var quiet = state.quietClose;
+        state.quietClose = false;
         state.wsKind = '';
         state.room = null; state.game = null; state.chat = [];
         closeSheet();
-        toast(t('errConn'), true);
+        if (!quiet) toast(t('errConn'), true);
         if (state.token) { connectLobby(); show('lobby'); }
       }
     };
@@ -456,6 +511,8 @@
   }
 
   function connectLobby() {
+    if (Rec.isActive()) Rec.stop(false);
+    stopVoices();
     state.room = null; state.game = null; state.chat = []; state.prevGame = null;
     openSocket(null);
   }
@@ -494,6 +551,15 @@
         handleSounds(state.game);
         renderRoom();
         return;
+      case 'voiceData':
+        loadVoiceData(msg.id, msg.mime, msg.dur, msg.data);
+        return;
+      case 'voiceFail':
+        var vf = voiceEntry(msg.id);
+        vf.loading = false;
+        vf.missing = true;
+        paintVoice(msg.id);
+        return;
       case 'error':
         onServerError(msg);
         return;
@@ -504,6 +570,19 @@
 
   function onServerError(msg) {
     if (msg.code === 'no-round' || msg.code === 'unknown') return;
+    if (msg.code === 'room-closed') {
+      state.quietClose = true;
+      toast(t('closedOk'));
+      return;
+    }
+    if (msg.code === 'kicked') {
+      toast(t('errKicked'), true);
+      state.room = null; state.game = null; state.chat = []; state.sheetKey = '';
+      stopVoices();
+      connectLobby();
+      show('lobby');
+      return;
+    }
     if (msg.code === 'auth') { toast(t('errAuth'), true); doLogout(); return; }
     if (msg.code === 'no-room' && state.wsKind === 'room') {
       toast(t('errNoRoom'), true);
@@ -649,6 +728,7 @@
       var nameRow = el('span', 'pname');
       if (p.name === room.host) nameRow.appendChild(crownEl());
       nameRow.appendChild(el('span', 'ptxt', p.name + (i === state.you ? ' (' + t('you') + ')' : '')));
+      if (p.isAdmin) nameRow.appendChild(el('span', 'abadge', t('adminBadge')));
       col.appendChild(nameRow);
       var sc = 0;
       if (g && g.scores) {
@@ -827,6 +907,358 @@
     renderBoard(); renderHand();
   }
 
+  /* ---------------- voice messages ---------------- */
+
+  var VOICE_MAX_MS = 30000;        /* hard cap on a clip */
+  var VOICE_MAX_BYTES = 96000;     /* raw audio, well under the socket + storage limits */
+
+  var VOICE = {};                  /* clip id -> {dur, mime, audio, url, requested, loading, missing, pending, els} */
+
+  function fmtDur(sec) {
+    var s = Math.max(0, Math.round(Number(sec) || 0));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return n(m) + ':' + n(r < 10 ? '0' + r : r);
+  }
+
+  function voiceEntry(id) {
+    if (!VOICE[id]) VOICE[id] = { id: id, dur: 0, mime: '', audio: null, url: '', requested: false, loading: false, missing: false, pending: false, els: null };
+    return VOICE[id];
+  }
+
+  function b64ToBlob(b64, mime) {
+    var bin = atob(b64);
+    var len = bin.length;
+    var bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || 'audio/webm' });
+  }
+
+  function paintVoice(id) {
+    var v = VOICE[id];
+    if (!v || !v.els) return;
+    var playing = !!(v.audio && !v.audio.paused && !v.audio.ended);
+    v.els.play.innerHTML = v.loading ? ICON_SPIN : (playing ? ICON_PAUSE : ICON_PLAY);
+    v.els.play.classList.toggle('loading', !!v.loading);
+    v.els.play.classList.toggle('playing', playing);
+    var pct = 0;
+    if (v.audio && v.dur) pct = Math.min(100, Math.max(0, (v.audio.currentTime / v.dur) * 100));
+    v.els.fill.style.width = pct.toFixed(1) + '%';
+    v.els.dur.textContent = fmtDur(v.dur);
+    v.els.node.classList.toggle('missing', !!v.missing);
+  }
+
+  function ensureVoice(id) {
+    var v = voiceEntry(id);
+    if (v.audio || v.requested || v.missing) return;
+    v.requested = true;
+    v.loading = true;
+    paintVoice(id);
+    if (!send({ t: 'voiceGet', id: id })) { v.requested = false; v.loading = false; paintVoice(id); }
+  }
+
+  function loadVoiceData(id, mime, dur, b64) {
+    var v = voiceEntry(id);
+    v.loading = false;
+    if (dur) v.dur = Number(dur) || v.dur;
+    try {
+      var url = URL.createObjectURL(b64ToBlob(b64, mime));
+      var a = new Audio();
+      a.preload = 'auto';
+      a.src = url;
+      v.url = url;
+      v.audio = a;
+      a.addEventListener('timeupdate', function () { paintVoice(id); });
+      a.addEventListener('ended', function () { paintVoice(id); });
+      a.addEventListener('pause', function () { paintVoice(id); });
+      a.addEventListener('play', function () { paintVoice(id); });
+      if (v.pending) { v.pending = false; toggleVoice(id); }
+    } catch (e) {
+      v.missing = true;
+    }
+    paintVoice(id);
+  }
+
+  function toggleVoice(id) {
+    var v = voiceEntry(id);
+    if (v.missing) { toast(t('voiceUnavailable'), true); return; }
+    if (!v.audio) { v.pending = true; ensureVoice(id); return; }
+    if (!v.audio.paused) { try { v.audio.pause(); } catch (e) {} }
+    else {
+      Object.keys(VOICE).forEach(function (k) {
+        if (k !== id && VOICE[k].audio && !VOICE[k].audio.paused) { try { VOICE[k].audio.pause(); } catch (e) {} }
+      });
+      try {
+        var p = v.audio.play();
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) {}
+    }
+    paintVoice(id);
+  }
+
+  function stopVoices() {
+    Object.keys(VOICE).forEach(function (k) {
+      if (VOICE[k].audio) { try { VOICE[k].audio.pause(); } catch (e) {} }
+    });
+  }
+
+  function voiceNode(m) {
+    var v = voiceEntry(m.voice.id);
+    if (m.voice.dur) v.dur = Number(m.voice.dur) || v.dur;
+    if (m.voice.mime && !v.mime) v.mime = m.voice.mime;
+    var node = el('div', 'msg voice' + (m.name === state.user ? ' mine' : ''));
+    node.appendChild(whoNode(m));
+    var row = el('div', 'voice-row');
+    var play = el('button', 'vplay');
+    play.type = 'button';
+    play.title = t('voiceMsg');
+    play.setAttribute('aria-label', t('voiceMsg'));
+    play.addEventListener('click', function () { toggleVoice(m.voice.id); });
+    var bar = el('div', 'vbar');
+    var fill = el('div', 'vfill');
+    bar.appendChild(fill);
+    bar.addEventListener('click', function () { toggleVoice(m.voice.id); });
+    var dur = el('span', 'vdur', '');
+    row.appendChild(play); row.appendChild(bar); row.appendChild(dur);
+    node.appendChild(row);
+    v.els = { node: node, play: play, fill: fill, dur: dur };
+    ensureVoice(m.voice.id);
+    paintVoice(m.voice.id);
+    return node;
+  }
+
+  /* recorder: MediaRecorder -> base64 -> room socket */
+  var Rec = (function () {
+    var media = null, mr = null, chunks = [], t0 = 0, timer = 0, want = false, active = false;
+
+    function supported() {
+      return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    }
+
+    function pickMime() {
+      var list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4'];
+      for (var i = 0; i < list.length; i++) {
+        try { if (window.MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+      }
+      return '';
+    }
+
+    function elapsed() { return active ? Math.min(VOICE_MAX_MS, Date.now() - t0) : 0; }
+
+    function releaseMic() {
+      if (media) {
+        media.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
+      }
+      media = null;
+    }
+
+    function paintClock() {
+      var chip = $('rec-time');
+      if (chip) chip.textContent = fmtDur(elapsed() / 1000);
+    }
+
+    function showBar(on) {
+      var row = $('chat-input'), bar = $('rec-bar');
+      if (row) row.classList.toggle('recording', !!on);
+      if (bar) bar.classList.toggle('hidden', !on);
+      paintClock();
+      paintMic();
+    }
+
+    function onStopped() {
+      var sendIt = want;
+      var type = (mr && mr.mimeType) || 'audio/webm';
+      var blob = new Blob(chunks, { type: type });
+      var dur = Math.round(elapsed() / 100) / 10;
+      mr = null;
+      chunks = [];
+      active = false;
+      releaseMic();
+      showBar(false);
+      if (!sendIt) return;
+      if (dur < 0.5) { toast(t('micShort'), true); return; }
+      if (!blob.size) { toast(t('micFail'), true); return; }
+      if (blob.size > VOICE_MAX_BYTES) { toast(t('voiceTooBig'), true); return; }
+      var fr = new FileReader();
+      fr.onload = function () {
+        var s = String(fr.result || '');
+        var i = s.indexOf(',');
+        var b64 = i >= 0 ? s.slice(i + 1) : '';
+        if (!b64) { toast(t('micFail'), true); return; }
+        if (b64.length > 160000) { toast(t('voiceTooBig'), true); return; }
+        if (!send({ t: 'chatVoice', mime: type, dur: dur, data: b64 })) toast(t('errConn'), true);
+      };
+      fr.onerror = function () { toast(t('micFail'), true); };
+      fr.readAsDataURL(blob);
+    }
+
+    function stop(sendIt) {
+      if (!mr) return;
+      want = !!sendIt;
+      clearInterval(timer);
+      timer = 0;
+      try {
+        if (mr.state !== 'inactive') mr.stop(); else onStopped();
+      } catch (e) { onStopped(); }
+    }
+
+    function start() {
+      if (active) return;
+      if (!supported()) { toast(t('micFail'), true); return; }
+      navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      }).then(function (stream) {
+        media = stream;
+        var mime = pickMime();
+        try {
+          mr = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 16000 }) : new MediaRecorder(stream);
+        } catch (e) {
+          try { mr = new MediaRecorder(stream); } catch (e2) { mr = null; }
+        }
+        if (!mr) { releaseMic(); toast(t('micFail'), true); return; }
+        chunks = [];
+        mr.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = onStopped;
+        try { mr.start(250); } catch (e) {
+          try { mr.start(); } catch (e2) { releaseMic(); mr = null; toast(t('micFail'), true); return; }
+        }
+        active = true;
+        t0 = Date.now();
+        want = true;
+        showBar(true);
+        timer = setInterval(function () {
+          paintClock();
+          if (elapsed() >= VOICE_MAX_MS) stop(true);
+        }, 200);
+      }, function (err) {
+        var name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'SecurityError' || name === 'PermissionDeniedError') toast(t('micDenied'), true);
+        else if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') toast(t('micNoDevice'), true);
+        else toast(t('micFail'), true);
+      });
+    }
+
+    return { start: start, stop: stop, supported: supported, isActive: function () { return active; } };
+  })();
+
+  function paintMic() {
+    var b = $('btn-mic');
+    if (!b) return;
+    if (!Rec.supported()) { b.classList.add('hidden'); return; }
+    b.classList.remove('hidden');
+    var on = Rec.isActive();
+    b.innerHTML = on ? ICON_STOP : ICON_MIC;
+    var label = on ? t('micStop') : t('micStart');
+    b.title = label;
+    b.setAttribute('aria-label', label);
+    b.classList.toggle('rec', on);
+  }
+
+  /* ---------------- admin ---------------- */
+
+  function isAdminName(name) {
+    var ps = (state.room && state.room.players) || [];
+    for (var i = 0; i < ps.length; i++) if (ps[i].name === name) return !!ps[i].isAdmin;
+    return false;
+  }
+
+  function whoNode(m) {
+    var who = el('span', 'who');
+    who.appendChild(document.createTextNode(m.name === state.user ? t('you') : m.name));
+    if (isAdminName(m.name)) who.appendChild(el('span', 'abadge', t('adminBadge')));
+    return who;
+  }
+
+  function fmtWhen(ts) {
+    if (!ts) return t('never');
+    var d = new Date(ts);
+    var p2 = function (x) { return (x < 10 ? '0' : '') + x; };
+    return n(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()));
+  }
+
+  function openAdmin() {
+    if (!state.admin) { toast(t('adminOnly'), true); return; }
+    if (state.screen !== 'admin') state.adminFrom = state.screen;
+    show('admin');
+    loadAdmin();
+  }
+
+  function loadAdmin() {
+    var q = '?token=' + encodeURIComponent(state.token);
+    api('/admin/rooms' + q).then(function (r) {
+      if (!r || r.ok === false) { toast(errText(r && r.error), true); renderAdminRooms([]); return; }
+      renderAdminRooms(r.rooms || []);
+    });
+    api('/admin/users' + q).then(function (r) {
+      renderAdminUsers(r && r.users ? r.users : []);
+    });
+  }
+
+  function renderAdminRooms(rooms) {
+    var box = $('admin-rooms');
+    if (!box) return;
+    clear(box);
+    if (!rooms.length) { box.appendChild(el('div', 'admin-empty', t('noRoomsAdmin'))); return; }
+    rooms.sort(function (a, b) { return (b.count || 0) - (a.count || 0); });
+    rooms.forEach(function (r) {
+      var card = el('div', 'acard');
+      var head = el('div', 'acard-head');
+      head.appendChild(el('span', 'acode', r.code || '—'));
+      head.appendChild(el('span', 'amode', E.modeName(r.mode, state.lang) + ' · ' + n(r.count || 0) + '/' + n(r.capacity || 0)));
+      head.appendChild(el('span', 'aphase', r.phase === 'playing' ? t('phasePlaying') : t('phaseLobby')));
+      head.appendChild(el('span', 'aphase', r.isPrivate ? t('privateTag') : t('publicTag')));
+      var closeBtn = el('button', 'btn danger tiny', t('closeRoom'));
+      closeBtn.type = 'button';
+      closeBtn.addEventListener('click', function () { adminClose(r.code); });
+      head.appendChild(closeBtn);
+      card.appendChild(head);
+      card.appendChild(el('div', 'ahost', t('host') + ': ' + (r.host || '—')));
+      var names = r.names || [];
+      if (names.length) {
+        var pl = el('div', 'aplayers');
+        names.forEach(function (nm) {
+          var chip = el('span', 'apl');
+          chip.appendChild(document.createTextNode(nm));
+          var x = el('button', 'kickx', '×');
+          x.type = 'button';
+          x.title = t('kick');
+          x.addEventListener('click', function () { adminKick(r.code, nm); });
+          chip.appendChild(x);
+          pl.appendChild(chip);
+        });
+        card.appendChild(pl);
+      }
+      box.appendChild(card);
+    });
+  }
+
+  function renderAdminUsers(users) {
+    var box = $('admin-users');
+    if (!box) return;
+    clear(box);
+    if (!users.length) { box.appendChild(el('div', 'admin-empty', t('noUsers'))); return; }
+    users.forEach(function (u) {
+      var row = el('div', 'urow');
+      row.appendChild(el('span', 'uname', u.username));
+      if (u.isAdmin) row.appendChild(el('span', 'abadge', t('adminBadge')));
+      row.appendChild(el('span', 'umeta', t('registered') + ': ' + fmtWhen(u.createdAt)));
+      row.appendChild(el('span', 'umeta', t('lastSeen') + ': ' + fmtWhen(u.lastSeenAt)));
+      box.appendChild(row);
+    });
+  }
+
+  function adminClose(code) {
+    api('/admin/close?token=' + encodeURIComponent(state.token), { code: code }).then(function (r) {
+      if (r && r.ok) { toast(t('closedOk')); loadAdmin(); } else toast(errText(r && r.error), true);
+    });
+  }
+
+  function adminKick(code, name) {
+    api('/admin/kick?token=' + encodeURIComponent(state.token), { code: code, name: name }).then(function (r) {
+      if (r && r.ok) { toast(t('kickedOk')); loadAdmin(); } else toast(errText(r && r.error), true);
+    });
+  }
+
   /* ---------------- chat ---------------- */
 
   function renderChat() {
@@ -840,8 +1272,9 @@
       return;
     }
     msgs.forEach(function (m) {
+      if (m.voice && m.voice.id) { list.appendChild(voiceNode(m)); return; }
       var node = el('div', 'msg' + (m.name === state.user ? ' mine' : ''));
-      node.appendChild(el('span', 'who', m.name === state.user ? t('you') : m.name));
+      node.appendChild(whoNode(m));
       node.appendChild(document.createTextNode(m.text));
       list.appendChild(node);
     });
@@ -917,6 +1350,8 @@
   /* ---------------- room actions ---------------- */
 
   function leaveRoom() {
+    if (Rec.isActive()) Rec.stop(false);
+    stopVoices();
     if (state.wsKind === 'room') send({ t: 'leave' });
     state.room = null; state.game = null; state.chat = []; state.selected = ''; state.sheetKey = '';
     state.chatCount = 0;
@@ -990,10 +1425,21 @@
     $('chat-text').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
     });
+    if ($('btn-mic')) $('btn-mic').addEventListener('click', function () {
+      if (Rec.isActive()) Rec.stop(true); else Rec.start();
+    });
+    if ($('rec-send')) $('rec-send').addEventListener('click', function () { Rec.stop(true); });
+    if ($('rec-cancel')) $('rec-cancel').addEventListener('click', function () { Rec.stop(false); });
+    if ($('btn-admin')) $('btn-admin').addEventListener('click', openAdmin);
+    if ($('btn-admin-refresh')) $('btn-admin-refresh').addEventListener('click', loadAdmin);
+    if ($('btn-admin-back')) $('btn-admin-back').addEventListener('click', function () {
+      show(state.room ? 'room' : 'modes');
+    });
     $('overlay').addEventListener('click', function (e) {
       if (e.target === $('overlay') && state.game && state.game.phase === 'playing') closeSheet();
     });
     window.addEventListener('beforeunload', function () {
+      if (Rec.isActive()) Rec.stop(false);
       if (state.wsKind === 'room') { try { send({ t: 'leave' }); } catch (e) {} }
     });
   }
@@ -1010,6 +1456,7 @@
     } catch (e) {}
     applyTheme();
     paintSound();
+    paintMic();
     wire();
     renderModes();
     applyLang();
