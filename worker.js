@@ -1,8 +1,9 @@
 /* ============================================================
    Domino online on Cloudflare Workers
    - static client from ./public (assets binding)
-   - one Durable Object per room (SQLite backend, WebSocket hibernation)
-   - one Lobby Durable Object holding the public room directory
+   - Users  Durable Object: accounts, password hashes, sessions
+   - Lobby  Durable Object: public room directory + create/join
+   - Room   Durable Object: one per room code, game + chat
    ============================================================ */
 
 import './public/game.js';
@@ -12,21 +13,25 @@ const Engine = globalThis.DominoEngine;
 const BOT_DELAY_MS = 900;
 const EMPTY_ROOM_MS = 3 * 60 * 1000;
 const LOBBY_TTL_MS = 2 * 60 * 60 * 1000;
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
+const PBKDF2_ITERATIONS = 10000;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /* ---------------- helpers ---------------- */
 
-function cleanName(v) {
-  const s = String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 18);
-  return s || 'لاعب';
+function json(data, status) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  });
 }
 
 function wsSend(ws, msg) {
   try { ws.send(JSON.stringify(msg)); } catch (e) { /* socket gone */ }
 }
 
-function wsError(ws, message) {
-  wsSend(ws, { t: 'error', message: message });
+function wsError(ws, code, message) {
+  wsSend(ws, { t: 'error', code: code, message: message || code });
 }
 
 function randomCode() {
@@ -35,39 +40,152 @@ function randomCode() {
   return out;
 }
 
-function makeRoom(code, modeId, isPrivate, hostPid, hostName) {
-  const mode = Engine.MODES[modeId] || Engine.MODES['101'];
-  return {
-    code: code,
-    mode: mode.id,
-    isPrivate: !!isPrivate,
-    hostPid: hostPid,
-    phase: 'lobby',
-    players: [{ pid: hostPid, name: hostName, isBot: false }],
-    match: null,
-    botSeq: 0,
-    touchedAt: Date.now()
-  };
+function randomToken() {
+  const b = crypto.getRandomValues(new Uint8Array(24));
+  let s = '';
+  for (let i = 0; i < b.length; i++) s += b[i].toString(16).padStart(2, '0');
+  return s;
 }
+
+function b64(bytes) {
+  let s = '';
+  const u = new Uint8Array(bytes);
+  for (let i = 0; i < u.length; i++) s += String.fromCharCode(u[i]);
+  return btoa(s);
+}
+
+function unb64(str) {
+  const bin = atob(str);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+
+async function derive(password, salt, iterations) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' }, key, 256
+  );
+  return b64(bits);
+}
+
+const NAME_RE = /^[\p{L}\p{N}_]{3,18}$/u;
 
 /* ---------------- worker entry ---------------- */
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const path = url.pathname;
 
-    if (url.pathname === '/healthz') return new Response('ok');
-    if (url.pathname === '/ws' || url.pathname === '/ws/') {
-      const code = (url.searchParams.get('room') || '').trim().toUpperCase();
-      if (code) {
-        const stub = env.ROOMS.get(env.ROOMS.idFromName('room:' + code));
-        return stub.fetch(request);
-      }
-      return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(request);
+    if (path === '/healthz') return new Response('ok');
+
+    if (path.indexOf('/api/') === 0) {
+      const body = request.method === 'POST' ? await request.text() : undefined;
+      const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
+        'https://users' + path.slice(4) + url.search,
+        { method: request.method, headers: request.headers, body: body }
+      );
+      return new Response(res.body, {
+        status: res.status,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      });
     }
+
+    if (path === '/ws' || path === '/ws/') {
+      const token = url.searchParams.get('token') || '';
+      const who = await verifyToken(env, token);
+      if (!who) return new Response('unauthorized', { status: 401 });
+      const headers = new Headers(request.headers);
+      headers.set('x-user', encodeURIComponent(who));
+      const forwarded = new Request(request, { headers: headers });
+      const code = (url.searchParams.get('room') || '').trim().toUpperCase();
+      if (code) return env.ROOMS.get(env.ROOMS.idFromName('room:' + code)).fetch(forwarded);
+      return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(forwarded);
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
+
+async function verifyToken(env, token) {
+  if (!token) return null;
+  const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
+    'https://users/verify?token=' + encodeURIComponent(token)
+  );
+  if (!res.ok) return null;
+  const data = await res.json();
+  return data && data.ok ? data.username : null;
+}
+
+function userFrom(request) {
+  const raw = request.headers.get('x-user');
+  if (!raw) return '';
+  try { return decodeURIComponent(raw); } catch (e) { return ''; }
+}
+
+/* ============================================================
+   Users: accounts + sessions
+   ============================================================ */
+
+export class Users {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === '/signup' || path === '/login') {
+      let body;
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const username = String(body.username || '').trim();
+      const password = String(body.password || '');
+      if (!NAME_RE.test(username)) return json({ ok: false, error: 'badname' }, 400);
+      if (password.length < 8) return json({ ok: false, error: 'shortpass' }, 400);
+
+      const key = 'u:' + username.toLowerCase();
+      const existing = await this.ctx.storage.get(key);
+
+      if (path === '/signup') {
+        if (existing) return json({ ok: false, error: 'taken' }, 409);
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+        await this.ctx.storage.put(key, {
+          username: username, salt: b64(salt), hash: hash, createdAt: Date.now()
+        });
+      } else {
+        if (!existing) return json({ ok: false, error: 'badlogin' }, 401);
+        const hash = await derive(password, unb64(existing.salt), PBKDF2_ITERATIONS);
+        if (hash !== existing.hash) return json({ ok: false, error: 'badlogin' }, 401);
+      }
+
+      const account = await this.ctx.storage.get(key);
+      const token = randomToken();
+      await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
+      return json({ ok: true, token: token, username: account.username });
+    }
+
+    if (path === '/verify') {
+      const token = url.searchParams.get('token') || '';
+      if (!token) return json({ ok: false }, 401);
+      const session = await this.ctx.storage.get('s:' + token);
+      if (!session || session.exp < Date.now()) return json({ ok: false }, 401);
+      return json({ ok: true, username: session.user });
+    }
+
+    if (path === '/logout') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { /* ignore */ }
+      if (body.token) await this.ctx.storage.delete('s:' + String(body.token));
+      return json({ ok: true });
+    }
+
+    return json({ ok: false, error: 'notfound' }, 404);
+  }
+}
 
 /* ============================================================
    Lobby: public room directory + create/join handshake
@@ -99,8 +217,10 @@ export class Lobby {
       return new Response('websocket only', { status: 426 });
     }
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1]);
-    wsSend(pair[1], { t: 'rooms', rooms: this.list() });
+    const server = pair[1];
+    server.serializeAttachment({ user: userFrom(request) });
+    this.ctx.acceptWebSocket(server);
+    wsSend(server, { t: 'rooms', rooms: this.list() });
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
@@ -119,8 +239,11 @@ export class Lobby {
     return Object.values(this.rooms)
       .filter((r) => !r.isPrivate && r.phase === 'lobby' && r.count < r.capacity)
       .sort((a, b) => b.count - a.count)
-      .slice(0, 30)
-      .map((r) => ({ code: r.code, mode: r.mode, modeName: r.modeName, count: r.count, capacity: r.capacity }));
+      .slice(0, 40)
+      .map((r) => ({
+        code: r.code, mode: r.mode, host: r.host || '', names: r.names || [],
+        count: r.count, capacity: r.capacity
+      }));
   }
 
   broadcast() {
@@ -134,11 +257,11 @@ export class Lobby {
     let msg;
     try { msg = JSON.parse(raw); } catch (e) { return; }
     if (!msg || typeof msg.t !== 'string') return;
+    const user = (ws.deserializeAttachment() || {}).user || '';
+    if (!user) { wsError(ws, 'auth'); return; }
 
     if (msg.t === 'hello') {
-      const pid = String(msg.pid || '').slice(0, 40) || crypto.randomUUID();
-      ws.serializeAttachment({ pid: pid });
-      wsSend(ws, { t: 'welcome', pid: pid });
+      wsSend(ws, { t: 'welcome', username: user });
       wsSend(ws, { t: 'rooms', rooms: this.list() });
       return;
     }
@@ -149,35 +272,28 @@ export class Lobby {
     }
 
     if (msg.t === 'create') {
-      const mode = Engine.MODES[msg.mode] ? msg.mode : '101';
+      const mode = Engine.MODES[msg.mode] ? msg.mode : '2p';
       const m = Engine.MODES[mode];
       let code = randomCode();
       let guard = 0;
       while (this.rooms[code] && guard++ < 20) code = randomCode();
-      const name = cleanName(msg.name);
-      let pid = (ws.deserializeAttachment() || {}).pid;
-      if (!pid) {
-        pid = crypto.randomUUID();
-        ws.serializeAttachment({ pid: pid });
-        wsSend(ws, { t: 'welcome', pid: pid });
-      }
-      // optimistic entry so the room shows up before the first client connects
       this.rooms[code] = {
-        code: code, mode: mode, modeName: m.name, capacity: m.players, count: 1,
-        isPrivate: !!msg.private, phase: 'lobby', at: Date.now()
+        code: code, mode: mode, host: user, names: [user],
+        count: 1, capacity: m.players, isPrivate: !!msg.private,
+        phase: 'lobby', at: Date.now()
       };
       await this.ctx.storage.put('rooms', this.rooms);
       this.broadcast();
-      wsSend(ws, { t: 'room', code: code, create: { code: code, mode: mode, private: !!msg.private, name: name, pid: pid } });
+      wsSend(ws, { t: 'room', code: code, create: { code: code, mode: mode, private: !!msg.private } });
       return;
     }
 
     if (msg.t === 'join') {
       const code = String(msg.code || '').trim().toUpperCase();
       const r = this.rooms[code];
-      if (!r) { wsError(ws, 'مفيش غرفة بالكود ده'); return; }
-      if (r.phase !== 'lobby') { wsError(ws, 'اللعبة بدأت في الغرفة دي'); return; }
-      if (r.count >= r.capacity) { wsError(ws, 'الغرفة كاملة'); return; }
+      if (!r) { wsError(ws, 'no-room'); return; }
+      if (r.phase !== 'lobby') { wsError(ws, 'room-started'); return; }
+      if (r.count >= r.capacity) { wsError(ws, 'room-full'); return; }
       wsSend(ws, { t: 'room', code: code });
       return;
     }
@@ -201,21 +317,19 @@ export class Room {
     });
   }
 
-  /* ---------- http / upgrade ---------- */
-
   async fetch(request) {
+    const user = userFrom(request);
     if (request.headers.get('Upgrade') !== 'websocket') {
-      return new Response(JSON.stringify(this.room ? this.summary() : null), {
-        status: this.room ? 200 : 404,
-        headers: { 'content-type': 'application/json; charset=utf-8' }
-      });
+      return json(this.room ? this.summary() : null, this.room ? 200 : 404);
     }
     const pair = new WebSocketPair();
-    this.ctx.acceptWebSocket(pair[1]);
+    const server = pair[1];
+    server.serializeAttachment({ user: user });
+    this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  /* ---------- state helpers ---------- */
+  /* ---------- state ---------- */
 
   async save() {
     if (!this.room) { await this.ctx.storage.deleteAll(); return; }
@@ -225,17 +339,19 @@ export class Room {
 
   summary() {
     const mode = Engine.MODES[this.room.mode];
+    const humans = this.room.players.filter((p) => !p.isBot);
     return {
-      code: this.room.code, mode: this.room.mode, modeName: mode.name,
-      capacity: mode.players, count: this.room.players.length,
+      code: this.room.code, mode: this.room.mode, host: humans.length ? humans[0].name : '',
+      names: this.room.players.map((p) => p.name),
+      count: this.room.players.length, capacity: mode.players,
       isPrivate: !!this.room.isPrivate, phase: this.room.phase, at: Date.now()
     };
   }
 
-  isConnected(pid) {
+  isConnected(name) {
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
-      if (a && a.pid === pid) return true;
+      if (a && a.user === name) return true;
     }
     return false;
   }
@@ -245,31 +361,31 @@ export class Room {
     return {
       code: this.room.code,
       mode: this.room.mode,
-      modeName: mode.name,
       capacity: mode.players,
       players: this.room.players.map((p, i) => ({
-        pid: p.pid, name: p.name, seat: i,
-        connected: p.isBot ? true : this.isConnected(p.pid),
-        isBot: !!p.isBot
+        name: p.name, seat: i, isBot: !!p.isBot,
+        connected: p.isBot ? true : this.isConnected(p.name)
       })),
       isPrivate: !!this.room.isPrivate,
       phase: this.room.phase,
-      hostPid: this.room.hostPid
+      host: this.room.host
     };
   }
 
   broadcast() {
     if (!this.room) return;
     const room = this.publicRoom();
+    const chat = this.room.chat || [];
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
-      const seat = this.room.players.findIndex((p) => p.pid === a.pid);
+      const seat = this.room.players.findIndex((p) => p.name === a.user);
       if (seat < 0) continue;
       wsSend(ws, {
         t: 'state',
         room: room,
         you: seat,
-        game: this.room.match ? Engine.viewFor(this.room.match, seat) : null
+        game: this.room.match ? Engine.viewFor(this.room.match, seat) : null,
+        chat: chat
       });
     }
   }
@@ -277,12 +393,10 @@ export class Room {
   async updateDirectory() {
     if (!this.room) return;
     try {
-      const id = this.env.LOBBY.idFromName('lobby');
-      await this.env.LOBBY.get(id).fetch('https://lobby/update', {
-        method: 'POST',
-        body: JSON.stringify({ room: this.summary() })
+      await this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby')).fetch('https://lobby/update', {
+        method: 'POST', body: JSON.stringify({ room: this.summary() })
       });
-    } catch (e) { /* directory is best effort */ }
+    } catch (e) { /* best effort */ }
   }
 
   async destroy() {
@@ -291,8 +405,7 @@ export class Room {
     await this.ctx.storage.deleteAll();
     if (code) {
       try {
-        const id = this.env.LOBBY.idFromName('lobby');
-        await this.env.LOBBY.get(id).fetch('https://lobby/update', {
+        await this.env.LOBBY.get(this.env.LOBBY.idFromName('lobby')).fetch('https://lobby/update', {
           method: 'POST', body: JSON.stringify({ remove: code })
         });
       } catch (e) { /* ignore */ }
@@ -311,7 +424,7 @@ export class Room {
     try {
       await this.handle(ws, msg);
     } catch (e) {
-      wsError(ws, e && e.message ? e.message : 'حصل خطأ');
+      wsError(ws, e && e.code ? e.code : 'error', e && e.message ? e.message : '');
     }
   }
 
@@ -330,27 +443,42 @@ export class Room {
   /* ---------- protocol ---------- */
 
   async handle(ws, msg) {
-    /* ---- hello: seat a player ---- */
-    if (msg.t === 'hello') {
-      const pid = String(msg.pid || (msg.create && msg.create.pid) || crypto.randomUUID()).slice(0, 40);
-      const name = cleanName(msg.name);
+    const user = (ws.deserializeAttachment() || {}).user || '';
+    if (!user) { const e = new Error('auth'); e.code = 'auth'; throw e; }
 
+    if (msg.t === 'hello') {
       if (!this.room) {
         const create = msg.create || {};
-        if (!create.mode || !create.code) throw new Error('مفيش غرفة بالكود ده');
-        this.room = makeRoom(String(create.code).toUpperCase(), create.mode, create.private, pid, name);
+        if (!create.mode || !Engine.MODES[create.mode]) {
+          const e = new Error('no-room'); e.code = 'no-room'; throw e;
+        }
+        const mode = Engine.MODES[create.mode];
+        this.room = {
+          code: String(create.code || '').toUpperCase(),
+          mode: create.mode,
+          isPrivate: !!create.private,
+          host: user,
+          phase: 'lobby',
+          players: [{ name: user, isBot: false }],
+          match: null,
+          chat: [],
+          botSeq: 0,
+          touchedAt: Date.now()
+        };
+        if (!this.room.code) this.room.code = 'ROOM';
+        void mode;
       }
 
-      let seat = this.room.players.findIndex((p) => p.pid === pid);
+      let seat = this.room.players.findIndex((p) => p.name === user);
       if (seat < 0) {
-        if (this.room.phase !== 'lobby') throw new Error('اللعبة بدأت في الغرفة دي');
-        if (this.room.players.length >= Engine.MODES[this.room.mode].players) throw new Error('الغرفة كاملة');
-        this.room.players.push({ pid: pid, name: name, isBot: false });
+        if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
+        if (this.room.players.length >= Engine.MODES[this.room.mode].players) {
+          const e = new Error('room-full'); e.code = 'room-full'; throw e;
+        }
+        this.room.players.push({ name: user, isBot: false });
         seat = this.room.players.length - 1;
-      } else {
-        this.room.players[seat].name = name;
       }
-      ws.serializeAttachment({ pid: pid });
+      ws.serializeAttachment({ user: user });
       wsSend(ws, { t: 'joined', code: this.room.code });
       await this.save();
       this.broadcast();
@@ -359,15 +487,23 @@ export class Room {
       return;
     }
 
-    /* ---- everything else needs a seat ---- */
-    const who = ws.deserializeAttachment() || {};
-    if (!this.room || !who.pid) throw new Error('إنت مش في غرفة');
-    const seat = this.room.players.findIndex((p) => p.pid === who.pid);
-    if (seat < 0) throw new Error('إنت مش في الغرفة دي');
-    const me = this.room.players[seat];
-    const isHost = this.room.hostPid === who.pid;
+    if (!this.room) { const e = new Error('no-room'); e.code = 'no-room'; throw e; }
+    const seat = this.room.players.findIndex((p) => p.name === user);
+    if (seat < 0) { const e = new Error('not-in-room'); e.code = 'not-in-room'; throw e; }
+    const isHost = this.room.host === user;
 
     switch (msg.t) {
+      case 'chat': {
+        const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (!text) return;
+        if (!this.room.chat) this.room.chat = [];
+        this.room.chat.push({ name: user, text: text, ts: Date.now() });
+        if (this.room.chat.length > 60) this.room.chat = this.room.chat.slice(-60);
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
       case 'leave': {
         this.room.players.splice(seat, 1);
         if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
@@ -376,7 +512,7 @@ export class Room {
         } else {
           if (isHost) {
             const next = this.room.players.find((p) => !p.isBot);
-            if (next) this.room.hostPid = next.pid;
+            if (next) this.room.host = next.name;
           }
           await this.save();
           this.broadcast();
@@ -388,27 +524,28 @@ export class Room {
       }
 
       case 'mode': {
-        if (!isHost || this.room.phase !== 'lobby') throw new Error('مش مسموح');
+        if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         const mode = Engine.MODES[msg.mode];
-        if (!mode) throw new Error('وضع غلط');
-        if (this.room.players.length > mode.players) throw new Error('في لاعبين أكتر من الوضع ده');
+        if (!mode) { const e = new Error('bad-mode'); e.code = 'bad-mode'; throw e; }
+        if (this.room.players.length > mode.players) { const e = new Error('too-many'); e.code = 'too-many'; throw e; }
         this.room.mode = msg.mode;
         await this.save(); this.broadcast(); await this.updateDirectory();
         return;
       }
 
       case 'addBot': {
-        if (!isHost || this.room.phase !== 'lobby') throw new Error('مش مسموح');
-        const cap = Engine.MODES[this.room.mode].players;
-        if (this.room.players.length >= cap) throw new Error('الغرفة كاملة');
-        this.room.botSeq += 1;
-        this.room.players.push({ pid: 'bot-' + this.room.code + '-' + this.room.botSeq, name: 'بوت ' + this.room.botSeq, isBot: true });
+        if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
+        if (this.room.players.length >= Engine.MODES[this.room.mode].players) {
+          const e = new Error('room-full'); e.code = 'room-full'; throw e;
+        }
+        this.room.botSeq = (this.room.botSeq || 0) + 1;
+        this.room.players.push({ name: 'بوت ' + this.room.botSeq, isBot: true });
         await this.save(); this.broadcast(); await this.updateDirectory();
         return;
       }
 
       case 'removeBot': {
-        if (!isHost || this.room.phase !== 'lobby') throw new Error('مش مسموح');
+        if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         for (let i = this.room.players.length - 1; i >= 0; i--) {
           if (this.room.players[i].isBot) { this.room.players.splice(i, 1); break; }
         }
@@ -417,11 +554,11 @@ export class Room {
       }
 
       case 'start': {
-        if (!isHost) throw new Error('صاحب الغرفة بس يبدأ');
-        if (this.room.phase !== 'lobby') throw new Error('اللعبة بدأت خلاص');
+        if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
+        if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
         const mode = Engine.MODES[this.room.mode];
         if (this.room.players.length !== mode.players) {
-          throw new Error('ناقص لاعبين: ' + this.room.players.length + '/' + mode.players);
+          const e = new Error('not-enough'); e.code = 'not-enough'; throw e;
         }
         this.room.match = Engine.createMatch(this.room.mode, this.room.players.map((p) => p.name));
         this.room.phase = 'playing';
@@ -431,7 +568,7 @@ export class Room {
       }
 
       case 'play': {
-        if (!this.room.match) throw new Error('مفيش لعبة');
+        if (!this.room.match) { const e = new Error('no-game'); e.code = 'no-game'; throw e; }
         Engine.playTile(this.room.match, seat, String(msg.tile || ''), msg.end);
         this.syncPhase();
         await this.save(); this.broadcast();
@@ -440,7 +577,7 @@ export class Room {
       }
 
       case 'draw': {
-        if (!this.room.match) throw new Error('مفيش لعبة');
+        if (!this.room.match) { const e = new Error('no-game'); e.code = 'no-game'; throw e; }
         Engine.drawTile(this.room.match, seat);
         this.syncPhase();
         await this.save(); this.broadcast();
@@ -449,7 +586,7 @@ export class Room {
       }
 
       case 'pass': {
-        if (!this.room.match) throw new Error('مفيش لعبة');
+        if (!this.room.match) { const e = new Error('no-game'); e.code = 'no-game'; throw e; }
         Engine.passTurn(this.room.match, seat);
         this.syncPhase();
         await this.save(); this.broadcast();
@@ -458,8 +595,8 @@ export class Room {
       }
 
       case 'next': {
-        if (!this.room.match) throw new Error('مفيش لعبة');
-        if (this.room.match.phase !== 'roundEnd') throw new Error('مفيش جولة جديدة');
+        if (!this.room.match) { const e = new Error('no-game'); e.code = 'no-game'; throw e; }
+        if (this.room.match.phase !== 'roundEnd') { const e = new Error('no-round'); e.code = 'no-round'; throw e; }
         Engine.nextRound(this.room.match);
         this.syncPhase();
         await this.save(); this.broadcast();
@@ -468,15 +605,16 @@ export class Room {
       }
 
       case 'restart': {
-        if (!isHost) throw new Error('صاحب الغرفة بس');
+        if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         this.room.match = null;
         this.room.phase = 'lobby';
         await this.save(); this.broadcast(); await this.updateDirectory();
         return;
       }
 
-      default:
-        throw new Error('طلب مش معروف');
+      default: {
+        const e = new Error('unknown'); e.code = 'unknown'; throw e;
+      }
     }
   }
 
@@ -546,8 +684,6 @@ export class Room {
 
     if (this.ctx.getWebSockets().length === 0) {
       await this.destroy();
-      return;
     }
-    /* room is alive but idle: nothing to do */
   }
 }

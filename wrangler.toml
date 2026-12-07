@@ -7,6 +7,11 @@ compatibility_date = "2025-06-01"
 directory = "./public"
 binding = "ASSETS"
 
+# الحسابات (يوزرنيم + باسورد مشفّر + جلسات) = Durable Object واحد
+[[durable_objects.bindings]]
+name = "USERS"
+class_name = "Users"
+
 # غرفة = Durable Object
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -17,9 +22,15 @@ class_name = "Room"
 name = "LOBBY"
 class_name = "Lobby"
 
+# v1: الغرف واللوبي (متطبّق خلاص على الـ Worker اللي شغال)
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room", "Lobby"]
+
+# v2: الحسابات — لازم migration جديد عشان الـ Worker اللي منشور مايتكسرش
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Users"]
 
 [observability]
 enabled = true

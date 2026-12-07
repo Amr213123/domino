@@ -10,23 +10,39 @@
   'use strict';
 
   var MODES = {
-    '101': {
-      id: '101', name: '1vs1', sub: 'لاعب ضد لاعب',
-      players: 2, handSize: 7, target: 101, teams: false, noDoubleBlank: false
+    '2p': {
+      id: '2p', players: 2, handSize: 7, target: 4, teams: false, noDoubleBlank: false,
+      name: { ar: '2 لاعبين', en: '2 Players' },
+      desc: { ar: '٧ ورقات لكل واحد + سحب', en: '7 tiles each, plus a draw pile' }
     },
-    '151-3': {
-      id: '151-3', name: '3 لاعبين', sub: 'كل واحد لوحده',
-      players: 3, handSize: 9, target: 151, teams: false, noDoubleBlank: true
+    '3p': {
+      id: '3p', players: 3, handSize: 9, target: 10, teams: false, noDoubleBlank: true,
+      name: { ar: '3 لاعبين', en: '3 Players' },
+      desc: { ar: '٩ ورقات لكل واحد، النقطة (٠) برا اللعب', en: '9 tiles each, the 0-0 tile is out' }
     },
-    '151-4t': {
-      id: '151-4t', name: '2vs2', sub: 'فريقين متقابلين',
-      players: 4, handSize: 7, target: 151, teams: true, noDoubleBlank: false
+    '4s': {
+      id: '4s', players: 4, handSize: 7, target: 10, teams: false, noDoubleBlank: false,
+      name: { ar: '4 فردي', en: '4 Solo' },
+      desc: { ar: 'كل واحد لوحده — ٧ ورقات لكل واحد', en: 'Everyone alone — 7 tiles each' }
     },
-    '151-4s': {
-      id: '151-4s', name: '4 لاعبين', sub: 'كل واحد لوحده',
-      players: 4, handSize: 7, target: 151, teams: false, noDoubleBlank: false
+    '4t': {
+      id: '4t', players: 4, handSize: 7, target: 10, teams: true, noDoubleBlank: false,
+      name: { ar: '4 فرق', en: '4 Teams' },
+      desc: { ar: 'فريقين متقابلين — ٧ ورقات لكل واحد', en: 'Two teams, partners opposite — 7 tiles each' }
     }
   };
+
+  function modeName(id, lang) {
+    var m = MODES[id];
+    if (!m) return id;
+    return (m.name && (m.name[lang] || m.name.ar)) || id;
+  }
+
+  function modeDesc(id, lang) {
+    var m = MODES[id];
+    if (!m) return '';
+    return (m.desc && (m.desc[lang] || m.desc.ar)) || '';
+  }
 
   function fullSet(noDoubleBlank) {
     var out = [];
@@ -66,14 +82,14 @@
     if (!mode) throw new Error('الوضع ده مش موجود');
     if (!names || names.length !== mode.players) throw new Error('عدد اللاعبين مش مطابق للوضع');
     var st = {
-      mode: modeId, modeName: mode.name, target: mode.target, teams: mode.teams,
+      mode: modeId, target: mode.target, teams: mode.teams,
       seats: names.map(function (n) { return { name: n, hand: [] }; }),
       teamOf: mode.teams ? [0, 1, 0, 1] : names.map(function (_, i) { return i; }),
       scores: mode.teams ? [0, 0] : names.map(function () { return 0; }),
       round: 0, turn: 0, starter: 0,
       chain: [], leftEnd: null, rightEnd: null, boneyard: [],
       passes: 0, drewThisTurn: false, phase: 'playing',
-      roundResult: null, matchWinner: null, lastMove: null, log: []
+      roundResult: null, matchWinner: null, lastMove: null, lastAction: null, log: []
     };
     startRound(st, true);
     return st;
@@ -177,7 +193,7 @@
       }
       log(st, winner === null
         ? 'الجولة اتقفلت ومحدش كسب'
-        : ('الجولة اتقفلت، ' + labelFor(st, winner) + ' كسب ' + points + ' نقطة'));
+        : ('الجولة اتقفلت، ' + labelFor(st, winner) + ' كسب الجولة'));
     } else {
       if (st.teams) {
         var team = st.teamOf[winnerSeat];
@@ -189,9 +205,10 @@
         points = pips.reduce(function (s, p) { return s + p; }, 0) - pips[winnerSeat];
       }
       starter = winnerSeat;
-      log(st, st.seats[winnerSeat].name + ' خلص طوبه وكسب ' + points + ' نقطة');
+      log(st, st.seats[winnerSeat].name + ' خلص طوبه');
     }
 
+    points = winner === null ? 0 : 1;   /* first to the mode target wins the match */
     if (winner !== null) { st.scores[winner] += points; st.starter = starter; }
 
     st.roundResult = {
@@ -232,6 +249,7 @@
     place(st, tile, chosen);
     st.passes = 0; st.drewThisTurn = false;
     st.lastMove = { seat: seat, tileId: tile.id, end: chosen };
+    st.lastAction = { n: (st.lastAction ? st.lastAction.n : 0) + 1, kind: 'play', seat: seat };
     log(st, st.seats[seat].name + ' لعب ' + tileName(tile), seat);
 
     if (!hand.length) { finishRound(st, 'domino', seat); return { event: 'roundEnd' }; }
@@ -245,6 +263,7 @@
     if (hasPlay(st, seat)) throw new Error('عندك طوبة تنزل بيها');
     if (!st.boneyard.length) throw new Error('البركة فاضية، اعمل باص');
     var t = st.boneyard.pop();
+    st.lastAction = { n: (st.lastAction ? st.lastAction.n : 0) + 1, kind: 'draw', seat: seat };
     st.seats[seat].hand.push(t);
     st.seats[seat].hand = sortHand(st.seats[seat].hand);
     log(st, st.seats[seat].name + ' سحب طوبة', seat);
@@ -264,6 +283,7 @@
     if (hasPlay(st, seat)) throw new Error('عندك طوبة تنزل بيها');
     if (st.boneyard.length) throw new Error('لسه في البركة، اسحب الأول');
     st.passes += 1;
+    st.lastAction = { n: (st.lastAction ? st.lastAction.n : 0) + 1, kind: 'pass', seat: seat };
     log(st, st.seats[seat].name + ' باص', seat);
     if (st.passes >= st.seats.length) { finishRound(st, 'blocked', null); return { event: 'roundEnd' }; }
     nextTurn(st);
@@ -274,7 +294,7 @@
   function viewFor(st, seat) {
     var hand = (seat >= 0 && st.seats[seat]) ? sortHand(st.seats[seat].hand) : [];
     return {
-      mode: st.mode, modeName: st.modeName, target: st.target, teams: st.teams,
+      mode: st.mode, target: st.target, teams: st.teams,
       round: st.round, phase: st.phase, turn: st.turn, teamOf: st.teamOf,
       scores: st.scores.slice(), names: st.seats.map(function (s) { return s.name; }),
       seats: st.seats.map(function (s, i) {
@@ -287,13 +307,13 @@
       log: st.log.slice(-40),
       roundResult: st.roundResult, matchWinner: st.matchWinner,
       matchWinnerLabel: st.matchWinnerLabel || null,
-      lastMove: st.lastMove, drewThisTurn: st.drewThisTurn,
+      lastMove: st.lastMove, lastAction: st.lastAction, drewThisTurn: st.drewThisTurn,
       canPlay: st.phase === 'playing' ? hasPlay(st, seat) : null
     };
   }
 
   return {
-    MODES: MODES,
+    MODES: MODES, modeName: modeName, modeDesc: modeDesc,
     fullSet: fullSet, sortHand: sortHand, pipTotal: pipTotal, labelFor: labelFor,
     createMatch: createMatch, startRound: startRound, nextRound: nextRound,
     endsFor: endsFor, canPlayTile: canPlayTile, hasPlay: hasPlay,

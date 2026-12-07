@@ -94,7 +94,7 @@ function publicRoom(room) {
   return {
     code: room.code,
     mode: room.mode,
-    modeName: mode.name,
+    modeName: Engine.modeName(mode.id, 'ar'),
     capacity: mode.players,
     players: roomPlayers(room),
     isPrivate: room.isPrivate,
@@ -110,7 +110,7 @@ function lobbyList() {
     const mode = Engine.MODES[room.mode];
     if (room.players.length >= mode.players) return;
     out.push({
-      code: room.code, mode: room.mode, modeName: mode.name,
+      code: room.code, mode: room.mode, modeName: Engine.modeName(mode.id, 'ar'),
       count: room.players.length, capacity: mode.players
     });
   });
@@ -244,7 +244,7 @@ function handle(ws, msg) {
 
   if (msg.t === 'create') {
     if (ws.roomCode) leaveRoom(ws);
-    const mode = Engine.MODES[msg.mode] ? msg.mode : '101';
+    const mode = Engine.MODES[msg.mode] ? msg.mode : '2p';
     const name = String(msg.name || ws.name || 'لاعب').trim().slice(0, 18);
     const room = newRoom(mode, !!msg.private, ws.pid, name);
     room.players.push({ pid: ws.pid, name, ws, connected: true, isBot: false });

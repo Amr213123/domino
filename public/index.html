@@ -1,116 +1,149 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1116">
+<meta name="theme-color" content="#eff6f0">
 <title>دومينو أونلاين</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
 
-<div class="app">
+<header class="topbar">
+  <div class="tb-brand">
+    <svg class="dom" viewBox="0 0 44 28" width="30" height="19" aria-hidden="true">
+      <rect x="1" y="1" width="42" height="26" rx="5" fill="#f3ead6" stroke="#c9b98f"/>
+      <line x1="22" y1="3" x2="22" y2="25" stroke="#c9b98f"/>
+      <circle cx="11" cy="9" r="2.6" fill="#17262c"/><circle cx="11" cy="19" r="2.6" fill="#17262c"/>
+      <circle cx="33" cy="9" r="2.6" fill="#17262c"/><circle cx="33" cy="19" r="2.6" fill="#17262c"/>
+    </svg>
+    <span data-i18n="appName">دومينو أونلاين</span>
+  </div>
+  <div class="tb-tools">
+    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span></div>
+    <button id="btn-theme" class="tb-btn icon" aria-label="theme"></button>
+    <button id="btn-sound" class="tb-btn icon" aria-label="sound"></button>
+    <button id="btn-lang" class="tb-btn">English</button>
+    <button id="btn-logout" class="tb-btn danger hidden" data-i18n="logout">خروج</button>
+  </div>
+</header>
+
+<main class="app">
+
+  <!-- ================= LOGIN ================= -->
+  <section id="screen-login" class="screen login-screen">
+    <div class="auth-card">
+      <svg class="auth-logo" viewBox="0 0 60 38" width="52" height="33" aria-hidden="true">
+        <rect x="1" y="1" width="58" height="36" rx="7" fill="#f6efdd" stroke="#cbbb92"/>
+        <line x1="30" y1="4" x2="30" y2="34" stroke="#cbbb92"/>
+        <circle cx="15" cy="12" r="3.2" fill="#1b2a2f"/><circle cx="15" cy="26" r="3.2" fill="#1b2a2f"/>
+        <circle cx="45" cy="12" r="3.2" fill="#1b2a2f"/><circle cx="45" cy="26" r="3.2" fill="#1b2a2f"/>
+      </svg>
+      <h1 data-i18n="authTitle">أهلا بيك في الدومينو</h1>
+      <p class="muted small" data-i18n="authSub">سجل حساب والعب أونلاين مع صحابك</p>
+
+      <label class="fld-label" for="login-user" data-i18n="username">اسم المستخدم</label>
+      <input id="login-user" class="inp" maxlength="18" autocomplete="username" data-ph="usernamePh" placeholder="مثال: ahmed_99">
+      <label class="fld-label" for="login-pass" data-i18n="password">كلمة السر</label>
+      <input id="login-pass" class="inp" type="password" autocomplete="current-password" data-ph="passwordPh" placeholder="٨ حروف على الأقل">
+
+      <div class="auth-actions">
+        <button id="btn-login" class="btn gold" data-i18n="login">دخول</button>
+        <button id="btn-signup" class="btn green" data-i18n="signup">حساب جديد</button>
+      </div>
+      <p id="auth-msg" class="auth-msg"></p>
+    </div>
+  </section>
+
+  <!-- ================= MODES ================= -->
+  <section id="screen-modes" class="screen hidden">
+    <h1 class="page-title" data-i18n="chooseMode">اختار طريقة اللعب</h1>
+    <p class="page-sub" data-i18n="chooseModeSub">قوانين ثابتة وواحدة لكل وضع — اختار واحدًا للعب فورًا</p>
+    <div id="mode-grid" class="mode-grid"></div>
+  </section>
 
   <!-- ================= LOBBY ================= -->
-  <section class="screen" id="s-lobby">
-    <div class="brand">
-      <div class="logo" aria-hidden="true">
-        <span class="lg-t"><i></i><i></i></span>
-        <span class="lg-t"><i></i><i></i><i></i></span>
-      </div>
-      <h1>دومينو</h1>
-      <p class="tag">العب أونلاين مع أصحابك</p>
-    </div>
-
-    <div class="card">
-      <label class="lbl" for="name">اسمك</label>
-      <input id="name" class="inp" maxlength="18" placeholder="اكتب اسمك" autocomplete="nickname">
-    </div>
-
-    <div class="card">
-      <div class="lbl">الوضع</div>
-      <div class="modes" id="modes"></div>
-    </div>
-
-    <div class="row2">
-      <button class="btn primary" id="btn-create-public">غرفة عامة</button>
-      <button class="btn ghost" id="btn-create-private">غرفة خاصة</button>
-    </div>
-
-    <div class="card">
-      <div class="lbl">دخول بكود</div>
-      <div class="row2">
-        <input id="code" class="inp code" maxlength="6" placeholder="ABC123" autocapitalize="characters" spellcheck="false">
-        <button class="btn" id="btn-join">دخول</button>
+  <section id="screen-lobby" class="screen hidden">
+    <div class="lobby-head">
+      <button id="btn-back-modes" class="btn ghost small" data-i18n="back">رجوع</button>
+      <div class="lh-left">
+        <div id="lobby-mode" class="lobby-mode">2 لاعبين</div>
+        <div id="lobby-mode-desc" class="muted small"></div>
       </div>
     </div>
 
-    <div class="card">
-      <div class="lbl">غرف مفتوحة <span class="muted" id="rooms-count"></span></div>
-      <div class="rooms" id="rooms"><div class="empty">مفيش غرف مفتوحة دلوقتي، اعمل واحدة.</div></div>
-    </div>
+    <div class="lobby-grid">
+      <div class="panel create-panel">
+        <h2 data-i18n="createRoom">اعمل غرفة</h2>
+        <p class="muted small" data-i18n="createRoomSub">اعمل غرفة جديدة، وابعت الكود لأصحابك أو خليها عامة للكل</p>
+        <button id="btn-create-public" class="btn gold block" data-i18n="publicRoom">غرفة عامة</button>
+        <button id="btn-create-private" class="btn green block" data-i18n="privateRoom">غرفة خاصة (بدعو)</button>
+      </div>
 
-    <p class="hint">مش لاقي طوبة تنزل؟ اسحب من البركة. البركة فاضية؟ اعمل باص.</p>
+      <div class="panel join-panel">
+        <h2 data-i18n="joinByCode">ادخل بكود</h2>
+        <div class="join-row">
+          <input id="join-code" class="inp code" maxlength="6" spellcheck="false" autocapitalize="characters"
+                 data-ph="roomCodePh" placeholder="كود الغرفة">
+          <button id="btn-join" class="btn gold" data-i18n="enter">ادخل</button>
+        </div>
+        <div class="rooms-head">
+          <span data-i18n="publicRooms">غرف عامة</span>
+          <span id="rooms-count" class="badge">0</span>
+        </div>
+        <div id="rooms-list" class="rooms-list"></div>
+      </div>
+    </div>
   </section>
 
   <!-- ================= ROOM ================= -->
-  <section class="screen hidden" id="s-room">
-    <div class="roomhead">
-      <div>
-        <div class="muted small">كود الغرفة</div>
-        <div class="codebig" id="room-code">------</div>
+  <section id="screen-room" class="screen hidden">
+    <div class="room-head">
+      <div class="rh-right">
+        <span class="muted small" data-i18n="room">غرفة</span>
+        <span id="room-code" class="code-pill">------</span>
+        <button id="btn-copy" class="btn ghost tiny" data-i18n="copy">نسخ</button>
+        <span id="room-type" class="badge">عامة</span>
       </div>
-      <button class="btn tiny" id="btn-copy">نسخ</button>
-    </div>
-
-    <div class="card">
-      <div class="row-between">
-        <div class="lbl">الوضع</div>
-        <div class="pill" id="room-mode">—</div>
+      <div class="rh-left">
+        <button id="btn-addbot" class="btn ghost tiny hidden">+ <span data-i18n="bot">بوت</span></button>
+        <button id="btn-leave" class="btn danger tiny" data-i18n="leave">خارج</button>
       </div>
-      <div class="seats" id="seats"></div>
     </div>
 
-    <div class="row2" id="host-tools">
-      <button class="btn ghost" id="btn-bot">+ كمبيوتر</button>
-      <button class="btn ghost" id="btn-unbot">− كمبيوتر</button>
-    </div>
-
-    <button class="btn primary big" id="btn-start">ابدأ اللعبة</button>
-    <button class="btn link" id="btn-leave-room">خروج من الغرفة</button>
-  </section>
-
-  <!-- ================= GAME ================= -->
-  <section class="screen game hidden" id="s-game">
-    <header class="ghead">
-      <div class="ghead-l">
-        <div class="round" id="g-round">جولة ١</div>
-        <div class="score" id="g-score"></div>
+    <div class="room-grid">
+      <div class="play-col">
+        <div id="players-row" class="players-row"></div>
+        <div id="status-bar" class="status-bar"></div>
+        <div id="board" class="board">
+          <div id="chain" class="chain"></div>
+          <div id="board-empty" class="board-empty" data-i18n="boardEmpty">الدعوة فاضية — مستنيين أول ورقة</div>
+          <div id="ends" class="ends"></div>
+        </div>
+        <div class="hand-panel">
+          <div class="hand-head">
+            <span data-i18n="yourHand">اللي في إيدك</span>
+            <span id="hand-count" class="badge">0</span>
+          </div>
+          <div id="hand" class="hand"></div>
+        </div>
       </div>
-      <button class="icon-btn" id="btn-menu" aria-label="القائمة">☰</button>
-    </header>
 
-    <div class="opponents" id="g-opponents"></div>
-
-    <div class="board" id="board">
-      <div class="chain" id="chain"></div>
-      <div class="board-empty" id="board-empty">نزّل أول طوبة</div>
-      <div class="ends" id="ends"></div>
-    </div>
-
-    <div class="turnbar" id="turnbar"></div>
-
-    <div class="handwrap">
-      <div class="actions" id="actions"></div>
-      <div class="hand" id="hand"></div>
+      <div class="panel chat-panel">
+        <h2 class="panel-title" data-i18n="chat">الشات</h2>
+        <div id="chat-list" class="chat-list"></div>
+        <div class="chat-input">
+          <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">
+          <button id="btn-send" class="btn gold" data-i18n="send">ارسال</button>
+        </div>
+      </div>
     </div>
   </section>
+</main>
 
-</div>
-
-<div class="toast hidden" id="toast"></div>
-<div class="overlay hidden" id="overlay"><div class="sheet" id="sheet"></div></div>
+<div id="toast" class="toast hidden"></div>
+<div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
 <script src="/game.js"></script>
 <script src="/app.js"></script>
