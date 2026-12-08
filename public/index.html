@@ -1,12 +1,18 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eff6f0">
+<meta name="theme-color" content="#0f5132">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="دومينو">
 <title>دومينو أونلاين</title>
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="/styles.css?v=9">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-180.png">
+<link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
 
@@ -55,13 +61,27 @@
         <button id="btn-signup" class="btn green" data-i18n="signup">حساب جديد</button>
       </div>
       <p id="auth-msg" class="auth-msg"></p>
+      <button id="btn-offline-login" class="btn ghost block" data-i18n="offline">العب من غير نت</button>
     </div>
   </section>
 
   <!-- ================= MODES ================= -->
-  <section id="screen-modes" class="screen hidden">
-    <h1 class="page-title" data-i18n="chooseMode">اختار طريقة اللعب</h1>
-    <p class="page-sub" data-i18n="chooseModeSub">قوانين ثابتة وواحدة لكل وضع — اختار واحدًا للعب فورًا</p>
+  <section id="screen-modes" class="screen hub hidden">
+    <h1 class="page-title" data-i18n="chooseMode">اختار اللعبة وطريقة اللعب</h1>
+    <p class="page-sub" data-i18n="chooseModeSub">العب دومينو أو طاولة ٣١ أو سكرو — أونلاين مع صحابك أو ضد البوت</p>
+    <div id="game-tabs" class="game-tabs"></div>
+    <div class="modes-head">
+      <span id="mh-name" class="mh-name">دومينو</span>
+      <span id="mh-pill" class="mh-pill">أونلاين + بوت</span>
+    </div>
+    <div id="offline-note" class="offline-note">
+      <span id="offline-note-txt" data-i18n="offlineNote">من غير نت؟ العب مع الكمبيوتر على طول</span>
+      <span class="of-btns">
+        <button class="btn ghost tiny" type="button" data-off="2p" data-i18n="solo2">٢ لاعبين</button>
+        <button class="btn ghost tiny" type="button" data-off="3p" data-i18n="solo3">٣ لاعبين</button>
+        <button class="btn ghost tiny" type="button" data-off="4s" data-i18n="solo4">٤ لاعبين</button>
+      </span>
+    </div>
     <div id="mode-grid" class="mode-grid"></div>
     <button id="btn-solo-modes" class="btn green block solo-cta" data-i18n="solo">العب مع الكمبيوتر</button>
   </section>
@@ -82,7 +102,7 @@
         <p class="muted small" data-i18n="createRoomSub">اعمل غرفة جديدة، وابعت الكود لأصحابك أو خليها عامة للكل</p>
         <button id="btn-create-public" class="btn gold block" data-i18n="publicRoom">غرفة عامة</button>
         <button id="btn-create-private" class="btn green block" data-i18n="privateRoom">غرفة خاصة (بدعو)</button>
-        <button id="btn-solo" class="btn ghost block" data-i18n="solo">العب مع الكمبيوتر</button>
+        <button id="btn-solo" class="btn bot block" data-i18n="solo">العب مع بوت</button>
       </div>
 
       <div class="panel join-panel">
@@ -113,7 +133,14 @@
         <span id="room-type" class="badge">عامة</span>
       </div>
       <div class="rh-left">
-        <select id="bot-level" class="bot-level hidden" aria-label="bot level">
+        <div id="bot-level-ctl" class="bot-ctl hidden">
+          <button id="bot-level-btn" class="bot-ctl-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="bot level">
+            <span id="bot-level-lbl">متوسط</span>
+            <span class="bot-ctl-caret" aria-hidden="true"></span>
+          </button>
+          <div id="bot-level-menu" class="bot-ctl-menu hidden" role="listbox"></div>
+        </div>
+        <select id="bot-level" class="bot-level-src hidden" tabindex="-1" aria-hidden="true">
           <option value="easy" data-i18n="botEasy">سهل</option>
           <option value="normal" data-i18n="botNormal" selected>متوسط</option>
           <option value="hard" data-i18n="botHard">صعب</option>
@@ -127,6 +154,7 @@
       <div class="play-col">
         <div id="players-row" class="players-row"></div>
         <div id="status-bar" class="status-bar"></div>
+        <div id="game-table" class="game-table hidden"></div>
         <div id="board" class="board">
           <div id="chain" class="chain"></div>
           <div id="board-empty" class="board-empty" data-i18n="boardEmpty">الدعوة فاضية — مستنيين أول ورقة</div>
@@ -179,6 +207,14 @@
           <div id="quick-panel" class="quick-panel hidden">
             <div class="qp-head"><span data-i18n="quickTitle">رسايل سريعة</span><button id="qp-close" class="qp-x" type="button">✕</button></div>
             <div id="qp-grid" class="qp-grid"></div>
+          </div>
+          <div id="emoji-row" class="emoji-row">
+            <button class="emo" type="button" data-emo="👍">👍</button>
+            <button class="emo" type="button" data-emo="😆">😆</button>
+            <button class="emo" type="button" data-emo="😍">😍</button>
+            <button class="emo" type="button" data-emo="😂">😂</button>
+            <button class="emo" type="button" data-emo="❤️">❤️</button>
+            <button class="emo" type="button" data-emo="🔥">🔥</button>
           </div>
           <div id="chat-input" class="chat-input">
             <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
@@ -234,7 +270,11 @@
 </div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=9"></script>
-<script src="/app.js?v=9"></script>
+<script src="/game.js?v=11"></script>
+<script src="/tawla.js?v=11"></script>
+<script src="/skru.js?v=11"></script>
+<script src="/app.js?v=11"></script>
+<script src="/tawla-ui.js?v=11"></script>
+<script src="/skru-ui.js?v=11"></script>
 </body>
 </html>

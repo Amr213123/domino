@@ -7,8 +7,41 @@
    ============================================================ */
 
 import './public/game.js';
+import './public/tawla.js';
+import './public/skru.js';
 
 const Engine = globalThis.DominoEngine;
+const Tawla = globalThis.TawlaEngine;
+const Skru = globalThis.SkruEngine;
+
+/* one room server, three games: the mode id says which engine owns the match */
+const MODES = Object.assign({}, Engine.MODES, Tawla.MODES, Skru.MODES);
+
+function gameOf(mode) {
+  if (Tawla.MODES[mode]) return 'tawla';
+  if (Skru.MODES[mode]) return 'skru';
+  return 'domino';
+}
+
+function createMatch(mode, names) {
+  const g = gameOf(mode);
+  if (g === 'tawla') return Tawla.createMatch(mode, names);
+  if (g === 'skru') return Skru.createMatch(mode, names);
+  return Engine.createMatch(mode, names);
+}
+
+function viewMatch(match, seat) {
+  const g = gameOf(match.mode);
+  if (g === 'tawla') return Tawla.viewFor(match, seat);
+  if (g === 'skru') return Skru.viewFor(match, seat);
+  return Engine.viewFor(match, seat);
+}
+
+function matchLive(match) {
+  if (!match) return false;
+  const p = match.phase;
+  return p !== 'roundEnd' && p !== 'matchEnd';
+}
 
 const BOT_DELAY_MS = 900;
 const EMPTY_ROOM_MS = 3 * 60 * 1000;
@@ -440,8 +473,8 @@ export class Lobby {
     }
 
     if (msg.t === 'create') {
-      const mode = Engine.MODES[msg.mode] ? msg.mode : '2p';
-      const m = Engine.MODES[mode];
+      const mode = MODES[msg.mode] ? msg.mode : '2p';
+      const m = MODES[mode];
       let code = randomCode();
       let guard = 0;
       while (this.rooms[code] && guard++ < 20) code = randomCode();
@@ -601,7 +634,7 @@ export class Room {
   /* seat -> team (teams mode only), -1 when the mode has no teams */
   teamIndex(name) {
     if (!this.room) return -1;
-    const mode = Engine.MODES[this.room.mode];
+    const mode = MODES[this.room.mode];
     if (!mode || !mode.teams) return -1;
     const seat = (this.room.players || []).findIndex((p) => p.name === name);
     return seat < 0 ? -1 : seat % 2;
@@ -658,7 +691,7 @@ export class Room {
   }
 
   summary() {
-    const mode = Engine.MODES[this.room.mode];
+    const mode = MODES[this.room.mode];
     const humans = this.room.players.filter((p) => !p.isBot);
     return {
       code: this.room.code, mode: this.room.mode, host: humans.length ? humans[0].name : '',
@@ -677,7 +710,7 @@ export class Room {
   }
 
   publicRoom() {
-    const mode = Engine.MODES[this.room.mode];
+    const mode = MODES[this.room.mode];
     return {
       code: this.room.code,
       mode: this.room.mode,
@@ -704,7 +737,8 @@ export class Room {
         t: 'state',
         room: room,
         you: seat,
-        game: this.room.match ? Engine.viewFor(this.room.match, seat) : null,
+        game: this.room.match ? viewMatch(this.room.match, seat) : null,
+        gameId: gameOf(this.room.mode),
         chat: this.viewChat(seat),
         typing: this.typingView(seat),
         voiceMode: this.room.voiceMode || 'p2p'
@@ -761,7 +795,7 @@ export class Room {
       await this.ctx.storage.setAlarm(Date.now() + wait);
       return;
     }
-    if (this.room && this.room.match && this.room.match.phase === 'playing') {
+    if (this.room && matchLive(this.room.match)) {
       const p = this.room.players[this.room.match.turn];
       if (p && !p.isBot && !this.isConnected(p.name)) {
         await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
@@ -784,10 +818,10 @@ export class Room {
     if (msg.t === 'hello') {
       if (!this.room) {
         const create = msg.create || {};
-        if (!create.mode || !Engine.MODES[create.mode]) {
+        if (!create.mode || !MODES[create.mode]) {
           const e = new Error('no-room'); e.code = 'no-room'; throw e;
         }
-        const mode = Engine.MODES[create.mode];
+        const mode = MODES[create.mode];
         this.room = {
           code: String(create.code || '').toUpperCase(),
           mode: create.mode,
@@ -813,7 +847,7 @@ export class Room {
       let seat = this.room.players.findIndex((p) => p.name === user);
       if (seat < 0) {
         if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
-        if (this.room.players.length >= Engine.MODES[this.room.mode].players) {
+        if (this.room.players.length >= MODES[this.room.mode].players) {
           const e = new Error('room-full'); e.code = 'room-full'; throw e;
         }
         this.room.players.push({ name: user, isBot: false, isAdmin: isAdminUser });
@@ -837,6 +871,11 @@ export class Room {
     const seat = this.room.players.findIndex((p) => p.name === user);
     if (seat < 0) { const e = new Error('not-in-room'); e.code = 'not-in-room'; throw e; }
     const isHost = this.room.host === user;
+
+    if (msg.t.indexOf('tawla_') === 0 || msg.t.indexOf('skru_') === 0) {
+      await this.gameAction(seat, msg);
+      return;
+    }
 
     switch (msg.t) {
       case 'chat': {
@@ -1042,7 +1081,7 @@ export class Room {
 
       case 'mode': {
         if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
-        const mode = Engine.MODES[msg.mode];
+        const mode = MODES[msg.mode];
         if (!mode) { const e = new Error('bad-mode'); e.code = 'bad-mode'; throw e; }
         if (this.room.players.length > mode.players) { const e = new Error('too-many'); e.code = 'too-many'; throw e; }
         this.room.mode = msg.mode;
@@ -1064,12 +1103,12 @@ export class Room {
         if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
         const lv = String(msg.level || this.room.botLevel || 'normal');
         if (['easy', 'normal', 'hard'].indexOf(lv) >= 0) this.room.botLevel = lv;
-        const smode = Engine.MODES[this.room.mode];
+        const smode = MODES[this.room.mode];
         while (this.room.players.length < smode.players) {
           this.room.botSeq = (this.room.botSeq || 0) + 1;
           this.room.players.push({ name: 'بوت ' + this.room.botSeq, isBot: true });
         }
-        this.room.match = Engine.createMatch(this.room.mode, this.room.players.map((p) => p.name));
+        this.room.match = createMatch(this.room.mode, this.room.players.map((p) => p.name));
         this.room.phase = 'playing';
         await this.save(); this.broadcast(); await this.updateDirectory();
         await this.scheduleBot();
@@ -1078,7 +1117,7 @@ export class Room {
 
       case 'addBot': {
         if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
-        if (this.room.players.length >= Engine.MODES[this.room.mode].players) {
+        if (this.room.players.length >= MODES[this.room.mode].players) {
           const e = new Error('room-full'); e.code = 'room-full'; throw e;
         }
         this.room.botSeq = (this.room.botSeq || 0) + 1;
@@ -1099,11 +1138,11 @@ export class Room {
       case 'start': {
         if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
-        const mode = Engine.MODES[this.room.mode];
+        const mode = MODES[this.room.mode];
         if (this.room.players.length !== mode.players) {
           const e = new Error('not-enough'); e.code = 'not-enough'; throw e;
         }
-        this.room.match = Engine.createMatch(this.room.mode, this.room.players.map((p) => p.name));
+        this.room.match = createMatch(this.room.mode, this.room.players.map((p) => p.name));
         this.room.phase = 'playing';
         await this.save(); this.broadcast(); await this.updateDirectory();
         await this.scheduleBot();
@@ -1155,22 +1194,63 @@ export class Room {
         return;
       }
 
+      /* a create/join that lands on a room socket (a double tap, a retry)
+         must not cost the player their seat: ignore it */
+      case 'create':
+      case 'join':
+        return;
+
       default: {
         const e = new Error('unknown'); e.code = 'unknown'; throw e;
       }
     }
   }
 
+  /* طاولة ٣١ and سكرو moves: one entry point, the match mode decides the engine */
+  async gameAction(seat, msg) {
+    const m = this.room.match;
+    if (!m) { const e = new Error('no-game'); e.code = 'no-game'; throw e; }
+    const g = gameOf(m.mode);
+    if (g === 'tawla') {
+      switch (msg.t) {
+        case 'tawla_roll': Tawla.roll(m, seat); break;
+        case 'tawla_move': Tawla.playMove(m, seat, msg.from, msg.to); break;
+        case 'tawla_next': Tawla.nextRound(m); break;
+        default: { const e = new Error('unknown'); e.code = 'unknown'; throw e; }
+      }
+    } else if (g === 'skru') {
+      switch (msg.t) {
+        case 'skru_draw': Skru.drawCard(m, seat); break;
+        case 'skru_discard': Skru.discardDrawn(m, seat); break;
+        case 'skru_swap': Skru.swapIn(m, seat, Number(msg.slot)); break;
+        case 'skru_take': Skru.takeDiscard(m, seat, Number(msg.slot)); break;
+        case 'skru_match': Skru.matchDump(m, seat, Number(msg.slot)); break;
+        case 'skru_power': Skru.usePower(m, seat, msg); break;
+        case 'skru_skip_power': Skru.skipPower(m, seat); break;
+        case 'skru_call': Skru.callSkru(m, seat); break;
+        case 'skru_next': Skru.nextRound(m); break;
+        default: { const e = new Error('unknown'); e.code = 'unknown'; throw e; }
+      }
+    } else {
+      const e = new Error('unknown'); e.code = 'unknown'; throw e;
+    }
+    this.syncPhase();
+    await this.save();
+    this.broadcast();
+    await this.updateDirectory();
+    await this.scheduleBot();
+  }
+
   syncPhase() {
     if (!this.room.match) return;
     const p = this.room.match.phase;
-    this.room.phase = p === 'playing' ? 'playing' : (p === 'matchEnd' ? 'matchEnd' : 'roundEnd');
+    this.room.phase = p === 'matchEnd' ? 'matchEnd' : (p === 'roundEnd' ? 'roundEnd' : 'playing');
   }
 
   /* ---------- bots ---------- */
 
   async scheduleBot() {
-    if (!this.room || !this.room.match || this.room.match.phase !== 'playing') return;
+    if (!this.room || !matchLive(this.room.match)) return;
     const p = this.room.players[this.room.match.turn];
     if (!p || !p.isBot) return;
     await this.ctx.storage.setAlarm(Date.now() + BOT_DELAY_MS);
@@ -1181,6 +1261,13 @@ export class Room {
     const seat = m.turn;
     const bot = this.room.players[seat];
     if (!bot || !bot.isBot) return false;
+    const g = gameOf(m.mode);
+    if (g === 'tawla') {
+      try { return Tawla.botStep(m, seat, this.room.botLevel || 'normal'); } catch (e) { return false; }
+    }
+    if (g === 'skru') {
+      try { return Skru.botStep(m, seat, this.room.botLevel || 'normal'); } catch (e) { return false; }
+    }
     try {
       const level = this.room.botLevel || 'normal';
       const hand = m.seats[seat].hand;
@@ -1253,7 +1340,7 @@ export class Room {
       }
     }
 
-    if (this.room.match && this.room.match.phase === 'playing') {
+    if (this.room.match && this.room.match.phase === 'playing' && gameOf(this.room.match.mode) === 'domino') {
       const q = this.room.players[this.room.match.turn];
       if (q && !q.isBot && !this.isConnected(q.name)) {
         try {

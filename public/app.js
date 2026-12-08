@@ -6,6 +6,23 @@
   'use strict';
 
   var E = window.DominoEngine;
+  var TW = window.TawlaEngine || { MODES: {}, modeName: function (i) { return i; }, modeDesc: function () { return ''; } };
+  var SK = window.SkruEngine || { MODES: {}, modeName: function (i) { return i; }, modeDesc: function () { return ''; } };
+
+  /* one mode table for the three games: the id alone says who owns it */
+  function MODE(id) { return E.MODES[id] || TW.MODES[id] || SK.MODES[id] || null; }
+  function modeNameOf(id, lang) {
+    if (E.MODES[id]) return E.modeName(id, lang);
+    if (TW.MODES[id]) return TW.modeName(id, lang);
+    if (SK.MODES[id]) return SK.modeName(id, lang);
+    return id;
+  }
+  function modeDescOf(id, lang) {
+    if (E.MODES[id]) return E.modeDesc(id, lang);
+    if (TW.MODES[id]) return TW.modeDesc(id, lang);
+    if (SK.MODES[id]) return SK.modeDesc(id, lang);
+    return '';
+  }
   var $ = function (id) { return document.getElementById(id); };
 
   /* ---------------- i18n ---------------- */
@@ -63,6 +80,7 @@
     boneyard:     ['البركة', 'Boneyard'],
     players:      ['لاعبين', 'players'],
     points:       ['نقطة', 'pts'],
+    rounds:       ['جولات', 'rounds'],
     publicTag:    ['عامة', 'Public'],
     privateTag:   ['خاصة (بدعو)', 'Private (invite)'],
     noRooms:      ['مفيش غرف عامة دلوقتي — اعمل واحدة', 'No public rooms right now, create one'],
@@ -198,6 +216,14 @@
     solo:         ['العب مع الكمبيوتر', 'Play against the computer'],
     copiedOk:     ['اتنسخ', 'Copied'],
     winToast:     ['كسبت الجولة!', 'You won the round!'],
+    offline:      ['العب من غير نت', 'Play offline'],
+    offlineOn:    ['وضع من غير نت — بتلعب مع الكمبيوتر', 'Offline mode - playing against the computer'],
+    offlineNote:  ['من غير نت؟ العب مع الكمبيوتر على طول', 'No connection? Play against the computer'],
+    offlineNow:   ['مفيش نت دلوقتي — تقدر تلعب مع الكمبيوتر، والأونلاين هيرجع لما النت يرجع', 'No connection right now - play against the computer; online returns with the network'],
+    needNet:      ['الحاجة دي محتاجة نت', 'That needs a connection'],
+    solo2:        ['٢ لاعبين', '2 players'],
+    solo3:        ['٣ لاعبين', '3 players'],
+    solo4:        ['٤ لاعبين', '4 players'],
     rtcFail:      ['الصوت المباشر مش شغال مع', 'Live voice failed with'],
     rtcHint:      ['استخدم الرسايل الصوتية لحد ما نضيف سيرفر تحويل', 'Use voice notes until a relay server is added'],
     vol:          ['الصوت', 'Volume']
@@ -220,11 +246,12 @@
 
   var state = {
     lang: 'ar',
-    theme: 'light',
+    theme: 'dark',
     token: '',
     user: '',
     screen: 'login',
     mode: '2p',
+    gameId: 'domino',
     ws: null,
     wsKind: '',          /* 'lobby' | 'room' */
     rooms: [],
@@ -259,6 +286,8 @@
     rejoinTries: 0,
     pendingSolo: '',
     pendingRoom: '',
+    local: null,
+    offline: false,
     lastRx: 0,
     beatTimer: 0,
     botLevel: 'normal',
@@ -266,6 +295,48 @@
   };
 
   var MODE_ORDER = ['2p', '3p', '4s', '4t'];
+
+  /* ---------------- games hub ---------------- */
+  /* three games, one shell. The mode id says which engine owns the table:
+     2p/3p/4s/4t = دومينو, tawla2 = طاولة ٣١, skru2..skru6 = سكرو */
+  var ICON_TAWLA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.6" y="4" width="18.8" height="16" rx="3"/><path d="M12 4v16"/><circle cx="7" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="7" cy="14.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="14.6" r="1.2" fill="currentColor" stroke="none"/></svg>';
+  var ICON_SKRU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5.6" width="10.4" height="14" rx="2.2"/><path d="M16.4 8.2h2.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6"/><path d="M6.4 10.2h4M6.4 14.2h4"/></svg>';
+
+  var GAMES = [
+    { id: 'domino', ar: 'دومينو', en: 'Domino', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', modes: MODE_ORDER },
+    { id: 'tawla', ar: 'طاولة ٣١', en: 'Tawla 31', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', modes: ['tawla2'] },
+    { id: 'skru', ar: 'سكرو', en: 'Skru', tagAr: 'جديد • أونلاين + بوت', tagEn: 'New • Online + bot', modes: ['skru2', 'skru3', 'skru4', 'skru5', 'skru6'] }
+  ];
+  var gameSel = 'domino';
+
+  function gameDef(id) {
+    for (var i = 0; i < GAMES.length; i++) { if (GAMES[i].id === id) return GAMES[i]; }
+    return GAMES[0];
+  }
+
+  function modeMeta(id) {
+    if (E.MODES[id]) return { name: E.modeName(id, state.lang), desc: E.modeDesc(id, state.lang), badge: n(E.MODES[id].target) + ' ' + t('points'), icon: ICONS[id] || '' };
+    if (TW.MODES[id]) return { name: TW.modeName(id, state.lang), desc: TW.modeDesc(id, state.lang), badge: n(TW.MODES[id].target) + ' ' + t('points'), icon: ICON_TAWLA };
+    if (SK.MODES[id]) return { name: SK.modeName(id, state.lang), desc: SK.modeDesc(id, state.lang), badge: n(SK.MODES[id].rounds) + ' ' + t('rounds'), icon: ICON_SKRU };
+    return null;
+  }
+
+  function renderGameTabs() {
+    var box = $('game-tabs');
+    if (!box) return;
+    clear(box);
+    GAMES.forEach(function (g) {
+      var b = el('button', 'gtab' + (gameSel === g.id ? ' on' : ''), state.lang === 'en' ? g.en : g.ar);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (gameSel === g.id) return;
+        gameSel = g.id;
+        renderGameTabs();
+        renderModes();
+      });
+      box.appendChild(b);
+    });
+  }
 
   var ICONS = {
     '2p': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M14 20c0-2.4 1.6-4 3.2-4S21 17.6 21 20"/></svg>',
@@ -563,6 +634,7 @@
       token = localStorage.getItem('domino.token') || '';
       user = localStorage.getItem('domino.user') || '';
     } catch (e) {}
+    if (!navigator.onLine) { goOffline(); return; }
     if (!token) { show('login'); return; }
     api('/verify?token=' + encodeURIComponent(token)).then(function (r) {
       if (r && r.ok) signedIn(token, r.username, r.admin);
@@ -571,6 +643,163 @@
         show('login');
       }
     });
+  }
+
+  /* ---------------- offline: play against the computer with no server ---------------- */
+
+  function localStart(modeId, level) {
+    var mode = (E.MODES[modeId] ? modeId : '2p');
+    var me = state.user || 'لاعب';
+    var cap = (E.MODES[mode] && E.MODES[mode].players) || 2;
+    var names = [me];
+    for (var i = 1; i < cap; i++) names.push('بوت ' + i);
+    var match = E.createMatch(mode, names);
+    if (state.local && state.local.timer) clearTimeout(state.local.timer);
+    state.local = { match: match, seat: 0, level: level || state.botLevel || 'normal', timer: 0 };
+    state.offline = !navigator.onLine;
+    state.you = 0;
+    state.roomCode = '';
+    state.chat = []; state.prevGame = null; state.lastScores = null; state.lastPhase = '';
+    state.sheetKey = '';
+    state.mode = mode;
+    state.room = {
+      code: 'بدون نت', mode: mode, capacity: cap, phase: 'playing', host: me, isPrivate: true,
+      botLevel: state.local.level,
+      players: names.map(function (nm, idx) { return { name: nm, seat: idx, isBot: idx > 0, connected: true, isAdmin: false }; })
+    };
+    state.game = E.viewFor(match, 0);
+    show('room');
+    paintLocal(true);
+    renderRoom();
+    localBotStep();
+  }
+
+  function paintLocal(on) {
+    var cp = $('chat-col');
+    if (cp) cp.classList.toggle('hidden', !!on);
+    if ($('btn-copy')) $('btn-copy').classList.toggle('hidden', !!on);
+    if ($('btn-share')) $('btn-share').classList.toggle('hidden', !!on);
+    if ($('chat-bubble')) $('chat-bubble').classList.toggle('hidden', !!on);
+    if ($('chat-chip')) $('chat-chip').classList.toggle('hidden', !!on);
+    var rg = document.querySelector('.room-grid');
+    if (rg) rg.classList.toggle('solo', !!on);
+  }
+
+  function localRefresh() {
+    if (!state.local) return;
+    var m = state.local.match;
+    state.game = E.viewFor(m, 0);
+    state.room.phase = m.phase === 'playing' ? 'playing' : (m.phase === 'matchEnd' ? 'matchEnd' : 'roundEnd');
+    handleSounds(state.game);
+    notePoints(state.game);
+    renderRoom();
+  }
+
+  function localBotStep() {
+    var L = state.local;
+    if (!L) return;
+    if (L.timer) clearTimeout(L.timer);
+    var m = L.match;
+    if (!m || m.phase !== 'playing') return;
+    if (m.turn === L.seat) return;
+    L.timer = setTimeout(function () {
+      if (!state.local) return;
+      localBotMove(m.turn);
+      localRefresh();
+      localBotStep();
+    }, 750);
+  }
+
+  function localBotMove(seat) {
+    var L = state.local;
+    var m = L.match;
+    var level = L.level;
+    try {
+      var hand = m.seats[seat].hand;
+      var opts = [];
+      hand.forEach(function (t) {
+        E.endsFor(m, t).forEach(function (end) { opts.push({ tile: t, end: end }); });
+      });
+      if (opts.length) {
+        var pick = opts[0];
+        if (level === 'easy') {
+          pick = opts[Math.floor(Math.random() * opts.length)];
+        } else {
+          var best = -1e9;
+          opts.forEach(function (o) {
+            var after = hand.filter(function (x) { return x.id !== o.tile.id; });
+            var sc = o.tile.a + o.tile.b;
+            if (!after.length) sc += 1000;
+            var ends = E.endsFor(m, o.tile);
+            var nl = m.leftEnd, nr = m.rightEnd;
+            if (ends.indexOf('start') >= 0) { nl = o.tile.a; nr = o.tile.b; }
+            else if (o.end === 'left') nl = (o.tile.a === m.leftEnd ? o.tile.b : o.tile.a);
+            else if (o.end === 'right') nr = (o.tile.b === m.rightEnd ? o.tile.a : o.tile.b);
+            var follows = after.filter(function (x) { return x.a === nl || x.b === nl || x.a === nr || x.b === nr; }).length;
+            sc += follows * (level === 'hard' ? 4 : 2);
+            if (level === 'hard' && o.tile.a === o.tile.b) sc -= 6;
+            if (sc > best) { best = sc; pick = o; }
+          });
+        }
+        E.playTile(m, seat, pick.tile.id, pick.end);
+      } else if (m.boneyard.length) {
+        E.drawTile(m, seat);
+      } else {
+        E.passTurn(m, seat);
+      }
+    } catch (err) {
+      try { E.passTurn(m, seat); } catch (err2) {}
+    }
+  }
+
+  function localAct(kind, p) {
+    var L = state.local;
+    if (!L) return;
+    try {
+      if (kind === 'play') E.playTile(L.match, L.seat, p.tile, p.end);
+      else if (kind === 'draw') E.drawTile(L.match, L.seat);
+      else if (kind === 'pass') E.passTurn(L.match, L.seat);
+      else if (kind === 'next') E.nextRound(L.match);
+      else if (kind === 'restart') { localStart(L.match.mode, L.level); return; }
+    } catch (err) {
+      toast(errText(err && err.code ? err.code : ''), true);
+    }
+    localRefresh();
+    localBotStep();
+  }
+
+  function localLeave() {
+    if (state.local && state.local.timer) clearTimeout(state.local.timer);
+    state.local = null;
+    state.room = null; state.game = null; state.chat = [];
+    state.sheetKey = '';
+    closeSheet();
+    paintLocal(false);
+    show('modes');
+    renderModes();
+  }
+
+  function goOffline() {
+    state.offline = !navigator.onLine;
+    var typed = ($('login-user') && $('login-user').value.trim()) || '';
+    var saved = '';
+    try { saved = localStorage.getItem('domino.user') || ''; } catch (e) {}
+    state.user = state.user || typed || saved || 'لاعب';
+    if ($('user-name')) $('user-name').textContent = state.user;
+    paintId();
+    paintPoints();
+    show('modes');
+    renderModes();
+    paintOfflineNote();
+    toast(t('offlineOn'), false);
+  }
+
+  function paintOfflineNote() {
+    var note = $('offline-note');
+    if (!note) return;
+    var txt = $('offline-note-txt');
+    if (txt) txt.textContent = navigator.onLine ? t('offlineNote') : t('offlineNow');
+    note.classList.toggle('off', !navigator.onLine);
   }
 
   /* ---------------- reconnect ---------------- */
@@ -742,7 +971,7 @@
       if (!st.last.length) body.appendChild(el('div', 'pt-sub', t('pointsNone')));
       else {
         st.last.forEach(function (r) {
-          var nm2 = (E.MODES[r.m] ? E.modeName(r.m, state.lang) : '');
+          var nm2 = (MODE(r.m) ? modeNameOf(r.m, state.lang) : '');
           body.appendChild(el('div', 'pt-row', '+' + n(r.d) + ' · ' + nm2 + ' · ' + fmtWhen(r.at)));
         });
       }
@@ -921,6 +1150,7 @@
         state.room = msg.room;
         state.you = (typeof msg.you === 'number') ? msg.you : -1;
         state.game = msg.game || null;
+        state.gameId = msg.gameId || state.gameId || 'domino';
         state.chat = msg.chat || [];
         state.typing = normTyping(msg.typing);
         state.voiceMode = msg.voiceMode || 'p2p';
@@ -985,25 +1215,29 @@
   /* ---------------- modes ---------------- */
 
   function renderModes() {
+    renderGameTabs();
     var grid = $('mode-grid');
     if (!grid) return;
     clear(grid);
-    MODE_ORDER.forEach(function (id) {
-      var m = E.MODES[id];
-      if (!m) return;
+    var g = gameDef(gameSel);
+    if ($('mh-name')) $('mh-name').textContent = state.lang === 'en' ? g.en : g.ar;
+    if ($('mh-pill')) { $('mh-pill').textContent = ''; $('mh-pill').classList.add('hidden'); }
+    g.modes.forEach(function (id) {
+      var meta = modeMeta(id);
+      if (!meta) return;
       var card = el('button', 'mode-card');
       card.type = 'button';
       var top = el('div', 'mc-top');
       var icon = el('span', 'mc-icon');
-      icon.innerHTML = ICONS[id] || '';
-      var badge = el('span', 'mc-badge', n(m.target) + ' ' + t('points'));
+      icon.innerHTML = meta.icon || '';
       top.appendChild(icon);
-      top.appendChild(badge);
+      top.appendChild(el('span', 'mc-badge', meta.badge));
       card.appendChild(top);
-      card.appendChild(el('div', 'mc-title', E.modeName(id, state.lang)));
-      card.appendChild(el('div', 'mc-desc', E.modeDesc(id, state.lang)));
+      card.appendChild(el('div', 'mc-title', meta.name));
+      card.appendChild(el('div', 'mc-desc', meta.desc));
       card.appendChild(el('div', 'mc-link', t('enterLobby')));
       card.addEventListener('click', function () {
+        state.gameId = g.id;
         state.mode = id;
         show('lobby');
         renderLobby();
@@ -1017,8 +1251,9 @@
   function renderLobby() {
     if (!state.room && state.screen !== 'lobby') return;
     var id = state.mode;
-    $('lobby-mode').textContent = E.modeName(id, state.lang) + ' · ' + n(E.MODES[id].target) + ' ' + t('points');
-    $('lobby-mode-desc').textContent = E.modeDesc(id, state.lang);
+    var mm = modeMeta(id);
+    $('lobby-mode').textContent = mm ? (mm.name + ' · ' + mm.badge) : modeNameOf(id, state.lang);
+    $('lobby-mode-desc').textContent = modeDescOf(id, state.lang);
     renderRooms();
   }
 
@@ -1080,6 +1315,32 @@
     }
   }
 
+  function syncBotCtl() {
+    var src = $('bot-level'), ctl = $('bot-level-ctl'), lbl = $('bot-level-lbl'), menu = $('bot-level-menu');
+    if (!src || !ctl) return;
+    ctl.classList.toggle('hidden', src.classList.contains('hidden'));
+    var opt = src.options[src.selectedIndex];
+    if (lbl) lbl.textContent = opt ? opt.textContent : '';
+    if (!menu) return;
+    clear(menu);
+    Array.prototype.forEach.call(src.options, function (o) {
+      var on = o.value === src.value;
+      var it = el('button', 'bot-ctl-item' + (on ? ' on' : ''), o.textContent);
+      it.type = 'button';
+      it.setAttribute('role', 'option');
+      it.setAttribute('aria-selected', on ? 'true' : 'false');
+      it.addEventListener('click', function () {
+        src.value = o.value;
+        src.dispatchEvent(new Event('change', { bubbles: true }));
+        menu.classList.add('hidden');
+        var b = $('bot-level-btn');
+        if (b) b.setAttribute('aria-expanded', 'false');
+        syncBotCtl();
+      });
+      menu.appendChild(it);
+    });
+  }
+
   function renderRoom() {
     if (state.screen !== 'room') return;
     var room = state.room;
@@ -1094,12 +1355,35 @@
       bl.classList.toggle('hidden', !(host && (room.phase === 'lobby' || hasBots)));
       if (room.botLevel && bl.value !== room.botLevel) bl.value = room.botLevel;
     }
+    syncBotCtl();
     var bsh = $('btn-share');
     if (bsh) bsh.classList.toggle('hidden', !state.roomCode);
     renderPlayers();
-    renderStatus();
-    renderBoard();
-    renderHand();
+    var gid = state.gameId || 'domino';
+    var scr = $('screen-room');
+    if (scr) scr.setAttribute('data-game', gid);
+    var table = $('game-table');
+    if (gid !== 'domino') {
+      var bar = $('status-bar');
+      var inLobby = room.phase === 'lobby' || !state.game;
+      if (inLobby) { renderStatus(); } else if (bar) { clear(bar); bar.className = 'status-bar hidden'; }
+      if (table) {
+        table.classList.remove('hidden');
+        var ctx = {
+          view: state.game, room: room, you: state.you, lang: state.lang,
+          send: send, host: room.host === state.user, render: renderRoom, t: t
+        };
+        if (gid === 'tawla' && window.TawlaUI) window.TawlaUI.render(ctx);
+        else if (gid === 'skru' && window.SkruUI) window.SkruUI.render(ctx);
+      }
+    } else {
+      if (table) table.classList.add('hidden');
+      var bar2 = $('status-bar');
+      if (bar2) bar2.classList.remove('hidden');
+      renderStatus();
+      renderBoard();
+      renderHand();
+    }
     renderChat();
     maybeSheet();
   }
@@ -1135,7 +1419,9 @@
       if (p.isAdmin) nameRow.appendChild(el('span', 'abadge', t('adminBadge')));
       col.appendChild(nameRow);
       var sc = 0;
-      if (g && g.scores) {
+      if (g && g.score) sc = g.score[i] || 0;
+      else if (g && g.totals) sc = g.totals[i] || 0;
+      else if (g && g.scores) {
         var v = g.teams ? g.scores[g.teamOf[i]] : g.scores[i];
         if (v !== undefined) sc = v;
       }
@@ -1143,7 +1429,7 @@
       item.appendChild(col);
       row.appendChild(item);
     });
-    row.appendChild(el('span', 'mode-chip', E.modeName(room.mode, state.lang)));
+    row.appendChild(el('span', 'mode-chip', modeNameOf(room.mode, state.lang)));
   }
 
   function renderStatus() {
@@ -1169,9 +1455,9 @@
         } else {
           bar.appendChild(el('span', null, t('noPlayable')));
           if (g.boneyardCount > 0) {
-            bar.appendChild(btn(t('draw'), 'gold', function () { send({ t: 'draw' }); }));
+            bar.appendChild(btn(t('draw'), 'gold', function () { act('draw'); }));
           } else {
-            bar.appendChild(btn(t('pass'), 'gold', function () { send({ t: 'pass' }); }));
+            bar.appendChild(btn(t('pass'), 'gold', function () { act('pass'); }));
           }
         }
       } else {
@@ -1183,13 +1469,13 @@
     if (g.phase === 'matchEnd') {
       bar.appendChild(el('span', null, t('matchEnd') + ': ' + (g.matchWinnerLabel || '')));
       if (state.room.host === state.user) {
-        bar.appendChild(btn(t('newRoom'), 'gold', function () { send({ t: 'restart' }); }));
+        bar.appendChild(btn(t('newRoom'), 'gold', function () { act('restart'); }));
       }
       return;
     }
 
     bar.appendChild(el('span', null, t('roundEnd')));
-    bar.appendChild(btn(t('nextRound'), 'gold', function () { send({ t: 'next' }); }));
+    bar.appendChild(btn(t('nextRound'), 'gold', function () { act('next'); }));
   }
 
   /* ---------------- tiles ---------------- */
@@ -1307,8 +1593,16 @@
 
   function playTile(tileId, end) {
     state.selected = '';
-    send({ t: 'play', tile: tileId, end: end });
+    act('play', { tile: tileId, end: end });
     renderBoard(); renderHand();
+  }
+
+  /* every match action goes through here so the offline game can run without a server */
+  function act(kind, payload) {
+    if (state.local) { localAct(kind, payload || {}); return true; }
+    var msg = { t: kind };
+    if (payload) for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) msg[k] = payload[k];
+    return send(msg);
   }
 
   /* ---------------- voice messages ---------------- */
@@ -2223,7 +2517,7 @@
       var card = el('div', 'acard');
       var head = el('div', 'acard-head');
       head.appendChild(el('span', 'acode', r.code || '—'));
-      head.appendChild(el('span', 'amode', E.modeName(r.mode, state.lang) + ' · ' + n(r.count || 0) + '/' + n(r.capacity || 0)));
+      head.appendChild(el('span', 'amode', modeNameOf(r.mode, state.lang) + ' · ' + n(r.count || 0) + '/' + n(r.capacity || 0)));
       head.appendChild(el('span', 'aphase', r.phase === 'playing' ? t('phasePlaying') : t('phaseLobby')));
       head.appendChild(el('span', 'aphase', r.isPrivate ? t('privateTag') : t('publicTag')));
       var closeBtn = el('button', 'btn danger tiny', t('closeRoom'));
@@ -2390,7 +2684,7 @@
   }
 
   function modeHasTeams() {
-    var m = E.MODES[state.room && state.room.mode];
+    var m = MODE(state.room && state.room.mode);
     return !!(m && m.teams);
   }
 
@@ -3045,11 +3339,11 @@
     if (over) {
       sheet.appendChild(el('div', 'sub', t('winner') + ': ' + (g.matchWinnerLabel || '')));
       if (state.room && state.room.host === state.user) {
-        sheet.appendChild(btn(t('newRoom'), 'gold block', function () { send({ t: 'restart' }); closeSheet(); }));
+        sheet.appendChild(btn(t('newRoom'), 'gold block', function () { act('restart'); closeSheet(); }));
       }
       sheet.appendChild(btn(t('leave'), 'ghost block', function () { closeSheet(); leaveRoom(); }));
     } else {
-      sheet.appendChild(btn(t('nextRound'), 'gold block', function () { send({ t: 'next' }); closeSheet(); }));
+      sheet.appendChild(btn(t('nextRound'), 'gold block', function () { act('next'); closeSheet(); }));
     }
     $('overlay').classList.remove('hidden');
   }
@@ -3057,6 +3351,7 @@
   /* ---------------- room actions ---------------- */
 
   function leaveRoom() {
+    if (state.local) { localLeave(); return; }
     if (Rec.isActive()) Rec.stop(false);
     stopVoices();
     stopTyping();
@@ -3115,6 +3410,7 @@
 
     $('btn-back-modes').addEventListener('click', function () { show('modes'); });
     $('btn-create-public').addEventListener('click', function () {
+      if (state.offline || !navigator.onLine) { toast(t('needNet'), true); return; }
       if (!send({ t: 'create', mode: state.mode, private: false })) toast(t('errConn'), true);
     });
     $('btn-create-private').addEventListener('click', function () {
@@ -3135,8 +3431,24 @@
     $('btn-copy').addEventListener('click', copyCode);
     $('btn-leave').addEventListener('click', leaveRoom);
     $('btn-addbot').addEventListener('click', function () { send({ t: 'addBot' }); });
+    if ($('bot-level-btn')) $('bot-level-btn').addEventListener('click', function (e) {
+      e.stopPropagation();
+      var m = $('bot-level-menu');
+      if (!m) return;
+      syncBotCtl();
+      var open = m.classList.toggle('hidden') === false;
+      this.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    document.addEventListener('click', function () {
+      var m = $('bot-level-menu');
+      if (!m) return;
+      m.classList.add('hidden');
+      var b = $('bot-level-btn');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    });
     if ($('bot-level')) $('bot-level').addEventListener('change', function () {
       state.botLevel = $('bot-level').value;
+      if (state.local) { state.local.level = state.botLevel; return; }
       send({ t: 'botLevel', level: state.botLevel });
     });
     if ($('btn-share')) $('btn-share').addEventListener('click', openShare);
@@ -3146,11 +3458,30 @@
       state.mode = MODE_ORDER[0];
       startSolo();
     });
+    if ($('btn-offline-login')) $('btn-offline-login').addEventListener('click', goOffline);
+    var offBtns = document.querySelectorAll('#offline-note [data-off]');
+    for (var oi = 0; oi < offBtns.length; oi++) {
+      offBtns[oi].addEventListener('click', function (e) {
+        localStart(e.currentTarget.getAttribute('data-off'), state.botLevel);
+      });
+    }
+    window.addEventListener('online', function () { paintOfflineNote(); toast(t('offlineNote'), false); });
+    window.addEventListener('offline', function () { paintOfflineNote(); toast(t('offlineNow'), true); });
     if ($('info-close')) $('info-close').addEventListener('click', closeInfo);
     if ($('info-modal')) $('info-modal').addEventListener('click', function (e) {
       if (e.target === $('info-modal')) closeInfo();
     });
     $('btn-send').addEventListener('click', sendChat);
+    var emos = document.querySelectorAll('#emoji-row .emo');
+    for (var ei = 0; ei < emos.length; ei++) {
+      emos[ei].addEventListener('click', function (e) {
+        var v = e.currentTarget.getAttribute('data-emo') || '';
+        var inp = $('chat-text');
+        if (!v || !inp) return;
+        inp.value = v;
+        sendChat();
+      });
+    }
     $('chat-text').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
     });
@@ -3338,6 +3669,12 @@
     window.__voice = Voice;
     window.__state = state;
     window.__pts = { add: addPoints, store: pointsStore, open: openPoints };
+    window.__local = { start: localStart, act: localAct, state: function () { return state.local; } };
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      });
+    }
     applyChatMode();
     renderQuick();
     renderMembers();
