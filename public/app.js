@@ -311,6 +311,13 @@
   ];
   var gameSel = 'domino';
 
+  /* which engine owns a mode id - never trust a remembered id over the room */
+  function gameOfMode(mode) {
+    if (mode && TW.MODES && TW.MODES[mode]) return 'tawla';
+    if (mode && SK.MODES && SK.MODES[mode]) return 'skru';
+    return 'domino';
+  }
+
   function gameDef(id) {
     for (var i = 0; i < GAMES.length; i++) { if (GAMES[i].id === id) return GAMES[i]; }
     return GAMES[0];
@@ -688,7 +695,7 @@
   }
 
   function localRefresh() {
-    if (!state.local) return;
+    if (!state.local || state.screen !== 'room') return;
     var m = state.local.match;
     state.game = E.viewFor(m, 0);
     state.room.phase = m.phase === 'playing' ? 'playing' : (m.phase === 'matchEnd' ? 'matchEnd' : 'roundEnd');
@@ -821,7 +828,9 @@
   }
 
   function startRejoin() {
-    if (state.rejoinTimer || !state.roomCode) return;
+    /* only ever rejoin a room that is actually on screen: a socket that dies
+       after you have moved on must not drag you back into the old game */
+    if (state.rejoinTimer || !state.roomCode || state.screen !== 'room') return;
     state.rejoinTries = 0;
     state.rejoinTimer = setInterval(function () {
       if (!state.token || !state.roomCode) { stopRejoin(); return; }
@@ -1025,13 +1034,13 @@
   }
 
   function closeSocket() {
+    if (state.beatTimer) { clearInterval(state.beatTimer); state.beatTimer = 0; }
+    if (state.roomsTimer) { clearInterval(state.roomsTimer); state.roomsTimer = 0; }
     if (state.ws) {
-      try { state.ws.onclose = null; state.ws.close(); } catch (e) {}
+      try { state.ws.onmessage = null; state.ws.onclose = null; state.ws.close(); } catch (e) {}
     }
     state.ws = null;
     state.wsKind = '';
-    if (state.roomsTimer) { clearInterval(state.roomsTimer); state.roomsTimer = 0; }
-    if (state.beatTimer) { clearInterval(state.beatTimer); state.beatTimer = 0; }
   }
 
   function openSocket(roomCode) {
@@ -1084,7 +1093,7 @@
         var quiet = state.quietClose;
         state.quietClose = false;
         /* keep the seat: the server holds it for 20 minutes while a match is running */
-        if (!quiet && state.token && state.roomCode) { startRejoin(); return; }
+        if (!quiet && state.token && state.roomCode && state.screen === 'room') { startRejoin(); return; }
         state.wsKind = '';
         state.room = null; state.game = null; state.chat = [];
         closeSheet();
@@ -1110,7 +1119,9 @@
     state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = { all: [], team: [] };
     state.unreadCh = { all: 0, team: 0 }; state.chCount = { all: 0, team: 0 }; state.channel = 'all';
     Voice.leave();
+    stopRejoin();
     state.room = null; state.game = null; state.chat = []; state.prevGame = null;
+    state.roomCode = ''; state.you = -1; state.lastScores = null; state.lastPhase = '';
     openSocket(null);
   }
 
@@ -1373,7 +1384,8 @@
     renderPlayers();
     renderScoreBar();
     renderReveal();
-    var gid = state.gameId || 'domino';
+    var gid = gameOfMode((room && room.mode) || state.mode) || state.gameId || 'domino';
+    state.gameId = gid;
     var scr = $('screen-room');
     if (scr) scr.setAttribute('data-game', gid);
     var table = $('game-table');
@@ -3546,12 +3558,32 @@
     Voice.leave();
     renderReplyBar();
     if (state.wsKind === 'room') send({ t: 'leave' });
+    stopRejoin();
     state.room = null; state.game = null; state.chat = []; state.selected = ''; state.sheetKey = '';
     state.chatCount = 0;
+    state.roomCode = ''; state.you = -1; state.prevGame = null;
+    state.lastScores = null; state.lastPhase = '';
+    clearRoomChrome();
     closeSheet();
     connectLobby();
     show('lobby');
     renderLobby();
+  }
+
+  /* whatever the last room put on the screen goes with it */
+  function clearRoomChrome() {
+    var bar = $('status-bar');
+    if (bar) { clear(bar); bar.className = 'status-bar hidden'; }
+    var table = $('game-table');
+    if (table) { clear(table); table.classList.add('hidden'); }
+    var row = $('players-row');
+    if (row) clear(row);
+    var sb = $('score-bar');
+    if (sb) { clear(sb); sb.classList.add('hidden'); }
+    var rv = $('reveal-panel');
+    if (rv && rv.parentNode) rv.parentNode.removeChild(rv);
+    var scr = $('screen-room');
+    if (scr) scr.removeAttribute('data-game');
   }
 
   function copyCode() {
