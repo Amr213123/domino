@@ -1,0 +1,7 @@
+{
+  "_readme": "Optional extra ICE servers. STUN is built in. To add a TURN relay, put its url/username/credential here; entries with no username+credential are ignored. You can also set localStorage 'domino.ice' to the same JSON to override without editing this file.",
+  "iceServers": [
+    { "urls": ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    { "urls": "turn:YOUR-TURN-HOST:3478", "username": "", "credential": "" }
+  ]
+}

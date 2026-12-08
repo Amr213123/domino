@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#eff6f0">
 <title>دومينو أونلاين</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="/styles.css?v=7">
+<link rel="stylesheet" href="/styles.css?v=9">
 </head>
 <body>
 
@@ -21,7 +21,8 @@
     <span data-i18n="appName">دومينو أونلاين</span>
   </div>
   <div class="tb-tools">
-    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span><span id="user-badge" class="abadge hidden" data-i18n="adminBadge">مشرف</span></div>
+    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span><span id="user-code" class="ucode"></span><span id="user-badge" class="abadge hidden" data-i18n="adminBadge">مشرف</span></div>
+    <button id="btn-points" class="tb-btn pts"><span data-i18n="pointsTitle">نقاطي</span><b id="points-badge" class="pts-badge zero">٠</b></button>
     <button id="btn-admin" class="tb-btn hidden" data-i18n="admin">الإدارة</button>
     <button id="btn-theme" class="tb-btn icon" aria-label="theme"></button>
     <button id="btn-sound" class="tb-btn icon" aria-label="sound"></button>
@@ -62,6 +63,7 @@
     <h1 class="page-title" data-i18n="chooseMode">اختار طريقة اللعب</h1>
     <p class="page-sub" data-i18n="chooseModeSub">قوانين ثابتة وواحدة لكل وضع — اختار واحدًا للعب فورًا</p>
     <div id="mode-grid" class="mode-grid"></div>
+    <button id="btn-solo-modes" class="btn green block solo-cta" data-i18n="solo">العب مع الكمبيوتر</button>
   </section>
 
   <!-- ================= LOBBY ================= -->
@@ -80,6 +82,7 @@
         <p class="muted small" data-i18n="createRoomSub">اعمل غرفة جديدة، وابعت الكود لأصحابك أو خليها عامة للكل</p>
         <button id="btn-create-public" class="btn gold block" data-i18n="publicRoom">غرفة عامة</button>
         <button id="btn-create-private" class="btn green block" data-i18n="privateRoom">غرفة خاصة (بدعو)</button>
+        <button id="btn-solo" class="btn ghost block" data-i18n="solo">العب مع الكمبيوتر</button>
       </div>
 
       <div class="panel join-panel">
@@ -100,14 +103,21 @@
 
   <!-- ================= ROOM ================= -->
   <section id="screen-room" class="screen hidden">
+    <div id="reconnect-bar" class="reconnect-bar hidden"><i class="rcdot"></i><span id="reconnect-txt"></span></div>
     <div class="room-head">
       <div class="rh-right">
         <span class="muted small" data-i18n="room">غرفة</span>
         <span id="room-code" class="code-pill">------</span>
         <button id="btn-copy" class="btn ghost tiny" data-i18n="copy">نسخ</button>
+        <button id="btn-share" class="btn ghost tiny hidden" data-i18n="shareTitle">مشاركة</button>
         <span id="room-type" class="badge">عامة</span>
       </div>
       <div class="rh-left">
+        <select id="bot-level" class="bot-level hidden" aria-label="bot level">
+          <option value="easy" data-i18n="botEasy">سهل</option>
+          <option value="normal" data-i18n="botNormal" selected>متوسط</option>
+          <option value="hard" data-i18n="botHard">صعب</option>
+        </select>
         <button id="btn-addbot" class="btn ghost tiny hidden">+ <span data-i18n="bot">بوت</span></button>
         <button id="btn-leave" class="btn danger tiny" data-i18n="leave">خارج</button>
       </div>
@@ -149,6 +159,7 @@
           <div class="voice-bar" id="voice-bar">
             <div class="vb-top">
               <span id="voice-state" class="vb-state"></span>
+              <span id="voice-route" class="vb-route hidden"></span>
               <button id="voice-power" class="vb-power" type="button">تشغيل الصوت</button>
             </div>
             <div class="vb-bot" id="voice-ctrl">
@@ -215,9 +226,15 @@
 </section>
 
 <div id="toast" class="toast hidden"></div>
+<div id="info-modal" class="info-modal hidden">
+  <div class="info-card">
+    <button id="info-close" class="info-x" type="button" aria-label="close">✕</button>
+    <div id="info-body"></div>
+  </div>
+</div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=7"></script>
-<script src="/app.js?v=7"></script>
+<script src="/game.js?v=9"></script>
+<script src="/app.js?v=9"></script>
 </body>
 </html>

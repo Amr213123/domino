@@ -12,6 +12,8 @@ const Engine = globalThis.DominoEngine;
 
 const BOT_DELAY_MS = 900;
 const EMPTY_ROOM_MS = 3 * 60 * 1000;
+const RECONNECT_ROOM_MS = 20 * 60 * 1000;   // a room with a running match waits this long for a reconnect
+const OFFLINE_TURN_MS = 30 * 1000;          // then the game keeps moving for an offline player
 const LOBBY_TTL_MS = 2 * 60 * 60 * 1000;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const PBKDF2_ITERATIONS = 10000;
@@ -686,7 +688,8 @@ export class Room {
       })),
       isPrivate: !!this.room.isPrivate,
       phase: this.room.phase,
-      host: this.room.host
+      host: this.room.host,
+      botLevel: this.room.botLevel || 'normal'
     };
   }
 
@@ -703,7 +706,8 @@ export class Room {
         you: seat,
         game: this.room.match ? Engine.viewFor(this.room.match, seat) : null,
         chat: this.viewChat(seat),
-        typing: this.typingView(seat)
+        typing: this.typingView(seat),
+        voiceMode: this.room.voiceMode || 'p2p'
       });
     }
   }
@@ -751,7 +755,15 @@ export class Room {
     this.broadcast();
     await this.updateDirectory();
     if (this.ctx.getWebSockets().length === 0) {
-      await this.ctx.storage.setAlarm(Date.now() + EMPTY_ROOM_MS);
+      const wait = (this.room && this.room.match) ? RECONNECT_ROOM_MS : EMPTY_ROOM_MS;
+      await this.ctx.storage.setAlarm(Date.now() + wait);
+      return;
+    }
+    if (this.room && this.room.match && this.room.match.phase === 'playing') {
+      const p = this.room.players[this.room.match.turn];
+      if (p && !p.isBot && !this.isConnected(p.name)) {
+        await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
+      }
     }
   }
 
@@ -783,6 +795,7 @@ export class Room {
           players: [{ name: user, isBot: false, isAdmin: isAdminUser }],
           match: null,
           chat: [],
+          voiceMode: 'p2p',
           msgSeq: 0,
           ack: {},
           seen: {},
@@ -794,6 +807,7 @@ export class Room {
         void mode;
       }
 
+      const cameBack = this.room.players.some((p) => p.name === user) && this.room.phase !== 'lobby';
       let seat = this.room.players.findIndex((p) => p.name === user);
       if (seat < 0) {
         if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
@@ -807,7 +821,7 @@ export class Room {
       }
       this.room.players[seat].isAdmin = isAdminUser;
       ws.serializeAttachment({ user: user, admin: isAdminUser });
-      wsSend(ws, { t: 'joined', code: this.room.code });
+      wsSend(ws, { t: 'joined', code: this.room.code, rejoin: cameBack, seat: seat });
       await this.save();
       this.broadcast();
       await this.updateDirectory();
@@ -955,6 +969,36 @@ export class Room {
         return;
       }
 
+      case 'voiceMode': {
+        const m = String(msg.mode || '');
+        if (m !== 'relay') return;
+        if (!this.room) return;
+        if (this.room.voiceMode === 'relay') return;
+        this.room.voiceMode = 'relay';
+        await this.save();
+        this.broadcast();
+        return;
+      }
+
+      case 'vframe': {
+        if (!this.room || this.room.voiceMode !== 'relay') return;
+        const data = String(msg.data || '');
+        if (!data || data.length > 4096) return;
+        const now = Date.now();
+        this.vfAt = this.vfAt || {};
+        if (now - (this.vfAt[user] || 0) < 35) return;
+        this.vfAt[user] = now;
+        const payload = JSON.stringify({ t: 'vframe', from: user, data: data });
+        for (const w of this.ctx.getWebSockets()) {
+          const a = w.deserializeAttachment() || {};
+          if (!a.user || a.user === user) continue;
+          if (!this.isConnected(a.user)) continue;
+          try { w.send(payload); } catch (e) { /* gone */ }
+        }
+
+        return;
+      }
+
       case 'voiceGet': {
         const id = String(msg.id || '');
         if (!/^v[0-9a-z]{4,24}$/.test(id)) return;
@@ -999,6 +1043,32 @@ export class Room {
         if (this.room.players.length > mode.players) { const e = new Error('too-many'); e.code = 'too-many'; throw e; }
         this.room.mode = msg.mode;
         await this.save(); this.broadcast(); await this.updateDirectory();
+        return;
+      }
+
+      case 'botLevel': {
+        if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
+        const lv = String(msg.level || '');
+        if (['easy', 'normal', 'hard'].indexOf(lv) < 0) return;
+        this.room.botLevel = lv;
+        await this.save(); this.broadcast();
+        return;
+      }
+
+      case 'solo': {
+        if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
+        if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
+        const lv = String(msg.level || this.room.botLevel || 'normal');
+        if (['easy', 'normal', 'hard'].indexOf(lv) >= 0) this.room.botLevel = lv;
+        const smode = Engine.MODES[this.room.mode];
+        while (this.room.players.length < smode.players) {
+          this.room.botSeq = (this.room.botSeq || 0) + 1;
+          this.room.players.push({ name: 'بوت ' + this.room.botSeq, isBot: true });
+        }
+        this.room.match = Engine.createMatch(this.room.mode, this.room.players.map((p) => p.name));
+        this.room.phase = 'playing';
+        await this.save(); this.broadcast(); await this.updateDirectory();
+        await this.scheduleBot();
         return;
       }
 
@@ -1108,21 +1178,17 @@ export class Room {
     const bot = this.room.players[seat];
     if (!bot || !bot.isBot) return false;
     try {
+      const level = this.room.botLevel || 'normal';
       const hand = m.seats[seat].hand;
-      const playable = hand.filter((t) => Engine.endsFor(m, t).length > 0);
-      if (playable.length) {
-        playable.sort((a, b) => (b.a + b.b) - (a.a + a.b));
-        const tile = playable[0];
-        const ends = Engine.endsFor(m, tile);
-        let end = ends[0];
-        if (ends.length > 1 && ends[0] !== 'start') {
-          const rest = hand.filter((t) => t.id !== tile.id);
-          const holds = (v) => rest.some((t) => t.a === v || t.b === v);
-          const leftNext = tile.a === m.leftEnd ? tile.b : tile.a;
-          const rightNext = tile.b === m.rightEnd ? tile.a : tile.b;
-          end = holds(leftNext) && !holds(rightNext) ? 'left' : 'right';
-        }
-        Engine.playTile(m, seat, tile.id, end);
+      const opts = [];
+      hand.forEach((t) => {
+        Engine.endsFor(m, t).forEach((end) => opts.push({ tile: t, end: end }));
+      });
+      if (opts.length) {
+        const pick = level === 'easy'
+          ? opts[Math.floor(Math.random() * opts.length)]
+          : this.botPick(m, seat, opts, level);
+        Engine.playTile(m, seat, pick.tile.id, pick.end);
       } else if (m.boneyard.length) {
         Engine.drawTile(m, seat);
       } else {
@@ -1133,6 +1199,38 @@ export class Room {
       try { Engine.passTurn(m, seat); } catch (e2) { /* give up */ }
       return true;
     }
+  }
+
+  /* normal: dump the heaviest tile but keep a follow-up in hand.
+     hard: same, plus keeps doubles, watches the endgame and blocks short hands. */
+  botPick(m, seat, opts, level) {
+    const hand = m.seats[seat].hand;
+    const hard = level === 'hard';
+    let best = opts[0], bestScore = -1e9;
+    for (const o of opts) {
+      const t = o.tile;
+      const after = hand.filter((x) => x.id !== t.id);
+      let score = t.a + t.b;
+      if (!after.length) score += 1000;
+      const ends = Engine.endsFor(m, t);
+      let newLeft = m.leftEnd, newRight = m.rightEnd;
+      if (ends.indexOf('start') >= 0) { newLeft = t.a; newRight = t.b; }
+      else if (o.end === 'left') newLeft = (t.a === m.leftEnd ? t.b : t.a);
+      else if (o.end === 'right') newRight = (t.b === m.rightEnd ? t.a : t.b);
+      const follows = after.filter((x) => x.a === newLeft || x.b === newLeft || x.a === newRight || x.b === newRight).length;
+      score += follows * (hard ? 4 : 2);
+      if (hard) {
+        if (t.a === t.b) score -= 6;
+        if (!m.boneyard.length) {
+          const dead = after.filter((x) => x.a === t.a || x.b === t.a || x.a === t.b || x.b === t.b).length;
+          score -= dead * 2;
+        }
+        const oppMin = m.seats.reduce((min, s, i) => (i === seat ? min : Math.min(min, s.hand.length)), 99);
+        if (oppMin <= 2) score += (t.a + t.b) * 2;
+      }
+      if (score > bestScore) { bestScore = score; best = o; }
+    }
+    return best;
   }
 
   async alarm() {
@@ -1147,6 +1245,24 @@ export class Room {
         this.broadcast();
         await this.updateDirectory();
         await this.scheduleBot();
+        return;
+      }
+    }
+
+    if (this.room.match && this.room.match.phase === 'playing') {
+      const q = this.room.players[this.room.match.turn];
+      if (q && !q.isBot && !this.isConnected(q.name)) {
+        try {
+          if (!Engine.hasPlay(this.room.match, this.room.match.turn)) {
+            if (this.room.match.boneyard.length) Engine.drawTile(this.room.match, this.room.match.turn);
+            else Engine.passTurn(this.room.match, this.room.match.turn);
+          }
+        } catch (e) { /* ignore */ }
+        this.syncPhase();
+        await this.save();
+        this.broadcast();
+        await this.scheduleBot();
+        await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
         return;
       }
     }

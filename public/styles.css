@@ -641,6 +641,9 @@ html[data-theme="dark"] .status-bar.mine { color: #74e3a8; border-color: rgba(11
 .vb-vu { position: relative; flex: 1 1 40px; min-width: 34px; height: 6px; border-radius: 999px; background: var(--line-soft); overflow: hidden; }
 .vb-vu i { position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--lvl, 0%); background: var(--green); transition: width .1s linear; }
 .vb-vu.hot i { background: var(--gold-fill); }
+.vb-route { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); background: var(--panel2); white-space: nowrap; }
+.vb-route.relay { border-color: var(--gold-fill); color: var(--on-gold); background: var(--gold-fill); }
+.voice-bar.relay .vb-state { color: var(--on-gold); }
 
 @keyframes chatpulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(44, 122, 88, 0); }
@@ -739,3 +742,30 @@ html[data-theme="dark"] .status-bar.mine { color: #74e3a8; border-color: rgba(11
   .user-chip { padding: 5px 8px; font-size: 12px; }
   .admin-actions { width: 100%; margin-inline-start: 0; }
 }
+
+/* ---- v9: identity, points, share, reconnect, bot level ---- */
+.ucode { font-size: 10.5px; font-weight: 800; color: var(--muted); letter-spacing: .5px; direction: ltr; }
+.tb-btn.pts { display: inline-flex; align-items: center; gap: 5px; }
+.pts-badge { font-size: 10.5px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: var(--gold-fill); color: var(--on-gold); }
+.pts-badge.zero { background: var(--line-soft); color: var(--muted); }
+.solo-cta { margin: 14px auto 0; max-width: 420px; }
+.bot-level { border: 1px solid var(--line); background: var(--panel2); color: var(--txt); font-family: inherit; font-size: 11.5px; font-weight: 800; padding: 4px 6px; border-radius: 8px; }
+.bot-level.hidden { display: none; }
+.reconnect-bar { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 12px; border-radius: 10px; background: var(--gold-fill); color: var(--on-gold); font-size: 12px; font-weight: 800; }
+.reconnect-bar.hidden { display: none; }
+.rcdot { width: 8px; height: 8px; border-radius: 50%; background: var(--on-gold); animation: chatpulse 1s ease-in-out infinite; flex: 0 0 auto; }
+.info-modal { position: fixed; inset: 0; background: rgba(10,20,24,.42); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+.info-modal.hidden { display: none; }
+.info-card { position: relative; width: 100%; max-width: 380px; max-height: 82vh; overflow: auto; background: var(--panel); color: var(--txt); border-radius: 16px; padding: 16px 16px 18px; box-shadow: 0 18px 50px rgba(8,18,22,.35); }
+.info-x { position: absolute; inset-inline-end: 10px; inset-block-start: 10px; border: 0; background: transparent; color: var(--muted); font-size: 15px; font-weight: 800; cursor: pointer; }
+.info-title { font-size: 16px; font-weight: 900; margin: 0 0 10px; }
+.pt-big { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.pt-num { font-size: 34px; font-weight: 900; color: var(--on-gold); line-height: 1; }
+.pt-lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+.pt-id { font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 12px; direction: ltr; text-align: start; }
+.pt-sub { font-size: 12px; font-weight: 900; margin: 12px 0 6px; color: var(--txt); }
+.pt-row { font-size: 12px; font-weight: 700; color: var(--muted); padding: 3px 0; border-bottom: 1px dashed var(--line-soft); }
+.pt-note { font-size: 11px; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+.sh-code { font-size: 30px; font-weight: 900; letter-spacing: 3px; text-align: center; direction: ltr; color: var(--on-gold); margin: 4px 0 8px; }
+.sh-link { font-size: 11px; color: var(--muted); direction: ltr; text-align: center; word-break: break-all; margin-bottom: 12px; }
+.sh-row { display: flex; flex-direction: column; gap: 8px; }

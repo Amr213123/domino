@@ -173,6 +173,31 @@
     modePtt:      ['بالضغط', 'Push to talk'],
     modeOpen:     ['مفتوح', 'Open mic'],
     voiceNoSupport: ['المتصفح ده مش بيدعم الصوت المباشر', 'This browser does not support live voice'],
+    voiceDenied:  ['المتصفح رافض المايك — دوس على القفل جنب العنوان واسمح بالمايك', 'Microphone blocked - allow it from the site settings'],
+    voiceRelay:   ['الشبكة مش سامحة بالاتصال المباشر، الصوت اتحول على السيرفر وشغال', 'Direct link blocked, voice switched to the server relay and is working'],
+    voiceViaRelay: ['عن طريق السيرفر', 'via server'],
+    voiceDirect:  ['اتصال مباشر', 'direct'],
+    voiceDeniedHint: ['اضغط تشغيل الصوت تاني ووافق على المايك', 'Tap turn voice on again and allow the mic'],
+    rejoinWait:   ['الاتصال اتقطع — بحاول أرجعك لنفس مكانك…', 'Connection lost - getting you back to your seat…'],
+    rejoinOk:     ['رجعت لنفس مكانك وورقك زي ما هو', 'Back in your seat, hand intact'],
+    rejoinFail:   ['مقدرتش أرجع الغرفة، ادخل بالكود تاني', 'Could not rejoin, enter the code again'],
+    pointsTitle:  ['نقاطي', 'My points'],
+    pointsWeek:   ['نقاط الأسبوع', 'points this week'],
+    pointsRoom:   ['نقاط الغرفة', 'Room points'],
+    pointsNone:   ['لسه مفيش نقاط الأسبوع ده — العب أول جولة', 'No points yet this week - play a round'],
+    pointsNote:   ['نقاطك محفوظة على الجهاز ده، وترتيب الغرفة للجلسة الحالية بس', 'Points stay on this device; the room table is for this session'],
+    shareTitle:   ['مشاركة الغرفة', 'Share the room'],
+    shareWa:      ['ابعت على واتساب', 'Send on WhatsApp'],
+    shareLink:    ['نسخ اللينك', 'Copy link'],
+    shareCode:    ['نسخ الكود', 'Copy code'],
+    shareInvite:  ['تعالى نلعب دومينو', 'Come play domino with me'],
+    botLevelLbl:  ['مستوى البوت', 'Bot level'],
+    botEasy:      ['سهل', 'Easy'],
+    botNormal:    ['متوسط', 'Normal'],
+    botHard:      ['صعب', 'Hard'],
+    solo:         ['العب مع الكمبيوتر', 'Play against the computer'],
+    copiedOk:     ['اتنسخ', 'Copied'],
+    winToast:     ['كسبت الجولة!', 'You won the round!'],
     rtcFail:      ['الصوت المباشر مش شغال مع', 'Live voice failed with'],
     rtcHint:      ['استخدم الرسايل الصوتية لحد ما نضيف سيرفر تحويل', 'Use voice notes until a relay server is added'],
     vol:          ['الصوت', 'Volume']
@@ -228,6 +253,13 @@
     prevGame: null,
     chatCount: 0,
     sheetKey: '',
+    lastScores: null,
+    lastPhase: '',
+    rejoinTimer: 0,
+    rejoinTries: 0,
+    pendingSolo: '',
+    pendingRoom: '',
+    botLevel: 'normal',
     roomsTimer: 0
   };
 
@@ -322,7 +354,11 @@
       round: function () { tone(523.25, 0, 0.14, 0.08); tone(659.25, 0.12, 0.14, 0.08); tone(783.99, 0.24, 0.3, 0.09); },
       chat: function () { tone(740, 0, 0.07, 0.05, 'sine'); tone(988, 0.07, 0.1, 0.045, 'sine'); },
       quick: function () { tick(0, 0.05, 0.16, 2400, 2.4); tone(1046, 0.02, 0.1, 0.07, 'triangle'); tone(1318, 0.1, 0.12, 0.06, 'triangle'); },
-      rec: function () { tone(560, 0, 0.07, 0.06, 'square'); }
+      rec: function () { tone(560, 0, 0.07, 0.06, 'square'); },
+      win: function () {
+        tone(523.25, 0, 0.14, 0.09); tone(659.25, 0.13, 0.14, 0.09);
+        tone(783.99, 0.26, 0.16, 0.09); tone(1046.5, 0.42, 0.4, 0.1);
+      }
     };
 
     return {
@@ -467,15 +503,13 @@
       localStorage.setItem('domino.user', user);
     } catch (e) {}
     $('user-name').textContent = user;
+    paintId();
+    paintPoints();
     setAuthMsg('');
     connectLobby();
     var deep = new URLSearchParams(location.search).get('room');
-    if (deep) {
-      show('modes');
-      sendLobby({ t: 'join', code: deep.trim().toUpperCase() });
-    } else {
-      show('modes');
-    }
+    if (deep) state.pendingRoom = deep.trim().toUpperCase();
+    show('modes');
   }
 
   function passOk(p) {
@@ -537,6 +571,216 @@
     });
   }
 
+  /* ---------------- reconnect ---------------- */
+
+  function paintRejoin() {
+    var bar = $('reconnect-bar');
+    if (!bar) return;
+    bar.classList.toggle('hidden', !state.rejoinTimer);
+    var s2 = $('reconnect-txt');
+    if (s2) s2.textContent = t('rejoinWait') + (state.rejoinTries ? ' · ' + n(state.rejoinTries) : '');
+  }
+
+  function stopRejoin() {
+    if (state.rejoinTimer) { clearInterval(state.rejoinTimer); state.rejoinTimer = 0; }
+    state.rejoinTries = 0;
+    paintRejoin();
+  }
+
+  function startRejoin() {
+    if (state.rejoinTimer || !state.roomCode) return;
+    state.rejoinTries = 0;
+    paintRejoin();
+    state.rejoinTimer = setInterval(function () {
+      if (!state.token || !state.roomCode) { stopRejoin(); return; }
+      state.rejoinTries++;
+      if (state.rejoinTries > 45) {
+        stopRejoin();
+        toast(t('rejoinFail'), true);
+        state.room = null; state.game = null; state.chat = []; state.roomCode = '';
+        connectLobby(); show('lobby');
+        return;
+      }
+      paintRejoin();
+      if (!state.ws || state.ws.readyState === 3) joinRoom(state.roomCode, null);
+    }, 1600);
+  }
+
+  /* ---------------- identity, points, share ---------------- */
+
+  function idStore() {
+    var cur = null;
+    try { cur = JSON.parse(localStorage.getItem('domino.id') || 'null'); } catch (e) {}
+    if (cur && cur.name === state.user && cur.code) return cur;
+    var alpha = 'ACDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var code = '';
+    for (var i = 0; i < 6; i++) code += alpha.charAt(Math.floor(Math.random() * alpha.length));
+    cur = { name: state.user, code: code, since: Date.now() };
+    try { localStorage.setItem('domino.id', JSON.stringify(cur)); } catch (e) {}
+    return cur;
+  }
+
+  function paintId() {
+    var id = idStore();
+    var c = $('user-code');
+    if (c) c.textContent = '#' + id.code;
+  }
+
+  function weekKey(d) {
+    var t2 = new Date(d.getTime());
+    t2.setHours(0, 0, 0, 0);
+    t2.setDate(t2.getDate() + 3 - ((t2.getDay() + 6) % 7));
+    var w1 = new Date(t2.getFullYear(), 0, 4);
+    return t2.getFullYear() + '-W' + (1 + Math.round(((t2 - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7));
+  }
+
+  function pointsStore() {
+    var st = null;
+    try { st = JSON.parse(localStorage.getItem('domino.points') || 'null'); } catch (e) {}
+    var wk = weekKey(new Date());
+    if (!st || st.week !== wk) st = { week: wk, total: 0, modes: {}, last: [] };
+    if (!st.last) st.last = [];
+    if (!st.modes) st.modes = {};
+    return st;
+  }
+
+  function addPoints(delta, mode) {
+    if (!delta) return;
+    var st = pointsStore();
+    st.total += delta;
+    st.modes[mode] = (st.modes[mode] || 0) + delta;
+    st.last.unshift({ at: Date.now(), d: delta, m: mode });
+    st.last = st.last.slice(0, 8);
+    try { localStorage.setItem('domino.points', JSON.stringify(st)); } catch (e) {}
+    paintPoints();
+  }
+
+  function paintPoints() {
+    var b = $('points-badge');
+    if (!b) return;
+    var st = pointsStore();
+    b.textContent = n(st.total);
+    b.classList.toggle('zero', !st.total);
+  }
+
+  function notePoints(g) {
+    if (!g || !g.scores) { state.lastScores = null; return; }
+    var prev = state.lastScores;
+    var mine = g.scores[state.you] || 0;
+    var was = prev ? (prev[state.you] || 0) : 0;
+    if (prev) {
+      if (mine > was) {
+        addPoints((mine - was) * 10, g.mode);
+        if (g.phase === 'playing') toast(t('winToast'), false);
+      } else if (g.phase === 'roundEnd' && state.lastPhase === 'playing') {
+        addPoints(2, g.mode);
+      }
+    }
+    state.lastScores = g.scores.slice();
+    state.lastPhase = g.phase;
+  }
+
+  function copyText(txt) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt); return true; }
+    } catch (e) {}
+    try {
+      var a = document.createElement('textarea');
+      a.value = txt;
+      a.style.position = 'fixed';
+      a.style.opacity = '0';
+      document.body.appendChild(a);
+      a.select();
+      document.execCommand('copy');
+      document.body.removeChild(a);
+      return true;
+    } catch (e2) { return false; }
+  }
+
+  function openInfo(title, build) {
+    var m = $('info-modal');
+    var body = $('info-body');
+    if (!m || !body) return;
+    clear(body);
+    body.appendChild(el('h2', 'info-title', title));
+    build(body);
+    m.classList.remove('hidden');
+  }
+
+  function closeInfo() {
+    var m = $('info-modal');
+    if (m) m.classList.add('hidden');
+  }
+
+  function openPoints() {
+    openInfo(t('pointsTitle'), function (body) {
+      var st = pointsStore();
+      var id = idStore();
+      var big = el('div', 'pt-big');
+      big.appendChild(el('span', 'pt-num', n(st.total)));
+      big.appendChild(el('span', 'pt-lbl', t('pointsWeek')));
+      body.appendChild(big);
+      body.appendChild(el('div', 'pt-id', state.user + ' · #' + id.code));
+      var g = state.game;
+      var names = (g && g.names) || ((state.room && state.room.players) || []).map(function (x) { return x.name; });
+      var scores = (g && g.scores) || [];
+      if (names.length) {
+        body.appendChild(el('div', 'pt-sub', t('pointsRoom')));
+        var tbl = el('table', 'res-table');
+        names.forEach(function (nm, i) {
+          var slot = (g && g.teams) ? g.teamOf[i] : i;
+          var tr = el('tr', i === state.you ? 'win' : '');
+          tr.appendChild(el('td', null, nm + (i === state.you ? ' (' + t('you') + ')' : '')));
+          tr.appendChild(el('td', null, n(scores[slot] || 0) + (g ? ' / ' + n(g.target) : '')));
+          tbl.appendChild(tr);
+        });
+        body.appendChild(tbl);
+      }
+      if (!st.last.length) body.appendChild(el('div', 'pt-sub', t('pointsNone')));
+      else {
+        st.last.forEach(function (r) {
+          var nm2 = (E.MODES[r.m] ? E.modeName(r.m, state.lang) : '');
+          body.appendChild(el('div', 'pt-row', '+' + n(r.d) + ' · ' + nm2 + ' · ' + fmtWhen(r.at)));
+        });
+      }
+      body.appendChild(el('div', 'pt-note', t('pointsNote')));
+    });
+  }
+
+  function roomLink() {
+    return location.origin + '/?room=' + encodeURIComponent(state.roomCode || '');
+  }
+
+  function openShare() {
+    openInfo(t('shareTitle'), function (body) {
+      var code = state.roomCode || '';
+      body.appendChild(el('div', 'sh-code', code));
+      body.appendChild(el('div', 'sh-link', roomLink()));
+      var row = el('div', 'sh-row');
+      row.appendChild(btn(t('shareWa'), 'btn green block', function () {
+        var txt = t('shareInvite') + '\n' + t('room') + ': ' + code + '\n' + roomLink();
+        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      }));
+      row.appendChild(btn(t('shareLink'), 'btn gold block', function () {
+        copyText(roomLink());
+        toast(t('copiedOk'), false);
+      }));
+      row.appendChild(btn(t('shareCode'), 'btn ghost block', function () {
+        copyText(code);
+        toast(t('copiedOk'), false);
+      }));
+      body.appendChild(row);
+    });
+  }
+
+  function startSolo() {
+    state.pendingSolo = state.botLevel || 'normal';
+    if (!send({ t: 'create', mode: state.mode, private: true })) {
+      state.pendingSolo = '';
+      toast(t('errConn'), true);
+    }
+  }
+
   /* ---------------- sockets ---------------- */
 
   function wsUrl(roomCode) {
@@ -567,6 +811,11 @@
         send({ t: 'hello', create: create || null });
       } else {
         send({ t: 'hello' });
+        if (state.pendingRoom) {
+          var pr = state.pendingRoom;
+          state.pendingRoom = '';
+          send({ t: 'join', code: pr });
+        }
         if (state.roomsTimer) clearInterval(state.roomsTimer);
         state.roomsTimer = setInterval(function () {
           if (state.wsKind === 'lobby' && state.ws && state.ws.readyState === 1) send({ t: 'rooms' });
@@ -584,6 +833,8 @@
       if (state.wsKind === 'room') {
         var quiet = state.quietClose;
         state.quietClose = false;
+        /* keep the seat: the server holds it for 20 minutes while a match is running */
+        if (!quiet && state.token && state.roomCode) { startRejoin(); return; }
         state.wsKind = '';
         state.room = null; state.game = null; state.chat = [];
         closeSheet();
@@ -638,6 +889,13 @@
       case 'joined':
         state.roomCode = msg.code;
         if (state.you < 0) { state.chat = []; state.chatCount = 0; }
+        stopRejoin();
+        if (msg.rejoin) { toast(t('rejoinOk'), false); }
+        if (state.pendingSolo) {
+          var lv = state.pendingSolo;
+          state.pendingSolo = '';
+          send({ t: 'solo', level: lv });
+        }
         return;
       case 'state':
         state.room = msg.room;
@@ -645,8 +903,10 @@
         state.game = msg.game || null;
         state.chat = msg.chat || [];
         state.typing = normTyping(msg.typing);
+        state.voiceMode = msg.voiceMode || 'p2p';
         if (!modeHasTeams() && state.channel === 'team') state.channel = 'all';
         handleSounds(state.game);
+        notePoints(state.game);
         renderRoom();
         Voice.sync();
         sendAck();
@@ -657,6 +917,9 @@
         return;
       case 'rtc':
         Voice.signal(msg.from, msg.kind, msg.data);
+        return;
+      case 'vframe':
+        Voice.frame(msg.from, msg.data);
         return;
       case 'voiceData':
         loadVoiceData(msg.id, msg.mime, msg.dur, msg.data);
@@ -791,6 +1054,10 @@
     if (g.phase === 'playing' && g.turn === state.you && prev.turn !== state.you) {
       Sound.play('turn');
     }
+    if (g.phase === 'matchEnd' && prev.phase !== 'matchEnd') {
+      var won = g.matchWinner !== null && g.matchWinner !== undefined && g.matchWinner === (g.teams ? g.teamOf[state.you] : state.you);
+      Sound.play(won ? 'win' : 'round');
+    }
   }
 
   function renderRoom() {
@@ -801,6 +1068,14 @@
     $('room-type').textContent = room.isPrivate ? t('privateTag') : t('publicTag');
     var host = room.host === state.user;
     $('btn-addbot').classList.toggle('hidden', !(host && room.phase === 'lobby' && room.players.length < room.capacity));
+    var bl = $('bot-level');
+    if (bl) {
+      var hasBots = room.players.some(function (p) { return p.isBot; });
+      bl.classList.toggle('hidden', !(host && (room.phase === 'lobby' || hasBots)));
+      if (room.botLevel && bl.value !== room.botLevel) bl.value = room.botLevel;
+    }
+    var bsh = $('btn-share');
+    if (bsh) bsh.classList.toggle('hidden', !state.roomCode);
     renderPlayers();
     renderStatus();
     renderBoard();
@@ -1259,7 +1534,7 @@
     b.classList.toggle('rec', on);
   }
 
-  /* ---------------- live voice: WebRTC mesh, signalling on the room socket ---------------- */
+  /* ---------------- live voice: WebRTC mesh first, server relay as the fallback ---------------- */
 
   var holdingVoice = false;
 
@@ -1270,9 +1545,43 @@
         { urls: ['stun:global.stun.twilio.com:3478'] }
       ]
     };
+    var iceLoaded = null;
+
+    /* optional TURN: read from /ice.json, window.__ICE or localStorage('domino.ice').
+       entries without username+credential are ignored, so a placeholder is harmless */
+    function loadIce() {
+      if (iceLoaded) return iceLoaded;
+      function merge(j) {
+        var srv = (j && j.iceServers) || [];
+        srv.forEach(function (s) {
+          if (!s) return;
+          var urls = s.urls || s.url;
+          if (!urls) return;
+          var first = Array.isArray(urls) ? urls[0] : urls;
+          if (String(first).indexOf('turn') !== 0 && String(first).indexOf('turns') !== 0) {
+            ICE.iceServers.push(s);
+            return;
+          }
+          if (s.username && s.credential) ICE.iceServers.push(s);
+        });
+      }
+      iceLoaded = new Promise(function (resolve) {
+        var local = null;
+        try { local = JSON.parse(localStorage.getItem('domino.ice') || 'null'); } catch (e) {}
+        if (!local && window.__ICE) local = window.__ICE;
+        if (local) { merge(local); resolve(); return; }
+        fetch('ice.json', { cache: 'no-store' }).then(function (r) {
+          return r.ok ? r.json() : null;
+        }).then(function (j) { if (j) merge(j); resolve(); }).catch(function () { resolve(); });
+      });
+      return iceLoaded;
+    }
     var stream = null, on = false, mode = 'ptt', muted = false, unlocked = false;
-    var peers = {}, speaking = {}, skip = {}, ac = null, localAn = null, localBuf = null;
-    var selfLevel = 0, ticker = 0;
+    var peers = {}, speaking = {}, skip = {}, lastHeard = {}, gains = {};
+    var ac = null, localAn = null, localBuf = null, selfLevel = 0, ticker = 0;
+    var relayOn = false, relayProc = null, relaySrc = null, relayBuf = [], playAt = {};
+    var timers = {}, gatherTimers = {};
+    var txFrames = 0, rxFrames = 0, rxPeak = 0;
 
     function supported() {
       return !!(window.RTCPeerConnection && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
@@ -1293,13 +1602,10 @@
     }
 
     function isInitiator(name) { return String(state.user) < String(name); }
-
     function liveNow() { return on && !muted && (mode === 'open' || holdingVoice); }
 
     function setTrackEnabled() {
-      if (stream) {
-        stream.getAudioTracks().forEach(function (tr) { tr.enabled = liveNow(); });
-      }
+      if (stream) stream.getAudioTracks().forEach(function (tr) { tr.enabled = liveNow(); });
       renderVoice();
     }
 
@@ -1323,49 +1629,18 @@
       } catch (e) { rec.an = null; }
     }
 
-    function closePeer(name) {
-      var rec = peers[name];
-      if (!rec) return;
-      delete peers[name];
-      try { rec.pc.close(); } catch (e) {}
-      if (rec.audio && rec.audio.parentNode) {
-        try { rec.audio.pause(); } catch (e) {}
-        rec.audio.srcObject = null;
-        rec.audio.parentNode.removeChild(rec.audio);
-      }
-      if (speaking[name]) { delete speaking[name]; paintSpeaking(); }
-    }
-
-    function fail(name) {
-      var rec = peers[name];
-      if (rec && !rec.retried) {
-        rec.retried = true;
-        closePeer(name);
-        setTimeout(function () { if (on) startPeer(name); }, 900);
-        return;
-      }
-      if (rec) rec.state = 'failed';
-      renderVoice();
-      toast(t('rtcFail') + ' ' + name + ' — ' + t('rtcHint'), true);
-    }
-
-    function ensurePeer(name) {
-      if (peers[name]) return peers[name];
-      if (!supported()) return null;
-      var pc = new RTCPeerConnection(ICE);
-      var rec = { pc: pc, cand: [], audio: null, an: null, buf: null, level: 0, state: 'new', retried: false, offering: false };
-      peers[name] = rec;
-      if (stream) {
-        stream.getTracks().forEach(function (tr) { try { pc.addTrack(tr, stream); } catch (e) {} });
-      } else {
-        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
-      }
-      pc.onicecandidate = function (e) {
-        if (e.candidate) send({ t: 'rtc', to: name, kind: 'ice', data: e.candidate });
-      };
-      pc.ontrack = function (e) {
-        var st = e.streams && e.streams[0];
-        if (!st) return;
+    /* remote audio goes through one shared AudioContext, so it plays on iOS once unlocked */
+    function attachRemote(rec, name, st) {
+      var c = audioCtx();
+      if (!c || !st) return;
+      try {
+        var src = c.createMediaStreamSource(st);
+        var g = gains[name] || (gains[name] = c.createGain());
+        g.gain.value = volOf(name);
+        src.connect(g);
+        g.connect(c.destination);
+        rec.graph = { src: src, gain: g };
+      } catch (e) {
         var a = document.createElement('audio');
         a.autoplay = true;
         a.setAttribute('playsinline', '');
@@ -1375,14 +1650,94 @@
         document.body.appendChild(a);
         rec.audio = a;
         var p = a.play();
-        if (p && p.catch) p.catch(function () { /* needs a tap */ });
-        attachAnalyser(rec, st);
+        if (p && p.catch) p.catch(function () {});
+      }
+      attachAnalyser(rec, st);
+    }
+
+    function clearTimer(name) {
+      if (timers[name]) { clearTimeout(timers[name]); delete timers[name]; }
+    }
+
+    function closePeer(name) {
+      clearTimer(name);
+      clearTimeout(gatherTimers[name]);
+      delete gatherTimers[name];
+      var rec = peers[name];
+      if (!rec) return;
+      delete peers[name];
+      try { rec.pc.close(); } catch (e) {}
+      if (rec.audio && rec.audio.parentNode) {
+        try { rec.audio.pause(); } catch (e) {}
+        rec.audio.srcObject = null;
+        rec.audio.parentNode.removeChild(rec.audio);
+      }
+      if (rec.graph) {
+        try { rec.graph.src.disconnect(); } catch (e) {}
+        try { rec.graph.gain.disconnect(); } catch (e) {}
+      }
+      if (speaking[name]) { delete speaking[name]; paintSpeaking(); }
+    }
+
+    function peerState(name) {
+      if (relayOn) return 'relay';
+      var rec = peers[name];
+      if (!rec) return 'none';
+      if (rec.pc.connectionState === 'connected') return 'p2p';
+      if (rec.state === 'failed') return 'failed';
+      return 'connecting';
+    }
+
+    function fail(name) {
+      var rec = peers[name];
+      if (rec && !rec.retried && rec.remoteCand) {
+        rec.retried = true;
+        closePeer(name);
+        setTimeout(function () { if (on && !relayOn) startPeer(name); }, 800);
+        return;
+      }
+      closePeer(name);
+      switchToRelay();
+    }
+
+    function ensurePeer(name) {
+      if (peers[name]) return peers[name];
+      if (!supported() || relayOn) return null;
+      var pc = new RTCPeerConnection(ICE);
+      var rec = { pc: pc, cand: [], audio: null, an: null, buf: null, level: 0, state: 'new', retried: false, offering: false, graph: null };
+      peers[name] = rec;
+      if (stream) {
+        stream.getTracks().forEach(function (tr) { try { pc.addTrack(tr, stream); } catch (e) {} });
+      } else {
+        try { pc.addTransceiver('audio', { direction: 'recvonly' }); } catch (e) {}
+      }
+      pc.onicecandidate = function (e) {
+        if (e.candidate) { rec.gathered = (rec.gathered || 0) + 1; send({ t: 'rtc', to: name, kind: 'ice', data: e.candidate }); }
+      };
+      pc.ontrack = function (e) {
+        var st = e.streams && e.streams[0];
+        if (st) attachRemote(rec, name, st);
       };
       pc.onconnectionstatechange = function () {
         rec.state = pc.connectionState;
-        if (pc.connectionState === 'failed') fail(name);
+        if (pc.connectionState === 'connected') { clearTimer(name); renderVoice(); }
+        else if (pc.connectionState === 'failed') fail(name);
         else renderVoice();
       };
+      clearTimer(name);
+      timers[name] = setTimeout(function () {
+        if (!on || relayOn) return;
+        var r = peers[name];
+        if (r && r.pc.connectionState !== 'connected') fail(name);
+      }, rec.retried ? 3500 : 5000);
+      /* no candidates at all after 2.5s means the network will not give us a direct path */
+      clearTimeout(gatherTimers[name]);
+      gatherTimers[name] = setTimeout(function () {
+        if (!on || relayOn) return;
+        var r = peers[name];
+        if (!r || r.pc.connectionState === 'connected') return;
+        if (!r.gathered) fail(name);
+      }, 2500);
       return rec;
     }
 
@@ -1394,7 +1749,7 @@
     }
 
     function startPeer(name) {
-      if (!on || !name || name === state.user) return;
+      if (!on || relayOn || !name || name === state.user) return;
       if (skip[name] && Date.now() - skip[name] < 20000) return;
       var rec = ensurePeer(name);
       if (!rec || !isInitiator(name)) return;
@@ -1405,9 +1760,8 @@
           rec.offering = false;
           send({ t: 'rtc', to: name, kind: 'offer', data: off });
         });
-      }).catch(function (e) {
+      }).catch(function () {
         rec.offering = false;
-        if (window.__voiceLog) console.warn('voice offer failed', e && e.message);
         fail(name);
       });
     }
@@ -1417,12 +1771,12 @@
       if (kind === 'bye') { skip[from] = Date.now(); closePeer(from); return; }
       if (kind === 'hello') {
         delete skip[from];
-        if (!on) return;
+        if (!on || relayOn) return;
         ensurePeer(from);
         if (isInitiator(from)) startPeer(from);
         return;
       }
-      if (!on) {
+      if (!on || relayOn) {
         if (kind === 'offer') send({ t: 'rtc', to: from, kind: 'bye', data: null });
         return;
       }
@@ -1436,15 +1790,16 @@
           return rec.pc.setLocalDescription(ans).then(function () {
             send({ t: 'rtc', to: from, kind: 'answer', data: ans });
           });
-        }).catch(function (e) { if (window.__voiceLog) console.warn('voice answer failed', e && e.message); fail(from); });
+        }).catch(function () { fail(from); });
         return;
       }
       if (kind === 'answer') {
         rec.pc.setRemoteDescription(new RTCSessionDescription(data)).then(function () { flushIce(rec); })
-          .catch(function (e) { if (window.__voiceLog) console.warn('voice remote failed', e && e.message); fail(from); });
+          .catch(function () { fail(from); });
         return;
       }
       if (kind === 'ice') {
+        rec.remoteCand = (rec.remoteCand || 0) + 1;
         if (rec.pc.remoteDescription && rec.pc.remoteDescription.type) {
           try { rec.pc.addIceCandidate(new RTCIceCandidate(data)); } catch (e) {}
         } else {
@@ -1455,9 +1810,135 @@
 
     function sync() {
       if (!on) return;
+      if (state.voiceMode === 'relay' && !relayOn) { switchToRelay('quiet'); return; }
+      if (relayOn) return;
       var names = others();
       names.forEach(function (nm) { startPeer(nm); });
       Object.keys(peers).forEach(function (nm) { if (names.indexOf(nm) < 0) closePeer(nm); });
+    }
+
+    /* ---- server relay: 8 kHz u-law frames over the room socket ---- */
+
+    function linear2ulaw(sample) {
+      var sign = sample < 0 ? 0x80 : 0;
+      if (sample < 0) sample = -sample;
+      if (sample > 32635) sample = 32635;
+      sample += 0x84;
+      var exp = 7;
+      for (var i = 0; i < 8; i++) {
+        if (sample <= ((0xFF << (i + 1)) + 0x84)) { exp = i; break; }
+      }
+      var mant = (sample >> (exp + 3)) & 0x0F;
+      return ~(sign | (exp << 4) | mant) & 0xFF;
+    }
+
+    function ulaw2linear(u) {
+      u = ~u & 0xFF;
+      var sign = u & 0x80, exp = (u >> 4) & 0x07, mant = u & 0x0F;
+      var s = ((mant << 3) + 0x84) << exp;
+      s -= 0x84;
+      return sign ? -s : s;
+    }
+
+    function sendFrame(chunk) {
+      var bytes = new Uint8Array(chunk.length);
+      for (var i = 0; i < chunk.length; i++) {
+        var v = chunk[i];
+        if (v > 1) v = 1; else if (v < -1) v = -1;
+        bytes[i] = linear2ulaw(Math.round(v * 32767));
+      }
+      var s = '';
+      for (var j = 0; j < bytes.length; j += 512) {
+        s += String.fromCharCode.apply(null, bytes.subarray(j, Math.min(j + 512, bytes.length)));
+      }
+      if (send({ t: 'vframe', data: btoa(s) })) txFrames++;
+    }
+
+    function startCapture() {
+      if (relayProc || !stream) return;
+      var c = audioCtx();
+      if (!c) return;
+      try {
+        relaySrc = c.createMediaStreamSource(stream);
+        relayProc = c.createScriptProcessor(2048, 1, 1);
+        relayBuf = [];
+        relayProc.onaudioprocess = function (e) {
+          if (!liveNow()) { relayBuf.length = 0; return; }
+          var inp = e.inputBuffer.getChannelData(0);
+          var k = Math.max(1, Math.round(c.sampleRate / 8000));
+          for (var i = 0; i + k <= inp.length; i += k) {
+            var s = 0;
+            for (var j = 0; j < k; j++) s += inp[i + j];
+            relayBuf.push(s / k);
+          }
+          while (relayBuf.length >= 1600) {
+            var chunk = relayBuf.slice(0, 1600);
+            relayBuf = relayBuf.slice(1600);
+            sendFrame(chunk);
+          }
+        };
+        relaySrc.connect(relayProc);
+        relayProc.connect(c.destination);
+      } catch (err) { relayProc = null; }
+    }
+
+    function stopCapture() {
+      if (relayProc) {
+        try { relayProc.disconnect(); } catch (e) {}
+        try { relaySrc.disconnect(); } catch (e) {}
+        relayProc.onaudioprocess = null;
+      }
+      relayProc = null; relaySrc = null; relayBuf = [];
+    }
+
+    function markSpeaking(name) {
+      lastHeard[name] = Date.now();
+      if (!speaking[name]) { speaking[name] = true; paintSpeaking(); }
+    }
+
+    function frame(from, b64) {
+      if (!from || !b64 || !on) return;
+      var c = audioCtx();
+      if (!c) return;
+      var bin;
+      try { bin = atob(b64); } catch (e) { return; }
+      var n = bin.length;
+      if (!n) return;
+      var buf = c.createBuffer(1, n, 8000);
+      var d = buf.getChannelData(0);
+      var peak = 0;
+      for (var i = 0; i < n; i++) {
+        var v = ulaw2linear(bin.charCodeAt(i) & 0xFF) / 32768;
+        d[i] = v;
+        if (Math.abs(v) > peak) peak = Math.abs(v);
+      }
+      var g = gains[from] || (gains[from] = c.createGain());
+      g.gain.value = volOf(from);
+      var src = c.createBufferSource();
+      src.buffer = buf;
+      src.connect(g);
+      g.connect(c.destination);
+      var now = c.currentTime;
+      var t0 = playAt[from] || 0;
+      if (t0 < now + 0.04 || t0 > now + 1.2) t0 = now + 0.12;
+      src.start(t0);
+      playAt[from] = t0 + buf.duration;
+      rxFrames++;
+      if (peak > rxPeak) rxPeak = peak;
+      if (peak > 0.02) markSpeaking(from);
+    }
+
+    function switchToRelay(reason) {
+      if (relayOn) return;
+      relayOn = true;
+      Object.keys(peers).forEach(closePeer);
+      startCapture();
+      renderVoice();
+      paintSpeaking();
+      if (reason !== 'quiet') {
+        send({ t: 'voiceMode', mode: 'relay' });
+        toast(t('voiceRelay'), false);
+      }
     }
 
     function tick() {
@@ -1467,8 +1948,14 @@
       Object.keys(peers).forEach(function (k) {
         var rec = peers[k];
         rec.level = rms(rec.an, rec.buf);
-        var sp = rec.level > 0.09;
+        var sp = rec.level > 0.045;
         if (!!speaking[k] !== sp) { speaking[k] = sp; changed = true; }
+      });
+      var now = Date.now();
+      Object.keys(speaking).forEach(function (k) {
+        if (!speaking[k]) return;
+        if (peers[k]) return;
+        if (now - (lastHeard[k] || 0) > 520) { speaking[k] = false; changed = true; }
       });
       paintVu();
       if (changed) paintSpeaking();
@@ -1488,6 +1975,7 @@
     function enable() {
       if (!supported()) { toast(t('voiceNoSupport'), true); return; }
       unlock();
+      loadIce();
       navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
       }).then(function (st) {
@@ -1504,6 +1992,10 @@
         } catch (e) { localAn = null; }
         if (!ticker) ticker = setInterval(tick, 180);
         setTrackEnabled();
+        if (window.__forceRelay || /[?&]relay=1/.test(location.search)) {
+          switchToRelay();
+          return;
+        }
         others().forEach(function (nm) {
           delete skip[nm];
           send({ t: 'rtc', to: nm, kind: 'hello', data: null });
@@ -1511,10 +2003,10 @@
         sync();
       }, function (err) {
         var nm = (err && err.name) || '';
-        if (nm === 'NotAllowedError' || nm === 'SecurityError') toast(t('micDenied'), true);
+        on = false;
+        if (nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError') toast(t('voiceDenied'), true);
         else if (nm === 'NotFoundError' || nm === 'DevicesNotFoundError') toast(t('micNoDevice'), true);
         else toast(t('micFail'), true);
-        on = false;
         renderVoice();
       });
     }
@@ -1522,17 +2014,20 @@
     function disable() {
       on = false;
       holdingVoice = false;
+      relayOn = false;
       if (ticker) { clearInterval(ticker); ticker = 0; }
       Object.keys(peers).forEach(function (k) {
         send({ t: 'rtc', to: k, kind: 'bye', data: null });
         closePeer(k);
       });
+      Object.keys(timers).forEach(clearTimer);
+      stopCapture();
       if (stream) {
         stream.getTracks().forEach(function (tr) { try { tr.stop(); } catch (e) {} });
         stream = null;
       }
       localAn = null; localBuf = null; selfLevel = 0;
-      speaking = {};
+      speaking = {}; playAt = {};
       paintSpeaking();
       renderVoice();
     }
@@ -1550,18 +2045,24 @@
       setMuted: function (b) { muted = !!b; setTrackEnabled(); },
       hold: function (down) { holdingVoice = !!down; setTrackEnabled(); },
       signal: onSignal,
+      frame: frame,
       sync: sync,
       speaking: function (name) { return !!speaking[name]; },
       level: function (name) { return peers[name] ? peers[name].level : 0; },
       selfLevel: function () { return selfLevel; },
+      peerState: peerState,
+      transport: function () { return relayOn ? 'relay' : 'p2p'; },
+      relayStats: function () { return { tx: txFrames, rx: rxFrames, peak: rxPeak }; },
+      peerCount: function () { return Object.keys(peers).length; },
       setVolume: function (name, v) {
         var rec = peers[name];
         if (rec && rec.audio) rec.audio.volume = Math.max(0, Math.min(1, v));
+        var g = gains[name];
+        if (g) g.gain.value = Math.max(0, Math.min(1, v));
       },
-      peerCount: function () { return Object.keys(peers).length; },
       stats: function () {
         return Object.keys(peers).map(function (k) {
-          return { name: k, state: peers[k].pc.connectionState, audio: !!peers[k].audio, level: peers[k].level };
+          return { name: k, state: peers[k].pc.connectionState, audio: !!(peers[k].audio || peers[k].graph), level: peers[k].level };
         });
       },
       bytes: function (cb) {
@@ -1604,24 +2105,27 @@
     }
   }
 
+  function voiceStateText() {
+    if (!Voice.isOn()) return t('voiceOff');
+    if (Voice.isMuted()) return t('voiceMuted');
+    var base = Voice.mode() === 'open' ? t('voiceOpen') : (holdingVoice ? t('voiceTalking') : t('voicePttHint'));
+    if (Voice.transport() === 'relay') return base + ' · ' + t('voiceViaRelay');
+    return base;
+  }
+
   function renderVoice() {
     var bar = $('voice-bar');
     if (!bar) return;
     var on = Voice.isOn();
     bar.classList.toggle('on', on);
+    bar.classList.toggle('relay', Voice.transport() === 'relay');
     var pw = $('voice-power');
     if (pw) {
       pw.textContent = on ? t('voiceOn') : t('voiceStart');
       pw.classList.toggle('live', on);
     }
     var st = $('voice-state');
-    if (st) {
-      st.textContent = !on ? t('voiceOff')
-        : (Voice.isMuted() ? t('voiceMuted')
-          : (Voice.mode() === 'ptt'
-            ? (holdingVoice ? t('voiceTalking') : t('voicePttHint'))
-            : t('voiceOpen')));
-    }
+    if (st) st.textContent = voiceStateText();
     var ctrl = $('voice-ctrl');
     if (ctrl) ctrl.classList.toggle('hidden', !on);
     var ptt = $('voice-ptt');
@@ -1638,8 +2142,15 @@
       mm.classList.toggle('on', Voice.isMuted());
       mm.textContent = Voice.isMuted() ? t('muteOn') : t('muteOff');
     }
+    var rt = $('voice-route');
+    if (rt) {
+      rt.classList.toggle('hidden', !on);
+      rt.textContent = Voice.transport() === 'relay' ? t('voiceViaRelay') : t('voiceDirect');
+      rt.classList.toggle('relay', Voice.transport() === 'relay');
+    }
     paintVu();
     paintSpeaking();
+    renderMembers();
   }
 
   /* ---------------- admin ---------------- */
@@ -2604,6 +3115,21 @@
     $('btn-copy').addEventListener('click', copyCode);
     $('btn-leave').addEventListener('click', leaveRoom);
     $('btn-addbot').addEventListener('click', function () { send({ t: 'addBot' }); });
+    if ($('bot-level')) $('bot-level').addEventListener('change', function () {
+      state.botLevel = $('bot-level').value;
+      send({ t: 'botLevel', level: state.botLevel });
+    });
+    if ($('btn-share')) $('btn-share').addEventListener('click', openShare);
+    if ($('btn-points')) $('btn-points').addEventListener('click', openPoints);
+    if ($('btn-solo')) $('btn-solo').addEventListener('click', startSolo);
+    if ($('btn-solo-modes')) $('btn-solo-modes').addEventListener('click', function () {
+      state.mode = MODE_ORDER[0];
+      startSolo();
+    });
+    if ($('info-close')) $('info-close').addEventListener('click', closeInfo);
+    if ($('info-modal')) $('info-modal').addEventListener('click', function (e) {
+      if (e.target === $('info-modal')) closeInfo();
+    });
     $('btn-send').addEventListener('click', sendChat);
     $('chat-text').addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); sendChat(); }
@@ -2791,10 +3317,13 @@
     if ($('btn-quick')) $('btn-quick').innerHTML = ICON_BOLT;
     window.__voice = Voice;
     window.__state = state;
+    window.__pts = { add: addPoints, store: pointsStore, open: openPoints };
     applyChatMode();
     renderQuick();
     renderMembers();
     renderVoice();
+    paintId();
+    paintPoints();
     renderModes();
     applyLang();
     show('login');
