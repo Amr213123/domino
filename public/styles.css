@@ -959,50 +959,30 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
 #screen-room[data-game="skru"] .status-bar.hidden { display: none; }
 
 /* ---------------- طاولة ٣١ ---------------- */
-.tw-wrap { display: flex; flex-direction: column; gap: 8px; }
-.tw-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(4, 24, 16, .5); border: 1px solid rgba(232, 192, 94, .22); }
-.tw-who { font-size: 13px; font-weight: 800; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tw-who.on { color: var(--gold); }
-.tw-vs { font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.tw-board { border-radius: 14px; padding: 6px; background: radial-gradient(120% 90% at 50% 45%, #1f6f52 0%, #10513c 48%, #0a3527 100%); border: 1px solid rgba(232, 192, 94, .5); box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
-.tw-row { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
-.tw-pt { position: relative; height: 118px; padding: 0; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: default; }
-.tw-pt.top { justify-content: flex-start; }
-.tw-tri { position: absolute; inset: 0 1px; background: rgba(232, 192, 94, .16); }
-.tw-pt:nth-child(even) .tw-tri { background: rgba(255, 255, 255, .07); }
-.tw-pt.bot .tw-tri { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
-.tw-pt.top .tw-tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.tw-stack { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; z-index: 1; }
-.tw-pt.top .tw-stack { flex-direction: column; }
-.tw-chk { width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.25); }
-.tw-chk.w { background: radial-gradient(circle at 35% 30%, #ffffff, #d9c9a6 70%, #b9a67d); }
-.tw-chk.b { background: radial-gradient(circle at 35% 30%, #4b5563, #1f2937 70%, #111827); }
-.tw-num { position: absolute; inset-inline-end: -6px; bottom: -2px; font-size: 9px; font-weight: 900; color: #08110c; background: var(--gold-fill); border-radius: 999px; padding: 0 4px; }
-.tw-pt.can .tw-chk { box-shadow: 0 0 0 2px var(--gold), 0 0 8px rgba(232,192,94,.7); }
-.tw-pt.can { cursor: pointer; }
-.tw-pt.dest .tw-tri { background: rgba(90, 220, 140, .5) !important; }
-.tw-pt.dest { cursor: pointer; }
-.tw-mid { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 6px; margin: 4px 0; }
-.tw-bar { display: flex; align-items: center; justify-content: center; gap: 6px; height: 26px; border-radius: 8px; background: rgba(4, 24, 16, .55); border: 1px solid rgba(232, 192, 94, .3); }
-.tw-bar.can { border-color: var(--gold); cursor: pointer; box-shadow: 0 0 10px rgba(232,192,94,.45); }
-.tw-bar-n { font-size: 11px; font-weight: 900; }
-.tw-bar-n.w { color: #f4ead2; }
-.tw-bar-n.b { color: #9fb4c7; }
-.tw-bar-lbl { font-size: 10px; font-weight: 700; color: var(--muted); }
-.tw-off { display: flex; align-items: center; justify-content: center; height: 26px; border-radius: 8px; background: rgba(4, 24, 16, .35); border: 1px dashed rgba(232, 192, 94, .28); }
-.tw-off.dest { border-style: solid; border-color: #5adc8c; background: rgba(90, 220, 140, .2); cursor: pointer; }
-.tw-off-n { font-size: 12px; font-weight: 900; color: var(--gold); }
-.tw-foot { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 12px; background: rgba(4, 24, 16, .5); border: 1px solid rgba(232, 192, 94, .22); }
-.tw-dice { display: flex; align-items: center; gap: 5px; }
-.tw-die { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 16px; font-weight: 900; background: linear-gradient(160deg, #fff8e6, #e7d3a6); color: #1c2a22; box-shadow: 0 2px 5px rgba(0,0,0,.4); }
-.tw-die.idle { opacity: .35; }
-.tw-left { font-size: 11px; font-weight: 800; color: var(--gold); }
-.tw-hint { flex: 1 1 auto; font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.4; }
-.tw-roll { flex: 0 0 auto; min-height: 38px; }
-.tw-over { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(4, 18, 12, .62); z-index: 40; padding: 18px; }
-.tw-over-card { width: 100%; max-width: 330px; background: var(--panel); border: 1px solid var(--gold-line); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 18px 50px rgba(0,0,0,.5); }
-.tw-over-t { margin: 0 0 8px; font-size: 19px; font-weight: 900; color: var(--gold); }
-.tw-over-p { margin: 0 0 12px; font-size: 13px; color: var(--muted); }
+/* end of a round lives in the page, like the reference: a gold banner, the
+   reveal under it, one gold button. No dialog, no backdrop. */
+.tw-over { position: static; inset: auto; display: block; background: none; padding: 0; margin: 10px 0 0; z-index: auto; }
+.tw-over-card { width: 100%; max-width: none; background: none; border: 0; border-radius: 0; padding: 0; text-align: center; box-shadow: none;
+  display: flex; flex-direction: column; gap: 8px; }
+.tw-over-t { margin: 0; padding: 10px 14px; border-radius: 12px; font-size: 15px; font-weight: 900; color: #12241a;
+  background: linear-gradient(180deg, #f4d68f, #d9a948); box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 6px 16px rgba(0,0,0,.35); }
+.tw-over-p { margin: 0; padding: 9px 12px; border-radius: 12px; font-size: 13px; color: var(--txt, #e9f3ea);
+  background: rgba(5, 28, 19, .66); border: 1px solid rgba(232, 192, 94, .22); }
+.tw-over-card .sk-line { margin: 0; padding: 9px 12px; border-radius: 12px; font-size: 13px; text-align: center;
+  background: rgba(5, 28, 19, .66); border: 1px solid rgba(232, 192, 94, .22); }
+.tw-over-card .btn.primary { width: 100%; min-height: 46px; font-size: 15px; }
+.ov-num { unicode-bidi: isolate; direction: ltr; font-weight: 800; color: #f0e6cd; }
+/* at the end of a round the reveal already lays out both hands, so the tray
+   below it is redundant and only pushes the page past the fold */
+body:has(#reveal-panel) .hand-panel { display: none; }
+/* at the end of a round the hand and its controls cannot be used, so the
+   reveal and the next-round button take their room instead of overlapping them */
+#game-table:has(.tw-over) .sk-mine,
+#game-table:has(.tw-over) .sk-bar,
+#game-table:has(.tw-over) .sk-hint,
+#game-table:has(.tw-over) .tw-actions { display: none; }
+#game-table:has(.tw-over) .sk-mid { padding-bottom: 10px; }
+#game-table:has(.tw-over) .pile-label { display: none; }
 
 /* ---------------- سكرو ---------------- */
 .sk-wrap { display: flex; flex-direction: column; gap: 8px; }
@@ -1056,8 +1036,6 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   #screen-room .room-grid { gap: 8px; }
   #screen-room .chat-panel { height: 150px; }
   #screen-room .players-row { margin-bottom: 6px; }
-  .tw-pt { height: 104px; }
-  .tw-chk { width: 15px; height: 15px; }
   .sk-card { width: 40px; height: 56px; }
   .sk-val { font-size: 17px; }
   .game-table { margin-top: 4px; }
@@ -1102,11 +1080,6 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   #screen-room .mode-chip { display: none; }
   #screen-room .chat-panel { height: 132px; }
   #screen-room .chat-panel .voice-bar { display: none; }
-  #screen-room .tw-board { padding: 4px; }
-  #screen-room .tw-pt { height: 96px; }
-  #screen-room .tw-head { padding: 4px 8px; }
-  #screen-room .tw-foot { padding: 4px 8px; }
-  #screen-room .tw-die { width: 26px; height: 26px; font-size: 14px; }
   #screen-room .sk-card { width: 38px; height: 54px; }
   #screen-room .sk-mid { padding: 6px; }
   #screen-room .sk-mine { padding: 6px; }
@@ -1141,7 +1114,6 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   #screen-room .sk-hint { font-size: 10.5px; }
   #screen-room .game-table { margin-top: 2px; }
   #screen-room .sk-wrap { gap: 6px; }
-  #screen-room .tw-wrap { gap: 6px; }
 }
 @media (max-width: 640px) {
   #screen-room .chat-panel { height: 116px; }
@@ -1159,7 +1131,6 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   #screen-room .sk-totals { display: flex; }
 }
 /* the board is laid out left to right no matter the page direction */
-#screen-room .tw-board { direction: ltr; }
 
 /* short phones (360x640 and friends): the same one screen, tighter */
 @media (max-width: 640px) and (max-height: 720px) {
@@ -1171,11 +1142,6 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
 
   #screen-room .chat-panel { height: 96px; }
   #screen-room .chat-panel .chat-head { display: none; }
-  #screen-room .tw-pt { height: 74px; }
-  #screen-room .tw-chk { width: 13px; height: 13px; }
-  #screen-room .tw-head { padding: 3px 7px; }
-  #screen-room .tw-foot { padding: 3px 7px; }
-  #screen-room .tw-die { width: 24px; height: 24px; font-size: 13px; }
   #screen-room .sk-card { width: 30px; height: 42px; }
   #screen-room .sk-card.big { width: 38px; height: 52px; }
   #screen-room .sk-card .sk-val { font-size: 13px; }
@@ -1234,10 +1200,20 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   /* the two newer tables fill the leftover height too, like the domino board */
   #screen-room .game-table { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
   #screen-room .game-table.hidden { display: none; }
-  #screen-room .tw-wrap, #screen-room .sk-wrap { height: 100%; min-height: 0; }
-  #screen-room .tw-board { flex: 1 1 auto; min-height: 0; }
   #screen-room .sk-mid { flex: 1 1 auto; min-height: 0; }
   #screen-room .chat-list { max-height: none; }
+  /* the hub has to fit a 720 tall window without scrolling, so the desktop
+     spacing is trimmed instead of squeezing the cards below their content */
+  #screen-modes .page-title { font-size: 22px; margin: 2px 0 2px; }
+  #screen-modes .page-sub { margin-bottom: 10px; }
+  #screen-modes .game-tabs { margin-bottom: 10px; }
+  #screen-modes .modes-head { margin-bottom: 6px; }
+  #screen-modes .offline-note { margin-bottom: 8px; padding: 7px 12px; }
+  #screen-modes .mode-grid { gap: 10px; }
+  #screen-modes .mode-card { padding: 14px 16px 12px; }
+  #screen-modes .mc-top { margin-bottom: 8px; }
+  #screen-modes .mc-desc { min-height: 0; }
+  #screen-modes .solo-cta { margin-top: 10px; }
 }
 
 /* presence: a live dot per player, in the room and in the public room list */
@@ -1304,7 +1280,6 @@ html[data-theme="dark"] #screen-room .board {
   border-radius: 20px;
   box-shadow: inset 0 10px 30px rgba(0, 0, 0, .55), 0 18px 42px rgba(0, 0, 0, .45);
 }
-html[data-theme="dark"] .tw-board,
 html[data-theme="dark"] .sk-mid,
 html[data-theme="dark"] .sk-table {
   background: radial-gradient(circle at 50% 45%, #165e47 0%, #0a3426 100%);
@@ -1323,4 +1298,467 @@ html[data-theme="dark"] .tb-brand > span {
 }
 @media (max-width: 640px) {
   html[data-theme="dark"] .tb-brand > span { font-size: 17px; line-height: 24px; }
+}
+
+/* ============================================================
+   v11.4 — the offline strip lines up with the card grid, and the
+   phone top bar keeps the site name instead of hiding it
+   ============================================================ */
+#screen-modes .offline-note,
+#screen-modes .modes-head { max-width: 800px; margin-inline: auto; }
+#screen-modes .offline-note { width: 100%; }
+
+@media (max-width: 640px) {
+  .tb-brand { gap: 5px; }
+  .tb-brand span { display: inline; font-size: 14px; font-weight: 900; white-space: nowrap; line-height: 1; }
+  .tb-brand .dom { width: 22px; height: 14px; }
+  .tb-tools { gap: 4px; }
+  #btn-points > span:first-child { display: none; }
+  #user-chip #user-name { display: none; }
+  .tb-btn.icon { width: 28px; height: 28px; }
+  #screen-room .topbar .tb-brand { display: flex; }
+  #screen-room .topbar { gap: 5px; }
+  body .topbar .tb-brand { display: flex; flex: 0 0 auto; }
+  .tb-tools { flex: 1 1 auto; justify-content: flex-end; min-width: 0; overflow: hidden; }
+  #user-chip { display: none !important; }
+  #screen-modes .offline-note { max-width: 100%; }
+  #screen-modes .modes-head { max-width: 100%; }
+}
+
+/* ============================================================
+   v14 — the play screens. A real table in the middle of the screen:
+   wood frame, felt, pieces sized from the board box, one obvious
+   action under it, and as little chrome as the features allow.
+   ============================================================ */
+:root {
+  --wood-1: #6e3e22; --wood-2: #5e3922; --wood-3: #2b160b;
+  --felt-1: #165e47; --felt-2: #0a3426;
+  --play-panel: linear-gradient(160deg, rgba(19, 64, 49, .92), rgba(10, 35, 27, .94));
+  --play-line: rgba(214, 174, 92, .18);
+}
+
+/* ---- طاولة ٣١ ---- */
+.tw-wrap { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0;
+           --die: 38px; --offw: 52px; --barw: 26px; }
+.tw-hud { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: 14px;
+          background: var(--play-panel); border: 1px solid var(--play-line); flex: 0 0 auto; }
+.tw-side { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1 1 0; }
+.tw-side.them { align-items: flex-end; text-align: end; }
+.tw-side-name { font-size: 13.5px; font-weight: 800; color: #e9dfc7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tw-side.on .tw-side-name { color: #f0c05a; }
+.tw-side-meta { font-size: 11.5px; font-weight: 700; color: rgba(233, 223, 199, .55); white-space: nowrap; }
+.tw-dice-box { display: flex; align-items: center; gap: 7px; padding: 5px 9px; border-radius: 12px;
+               background: rgba(0, 0, 0, .3); border: 1px solid var(--play-line); flex: 0 0 auto; }
+.tw-die { width: var(--die); height: var(--die); border-radius: 9px; padding: 5px; display: grid;
+          grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 2px;
+          background: linear-gradient(145deg, #fffef9, #efe6cf); box-shadow: 0 3px 8px rgba(0, 0, 0, .45); }
+.tw-die.idle { opacity: .3; }
+.tw-die .dp { border-radius: 50%; background: #1b1b1b; visibility: hidden; }
+.tw-die[data-v="1"] .dp:nth-child(5),
+.tw-die[data-v="2"] .dp:nth-child(1), .tw-die[data-v="2"] .dp:nth-child(9),
+.tw-die[data-v="3"] .dp:nth-child(1), .tw-die[data-v="3"] .dp:nth-child(5), .tw-die[data-v="3"] .dp:nth-child(9),
+.tw-die[data-v="4"] .dp:nth-child(1), .tw-die[data-v="4"] .dp:nth-child(3), .tw-die[data-v="4"] .dp:nth-child(7), .tw-die[data-v="4"] .dp:nth-child(9),
+.tw-die[data-v="5"] .dp:nth-child(1), .tw-die[data-v="5"] .dp:nth-child(3), .tw-die[data-v="5"] .dp:nth-child(5), .tw-die[data-v="5"] .dp:nth-child(7), .tw-die[data-v="5"] .dp:nth-child(9),
+.tw-die[data-v="6"] .dp:nth-child(1), .tw-die[data-v="6"] .dp:nth-child(3), .tw-die[data-v="6"] .dp:nth-child(4), .tw-die[data-v="6"] .dp:nth-child(6), .tw-die[data-v="6"] .dp:nth-child(7), .tw-die[data-v="6"] .dp:nth-child(9) { visibility: visible; }
+.tw-left { font-size: 12px; font-weight: 900; color: #f0c05a; }
+.tw-frame { flex: 1 1 auto; min-height: 0; display: flex; padding: 12px; border-radius: 20px;
+            background: linear-gradient(145deg, var(--wood-1), var(--wood-2) 45%, var(--wood-3));
+            box-shadow: inset 0 0 0 1px rgba(255, 214, 150, .12), 0 14px 34px rgba(0, 0, 0, .45); }
+.tw-board { direction: ltr; flex: 1 1 auto; min-width: 0; min-height: 0; display: grid;
+            grid-template-columns: var(--offw) minmax(0, 1fr) var(--barw) minmax(0, 1fr) var(--offw);
+            gap: 6px; padding: 8px; border-radius: 12px;
+            background: radial-gradient(circle at 50% 40%, var(--felt-1), var(--felt-2));
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), inset 0 8px 30px rgba(0, 0, 0, .3); }
+.tw-half { display: grid; grid-template-rows: 1fr 1fr; gap: 6px; min-height: 0; }
+.tw-quad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; min-height: 0; }
+.tw-pt { position: relative; height: auto; min-height: 0; padding: 0; border: 0; background: transparent;
+         display: flex; flex-direction: column; align-items: center; justify-content: flex-end; cursor: default; }
+.tw-pt.top { justify-content: flex-start; }
+.tw-tri { position: absolute; inset: 0 1px; background: rgba(214, 174, 92, .2); }
+.tw-quad .tw-pt:nth-child(even) .tw-tri { background: rgba(255, 255, 255, .09); }
+.tw-pt.bot .tw-tri { clip-path: polygon(50% 0, 0 100%, 100% 100%); }
+.tw-pt.top .tw-tri { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tw-idx { position: absolute; left: 50%; transform: translateX(-50%); font-size: 9px; font-weight: 800;
+          color: rgba(255, 255, 255, .3); line-height: 1; }
+.tw-pt.top .tw-idx { top: 2px; }
+.tw-pt.bot .tw-idx { bottom: 2px; }
+.tw-stack { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 2px 0; }
+.tw-chk { width: var(--chk, 28px); height: var(--chk, 28px); border-radius: 50%;
+          box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(0, 0, 0, .22); }
+.tw-chk.w { background: radial-gradient(circle at 34% 28%, #fffef9, #f1e5c8 55%, #cbb98e); }
+.tw-chk.b { background: radial-gradient(circle at 34% 28%, #5b6472, #2b323d 55%, #14181f); }
+.tw-num { position: absolute; inset-inline-end: -1px; bottom: -1px; font-size: 9px; font-weight: 900;
+          color: #08110c; background: #f0c05a; border-radius: 999px; padding: 0 3px; }
+.tw-pt.can { cursor: pointer; }
+.tw-pt.can .tw-chk { box-shadow: 0 0 0 2px #f0c05a, 0 0 10px rgba(240, 192, 90, .75); }
+.tw-pt.dest { cursor: pointer; }
+.tw-pt.dest .tw-tri { background: rgba(90, 220, 140, .45) !important; }
+.tw-bar { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+          min-height: 0; border-radius: 8px; background: linear-gradient(#4b2c19, #341d10);
+          border: 1px solid rgba(0, 0, 0, .4); }
+.tw-bar.can { cursor: pointer; box-shadow: inset 0 0 0 2px #f0c05a; }
+.tw-bar-n { font-size: 12px; font-weight: 900; line-height: 1; }
+.tw-bar-n.w { color: #f6efdc; }
+.tw-bar-n.b { color: #9fb4c7; }
+.tw-bar-lbl { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, .4); writing-mode: vertical-rl; line-height: 1; }
+.tw-off { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+          min-height: 0; border-radius: 8px; background: rgba(0, 0, 0, .28);
+          border: 1px dashed rgba(214, 174, 92, .25); }
+.tw-off.dest { border-style: solid; border-color: #5adc8c; background: rgba(90, 220, 140, .18); cursor: pointer; }
+.tw-off-n { font-size: 12.5px; font-weight: 900; color: #f0c05a; line-height: 1; }
+.tw-off-lbl { font-size: 9px; font-weight: 700; color: rgba(255, 255, 255, .42); line-height: 1; }
+.tw-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.tw-hint { flex: 1 1 auto; font-size: 13px; font-weight: 700; color: rgba(233, 223, 199, .65); line-height: 1.35; }
+.tw-roll { flex: 0 0 auto; min-height: 46px; padding: 0 24px; font-size: 15px; font-weight: 800; }
+
+/* the table takes whatever height is left, on a phone as well as a desktop */
+#screen-room[data-game="tawla"] .play-col { min-height: 0; }
+#screen-room[data-game="tawla"] .game-table:not(.hidden) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+@media (max-width: 640px) {
+  .tw-hud { padding: 6px 9px; gap: 7px; border-radius: 12px; }
+  .tw-side-name { font-size: 12px; }
+  .tw-side-meta { font-size: 10.5px; }
+  .tw-frame { padding: 8px; border-radius: 16px; }
+  .tw-board { gap: 4px; padding: 5px; border-radius: 10px; }
+  .tw-half { gap: 4px; }
+  .tw-actions { flex-direction: column; align-items: stretch; gap: 6px; }
+  .tw-hint { font-size: 11.5px; text-align: center; }
+  .tw-roll { width: 100%; }
+  .tw-idx { display: none; }
+  .tw-off-n { font-size: 11px; }
+  .tw-off-lbl { font-size: 8px; }
+}
+
+/* ============================================================
+   v14 — the shell around the table: a quiet header, a scoreboard
+   strip, a wooden table and a single action. Everything a feature
+   needs stays on screen, it just stops shouting.
+   ============================================================ */
+
+/* ---- header: room code on one side, the controls on the other ---- */
+.room-head { background: transparent; border: 0; border-radius: 0; padding: 0 2px 6px;
+             margin-bottom: 4px; min-height: 34px; gap: 8px; flex-wrap: nowrap; }
+.room-head .muted.small { font-size: 11px; opacity: .65; }
+.room-head .badge { font-size: 10.5px; padding: 2px 8px; background: rgba(0, 0, 0, .28); border-color: var(--play-line); color: rgba(233, 223, 199, .7); }
+.code-pill { font-size: 12px; font-weight: 800; letter-spacing: 2px; padding: 3px 9px;
+             background: rgba(0, 0, 0, .38); border-color: rgba(214, 174, 92, .32); }
+.room-head .btn { height: 27px; padding: 0 10px; font-size: 11.5px; font-weight: 700; }
+.bot-ctl-btn { height: 27px; font-size: 11.5px; padding: 0 9px; background: rgba(0, 0, 0, .3); }
+.rh-right, .rh-left { gap: 6px; flex-wrap: nowrap; }
+
+/* ---- players become a scoreboard strip, not a card ---- */
+#players-row { background: transparent; border: 0; padding: 0 2px 4px; min-height: 0;
+               gap: 4px; flex-wrap: nowrap; overflow: hidden; }
+#players-row .player { padding: 2px 6px 2px 4px; border-radius: 10px; gap: 6px; }
+#players-row .player.turn { background: rgba(240, 192, 90, .12); border-color: rgba(240, 192, 90, .32); }
+#players-row .player .av { width: 26px; height: 26px; font-size: 12px; }
+#players-row .player .pname { font-size: 12.5px; font-weight: 700; max-width: 140px; }
+#players-row .player .pscore { font-size: 11px; color: rgba(233, 223, 199, .6); }
+.mode-chip { font-size: 11px; padding: 2px 9px; color: rgba(240, 192, 90, .8); border-color: var(--play-line); }
+
+/* ---- the turn line reads like a banner ---- */
+.status-bar { min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 800; color: #ffe49c;
+              background: linear-gradient(90deg, rgba(240, 192, 90, .1), rgba(240, 192, 90, .2), rgba(240, 192, 90, .1));
+              border: 1px solid rgba(240, 192, 90, .28); }
+.status-bar.mine { color: #d8ffe8; border-color: rgba(116, 227, 168, .4);
+                   background: linear-gradient(90deg, rgba(116, 227, 168, .08), rgba(116, 227, 168, .18), rgba(116, 227, 168, .08)); }
+
+/* ---- the domino table: wood frame, felt inside ---- */
+#screen-room .board, html[data-theme="dark"] #screen-room .board {
+  border: 10px solid transparent; border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 42%, var(--felt-1) 0%, var(--felt-2) 100%) padding-box,
+    linear-gradient(145deg, var(--wood-1), var(--wood-2) 45%, var(--wood-3)) border-box;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .45), inset 0 8px 30px rgba(0, 0, 0, .32);
+}
+.board-empty { font-size: 15px; font-weight: 700; color: rgba(255, 255, 255, .5); }
+
+/* ---- hand: no card around it, just the tiles ---- */
+.hand-panel { background: transparent; border: 0; padding: 0; box-shadow: none; }
+.hand-head { font-size: 12.5px; font-weight: 700; color: rgba(233, 223, 199, .62); margin-bottom: 2px; }
+.hand { gap: 8px; padding: 6px 0 2px; min-height: 0; }
+
+/* ---- one obvious action ---- */
+.play-col .actions { min-height: 46px; gap: 8px; align-items: center; justify-content: center; margin: 0; }
+.play-col .actions .btn { min-height: 44px; padding: 0 22px; font-size: 14.5px; font-weight: 800; border-radius: 12px; }
+.play-col .actions .btn.ghost, .play-col .actions .btn.tiny { min-height: 32px; padding: 0 12px; font-size: 12px; opacity: .75; }
+
+/* ---- chat: less furniture, more log ---- */
+.chat-panel { padding: 10px 12px; border-radius: 18px; background: var(--play-panel); border: 1px solid var(--play-line); }
+.chat-head { margin-bottom: 6px; }
+.chat-head .panel-title { font-size: 14px; }
+.chat-tabs { height: 26px; }
+.chat-tabs .ctab { font-size: 11.5px; }
+.voice-bar { padding: 4px 8px; border-radius: 10px; }
+.voice-bar .vb-power, .voice-bar .vb-ptt { font-size: 11px; min-height: 26px; }
+.chat-input-row { gap: 6px; }
+.chat-input-row input { min-height: 38px; font-size: 13.5px; }
+.chat-input-row .btn { min-height: 38px; padding: 0 14px; font-size: 13px; }
+
+/* ---- phone: the table takes the height, the chat is a strip ---- */
+@media (max-width: 900px) {
+  #screen-room:not(.hidden) .room-grid { grid-template-rows: minmax(0, 1fr) auto; flex: 1 1 auto; min-height: 0; }
+  #screen-room .play-col { min-height: 0; }
+  #screen-room .game-table:not(.hidden) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  #screen-room .board { flex: 1 1 auto; min-height: 140px; }
+  #screen-room[data-game="tawla"] #players-row,
+  #screen-room[data-game="skru"] #players-row { display: none; }
+  #screen-room .mode-chip { display: none; }
+  .room-head .badge { display: none; }
+  .play-col .actions { flex-wrap: wrap; }
+  .play-col .actions .btn.primary { flex: 1 1 100%; max-width: none; order: -1; }
+  .tw-actions { min-height: 44px; }
+  .tw-actions.idle { min-height: 0; }
+}
+.tw-actions { min-height: 46px; }
+.tw-actions.idle .tw-hint { text-align: center; width: 100%; }
+
+/* ---- سكرو: the table fills, the cards are readable, one action ---- */
+.mode-chip { display: none; }
+.sk-wrap { flex: 1 1 auto; min-height: 0; gap: 10px; }
+.sk-ops { flex: 0 0 auto; gap: 8px; }
+.sk-op { background: var(--play-panel); border-color: var(--play-line); border-radius: 14px; padding: 8px 10px; }
+.sk-op.turn { border-color: rgba(240, 192, 90, .55); box-shadow: 0 0 0 1px rgba(240, 192, 90, .3), 0 8px 20px rgba(0, 0, 0, .3); }
+.sk-op-name { font-size: 12.5px; }
+.sk-op-cnt { font-size: 10.5px; }
+.sk-mid { flex: 1 1 auto; min-height: 0; align-items: center; padding: 14px; border: 10px solid transparent; border-radius: 22px;
+          background: radial-gradient(circle at 50% 45%, var(--felt-1) 0%, var(--felt-2) 100%) padding-box,
+                      linear-gradient(145deg, var(--wood-1), var(--wood-2) 45%, var(--wood-3)) border-box;
+          box-shadow: 0 14px 34px rgba(0, 0, 0, .45), inset 0 8px 30px rgba(0, 0, 0, .32); }
+.sk-card { width: clamp(46px, 4.6vw, 72px); height: auto; aspect-ratio: 5 / 7; border-radius: 9px; }
+.sk-card.sm { width: clamp(24px, 2.3vw, 34px); height: auto; aspect-ratio: 5 / 7; }
+.sk-card.big { width: clamp(54px, 5.4vw, 86px); height: auto; aspect-ratio: 5 / 7; }
+.sk-pile, .sk-empty { width: clamp(46px, 4.6vw, 72px); height: auto; aspect-ratio: 5 / 7; }
+.sk-val { font-size: clamp(18px, 1.9vw, 28px); }
+.sk-card.big .sk-val { font-size: clamp(22px, 2.3vw, 34px); }
+.sk-slot-lbl { font-size: 10.5px; color: rgba(233, 223, 199, .6); }
+.sk-mine { background: transparent; border: 0; padding: 0; }
+.sk-mine-head { font-size: 12px; color: rgba(233, 223, 199, .6); margin-bottom: 6px; }
+.sk-hand { gap: 10px; flex-wrap: wrap; }
+.sk-bar { background: transparent; border: 0; padding: 0; gap: 6px; min-height: 46px;
+          flex-direction: row; align-items: center; justify-content: center; flex-wrap: wrap; }
+.sk-hint { font-size: 12.5px; color: rgba(233, 223, 199, .65); text-align: center; width: 100%; }
+.sk-btns { gap: 8px; width: 100%; justify-content: center; flex-wrap: nowrap; }
+.sk-btns .btn { min-height: 44px; font-size: 14px; padding: 0 18px; border-radius: 12px; }
+.sk-btns .btn.primary { flex: 1 1 auto; max-width: 360px; font-weight: 800; }
+.sk-btns .btn.secondary, .sk-btns .btn.ghost, .sk-btns .btn.danger {
+  flex: 0 0 auto; min-height: 36px; font-size: 12.5px; padding: 0 12px; opacity: .82; }
+.sk-totals { display: flex; gap: 12px; justify-content: center; font-size: 11.5px; color: rgba(233, 223, 199, .55); }
+
+@media (max-width: 900px) {
+  .sk-ops { gap: 6px; }
+  .sk-op { padding: 6px 8px; }
+  .sk-card { width: clamp(38px, 11vw, 52px); }
+  .sk-card.sm { width: clamp(20px, 5.6vw, 28px); }
+  .sk-card.big { width: clamp(46px, 13vw, 64px); }
+  .sk-pile, .sk-empty { width: clamp(38px, 11vw, 52px); }
+  .sk-val { font-size: clamp(16px, 4.4vw, 22px); }
+  .sk-card.big .sk-val { font-size: clamp(20px, 5.6vw, 28px); }
+  .sk-btns { flex-wrap: wrap; }
+  .sk-btns .btn.primary { flex: 1 1 100%; max-width: none; order: -1; }
+  .sk-btns .btn.secondary, .sk-btns .btn.ghost, .sk-btns .btn.danger { flex: 1 1 0; }
+  .sk-mid { padding: 8px; border-width: 8px; }
+}
+
+/* ---- small corrections after the first look at the screens ---- */
+.tw-die.idle { background: rgba(255, 255, 255, .05); border: 1px dashed rgba(255, 255, 255, .22); box-shadow: none; }
+.tw-actions { justify-content: center; gap: 14px; }
+.tw-roll { min-width: 200px; }
+#screen-room[data-game="tawla"] #players-row,
+#screen-room[data-game="skru"] #players-row { display: none; }
+
+/* ---- phone: the play screen owns the viewport, top to bottom ---- */
+@media (max-width: 900px) {
+  body { min-height: 100dvh; }
+  .app { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 8px 12px 10px; }
+  #screen-room:not(.hidden) { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  #screen-room:not(.hidden) .room-grid { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr) auto; }
+}
+
+@media (max-width: 900px) {
+  body { display: flex; flex-direction: column; }
+  main.app { flex: 1 1 auto; min-height: 0; }
+}
+
+/* the collapsed chat on a phone clips its own log instead of pushing the page */
+@media (max-width: 900px) {
+  #screen-room .chat-panel { overflow: hidden; }
+  #screen-room .chat-panel .chat-wrap { min-height: 0; }
+  #screen-room .chat-panel .chat-list { min-height: 0; }
+  #screen-room .chat-panel .chat-typing { display: none; }
+}
+
+/* ============================================================
+   v15 — the phone bar: the reference's phone experience.
+   Phones scroll now; the board is allowed to be the biggest thing.
+   ============================================================ */
+@media (max-width: 640px) {
+  #btn-theme, #btn-points { display: none !important; }
+  .topbar { gap: 8px; }
+  #screen-modes .page-title { font-size: 25px; font-weight: 800; line-height: 1.3; margin: 4px 0 6px; text-align: start; }
+  #screen-modes .page-sub { font-size: 13.5px; line-height: 1.5; margin-bottom: 14px; text-align: start; }
+  #screen-modes .game-tabs { height: 46px; border-radius: 14px; margin-bottom: 14px; }
+  #screen-modes .gtab { font-size: 13.5px; font-weight: 800; }
+  #screen-modes .modes-head { margin-bottom: 10px; }
+  #screen-modes .mh-name { font-size: 19px; font-weight: 800; }
+  #screen-modes .mode-grid { grid-template-columns: 1fr !important; gap: 12px; }
+  #screen-modes .mode-card { min-height: 172px; padding: 16px 18px; border-radius: 20px; }
+  #screen-modes .mc-icon { width: 48px; height: 48px; border-radius: 14px; }
+  #screen-modes .mc-title { font-size: 23px; font-weight: 800; margin: 10px 0 4px; }
+  #screen-modes .mc-desc { font-size: 13px; min-height: 0; }
+  #screen-modes .mc-link { font-size: 14px; font-weight: 800; margin-top: 8px; }
+  #screen-modes .mc-badge { font-size: 11.5px; padding: 3px 10px; }
+  #screen-modes #btn-solo-modes { min-height: 52px; font-size: 16px; margin-top: 14px; }
+  body { display: block; }
+  main.app { display: block; min-height: 0; padding: 10px 12px 18px; }
+  #screen-room:not(.hidden) { display: block; }
+  #screen-room .room-grid { display: block; }
+  #screen-room .chat-col { margin-top: 10px; }
+  #screen-room .chat-panel { height: 300px; overflow: visible; }
+  #screen-room .chat-panel .chat-wrap { min-height: 92px; }
+  #screen-room .board { min-height: 54vh; }
+  #screen-room .tw-frame { min-height: 56vh; }
+  #screen-room .sk-mid { min-height: 44vh; }
+  #screen-room .game-table:not(.hidden) { display: flex; flex-direction: column; }
+}
+
+@media (max-width: 640px) {
+  #screen-modes { width: 100%; align-items: stretch; }
+  #screen-modes .mode-grid { width: 100%; max-width: none; margin-inline: 0; }
+  #screen-modes .mode-card { width: 100%; }
+}
+@media (max-width: 640px) { #screen-modes .gtab { white-space: nowrap; font-size: 12.5px; } }
+
+/* ---- the domino table reads as a table even when it is empty ---- */
+#screen-room .board::before { content: ''; position: absolute; inset: 26px 30px; border-radius: 18px; pointer-events: none;
+  border: 1px dashed rgba(255, 255, 255, .08);
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .035) 0 16px, transparent 16px 44px); }
+.board-meta { position: absolute; top: 6px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 8px; pointer-events: none; z-index: 4; }
+.board-nav { display: none; align-items: center; gap: 6px; pointer-events: auto; }
+.bnav { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(240, 192, 90, .45);
+        background: rgba(0, 0, 0, .4); color: #ffe49c; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; }
+.bnav:active { background: rgba(240, 192, 90, .25); }
+.board-count { font-size: 11.5px; font-weight: 800; color: rgba(255, 255, 255, .55); background: rgba(0, 0, 0, .32);
+               border: 1px solid rgba(255, 255, 255, .1); border-radius: 999px; padding: 2px 10px; }
+
+/* the dice show nothing until there is something to show */
+.tw-dice-box.empty { display: none; }
+
+/* ---- the two player cards at the top of the play screen ---- */
+#screen-room #players-row { gap: 10px; }
+#screen-room #players-row .player {
+  flex: 1 1 0; min-width: 0; padding: 8px 12px; border-radius: 16px; gap: 10px;
+  background: linear-gradient(160deg, rgba(19, 64, 49, .92), rgba(10, 35, 27, .94));
+  border: 1px solid rgba(214, 174, 92, .18);
+}
+#screen-room #players-row .player.turn { border-color: rgba(240, 192, 90, .55); background: linear-gradient(160deg, rgba(34, 82, 62, .95), rgba(12, 40, 31, .96)); }
+#screen-room #players-row .player .av { width: 38px; height: 38px; font-size: 15px; flex: 0 0 38px; }
+#screen-room #players-row .player .pcol { flex: 1 1 auto; min-width: 0; }
+#screen-room #players-row .player .pname { font-size: 13.5px; font-weight: 800; }
+#screen-room #players-row .player .pscore { font-size: 15px; font-weight: 900; color: #ffe49c; }
+#screen-room #players-row .player .crown { width: 15px; height: 15px; }
+#screen-room #players-row .player .pdot { width: 8px; height: 8px; }
+@media (max-width: 640px) {
+  #screen-room #players-row { gap: 8px; }
+  #screen-room #players-row .player { padding: 7px 10px; border-radius: 14px; gap: 8px; }
+  #screen-room #players-row .player .av { width: 32px; height: 32px; flex-basis: 32px; font-size: 13px; }
+  #screen-room #players-row .player .pname { font-size: 12.5px; max-width: none; }
+  #screen-room #players-row .player .pscore { font-size: 13.5px; }
+}
+
+/* ---- score bar under the two player cards ---- */
+.score-bar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 16px;
+             background: var(--play-panel); border: 1px solid var(--play-line); }
+.score-bar.hidden { display: none; }
+.sb-tracks { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+.sb-track { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.sb-name { font-size: 11.5px; font-weight: 800; color: rgba(233, 223, 199, .7); min-width: 56px; max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-rail { flex: 1 1 auto; height: 6px; border-radius: 999px; background: rgba(0, 0, 0, .35); overflow: hidden; }
+.sb-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c9922c, #f0c05a); }
+.sb-val { font-size: 11.5px; font-weight: 900; color: #ffe49c; white-space: nowrap; }
+.sb-round { font-size: 12px; font-weight: 900; color: #08110c; background: linear-gradient(135deg, #f6cf73, #c9922c);
+            border-radius: 999px; padding: 5px 12px; white-space: nowrap; }
+
+/* ---- end of round: the remaining tiles, open ---- */
+.reveal-panel { border-radius: 16px; padding: 10px 12px; background: var(--play-panel); border: 1px solid var(--play-line); }
+.rv-title { margin: 0 0 8px; font-size: 15px; font-weight: 800; color: #ffe49c; text-align: center; }
+.rv-line { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 12px; background: rgba(0, 0, 0, .22); }
+.rv-line + .rv-line { margin-top: 8px; }
+.rv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rv-name { font-size: 13px; font-weight: 800; color: #e9dfc7; }
+.rv-pts { font-size: 12px; font-weight: 800; color: rgba(233, 223, 199, .6); }
+.rv-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.rv-tiles .tile { --tile-w: 46px; --tile-h: 25px; --dot: 3.8px; }
+.rv-none { font-size: 12px; color: rgba(233, 223, 199, .5); }
+
+/* the reveal sits between the board and the hand, compact enough to keep the page at 720 */
+.reveal-panel { padding: 8px 10px; }
+.rv-title { font-size: 14px; margin-bottom: 6px; }
+.rv-line { padding: 6px 8px; gap: 4px; }
+.rv-line + .rv-line { margin-top: 6px; }
+.rv-tiles .tile { --tile-w: 40px; --tile-h: 22px; --dot: 3.4px; }
+
+/* ============================================================
+   v16 — physical materials. Wood with grain, felt with weave,
+   tiles with a bevel, checkers with a rim. Light from above.
+   ============================================================ */
+
+/* ---- the wooden frame: grain in the border box, lit top edge ---- */
+#screen-room .board, html[data-theme="dark"] #screen-room .board, .sk-mid {
+  background:
+    radial-gradient(circle at 50% 42%, var(--felt-1) 0%, var(--felt-2) 100%) padding-box,
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 4px, rgba(255, 220, 170, .05) 4px 5px, transparent 5px 10px) border-box,
+    repeating-linear-gradient(93deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 12px) border-box,
+    linear-gradient(145deg, #7d4a28 0%, #5e3922 42%, #331a0d 100%) border-box;
+  box-shadow: inset 0 0 0 1px rgba(255, 214, 150, .22), 0 16px 36px rgba(0, 0, 0, .5);
+}
+.tw-frame {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 4px, rgba(255, 220, 170, .05) 4px 5px, transparent 5px 10px),
+    repeating-linear-gradient(93deg, rgba(0, 0, 0, .10) 0 2px, transparent 2px 12px),
+    linear-gradient(145deg, #7d4a28 0%, #5e3922 42%, #331a0d 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 150, .30),
+    inset 0 -4px 8px rgba(0, 0, 0, .5),
+    inset 0 0 0 1px rgba(0, 0, 0, .35),
+    0 16px 36px rgba(0, 0, 0, .5);
+}
+
+/* ---- felt: a weave at low opacity and a vignette under the frame ---- */
+#screen-room .board::before, .tw-board::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .020) 0 2px, transparent 2px 4px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, .028) 0 2px, transparent 2px 4px);
+  box-shadow: inset 0 0 46px rgba(0, 0, 0, .42), inset 0 2px 10px rgba(0, 0, 0, .5);
+}
+.tw-board { position: relative; }
+.tw-board::after { z-index: 0; }
+.tw-board > * { position: relative; z-index: 1; }
+
+/* ---- tiles: a physical piece with a bevel and a contact shadow ---- */
+.tile, .rv-tiles .tile {
+  border: 1px solid rgba(122, 96, 52, .38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .95),
+    inset 0 -2px 3px rgba(140, 112, 62, .22),
+    0 2px 0 rgba(0, 0, 0, .22),
+    0 5px 10px rgba(0, 0, 0, .38);
+}
+.tile .pip, .rv-tiles .pip { box-shadow: inset 0 1px 2px rgba(0, 0, 0, .65), inset 0 -1px 0 rgba(255, 255, 255, .25); }
+
+/* ---- checkers: turned wood with a rim ---- */
+.tw-chk {
+  border: 1px solid rgba(0, 0, 0, .28);
+  box-shadow:
+    0 3px 5px rgba(0, 0, 0, .5),
+    inset 0 2px 3px rgba(255, 255, 255, .5),
+    inset 0 -4px 6px rgba(0, 0, 0, .38);
+}
+
+/* ---- skru cards read as card stock ---- */
+.sk-card {
+  border: 1px solid rgba(122, 96, 52, .4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 2px 0 rgba(0, 0, 0, .2), 0 6px 12px rgba(0, 0, 0, .4);
 }

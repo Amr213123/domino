@@ -246,12 +246,8 @@
     }
     wrap.appendChild(bar);
 
-    /* totals strip */
-    var tot = mk('div', 'sk-totals');
-    v.names.forEach(function (nm, i) {
-      tot.appendChild(mk('span', 'sk-total' + (i === ctx.you ? ' me' : '') + (v.turn === i ? ' on' : ''), nm + ': ' + v.totals[i]));
-    });
-    wrap.appendChild(tot);
+    /* the totals already sit in the player cards and the score bar above, so
+       there is no separate strip down here any more */
 
     root.appendChild(wrap);
 
@@ -264,7 +260,12 @@
         : s('roundEnd', ctx.lang)));
       if (lr) {
         v.names.forEach(function (nm, i) {
-          card.appendChild(mk('div', 'sk-line' + (i === ctx.you ? ' me' : ''), nm + '  +' + lr.scores[i] + '   (' + v.totals[i] + ')'));
+          var li = mk('div', 'sk-line' + (i === ctx.you ? ' me' : ''));
+          li.appendChild(document.createTextNode(nm + '  '));
+          var nn = mk('span', 'ov-num', '+' + lr.scores[i] + ' (' + v.totals[i] + ')');
+          nn.setAttribute('dir', 'ltr');
+          li.appendChild(nn);
+          card.appendChild(li);
         });
       }
       var nx = mk('button', 'btn primary', s(v.phase === 'matchEnd' ? 'newMatch' : 'nextRound', ctx.lang));

@@ -39,7 +39,7 @@
     password:     ['كلمة السر (حروف وأرقام)', 'Password (letters and numbers)'],
     passwordPh:   ['٦ حروف وأرقام على الأقل', 'At least 6 letters and numbers'],
     chooseMode:   ['اختار طريقة اللعب', 'Choose a game mode'],
-    chooseModeSub:['قوانين ثابتة وواحدة لكل وضع — اختار واحدًا للعب فورًا', 'One fixed rule set per mode. Pick one and play.'],
+    chooseModeSub:['العب دومينو أو طاولة ٣١ أو سكرو أونلاين مع صحابك أو ضد البوت', 'Play Domino, Tawla 31, or Skru online with friends or vs Bot'],
     back:         ['رجوع', 'Back'],
     createRoom:   ['اعمل غرفة', 'Create a room'],
     createRoomSub:['اعمل غرفة جديدة، وابعت الكود لأصحابك أو خليها عامة للكل', 'Open a room, share the code, or leave it public for everyone'],
@@ -1371,6 +1371,8 @@
     var bsh = $('btn-share');
     if (bsh) bsh.classList.toggle('hidden', !state.roomCode);
     renderPlayers();
+    renderScoreBar();
+    renderReveal();
     var gid = state.gameId || 'domino';
     var scr = $('screen-room');
     if (scr) scr.setAttribute('data-game', gid);
@@ -1414,11 +1416,80 @@
     return svg;
   }
 
+  function scoreOf(g, i) {
+    if (!g) return 0;
+    if (g.scores) { var v = g.teams ? g.scores[g.teamOf[i]] : g.scores[i]; if (v !== undefined) return v; }
+    if (g.score) return g.score[i] || 0;
+    if (g.totals) return g.totals[i] || 0;
+    return 0;
+  }
+
+  /* the score bar: one track per player and the round pill */
+  function renderScoreBar() {
+    var row = $('players-row');
+    var room = state.room, g = state.game;
+    if (!row || !room) return;
+    var bar = $('score-bar');
+    if (!bar) { bar = el('div', 'score-bar'); bar.id = 'score-bar'; row.parentNode.insertBefore(bar, row.nextSibling); }
+    clear(bar);
+    if (!g) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    var target = g.target || 0;
+    var tracks = el('div', 'sb-tracks');
+    room.players.forEach(function (p, i) {
+      var sc = scoreOf(g, i);
+      var pct = target ? Math.max(2, Math.min(100, Math.round(sc / target * 100))) : 0;
+      var line = el('div', 'sb-track');
+      line.appendChild(el('span', 'sb-name', p.name));
+      var rail = el('div', 'sb-rail');
+      var fill = el('i', 'sb-fill');
+      fill.style.width = pct + '%';
+      rail.appendChild(fill);
+      line.appendChild(rail);
+      line.appendChild(el('span', 'sb-val', n(sc) + (target ? ' / ' + n(target) : '')));
+      tracks.appendChild(line);
+    });
+    bar.appendChild(tracks);
+    if (g.round) bar.appendChild(el('span', 'sb-round', (state.lang === 'en' ? 'Game ' : 'جولة ') + n(g.round)));
+  }
+
+  /* end of a round: both players' remaining tiles, open */
+  function renderReveal() {
+    var g = state.game;
+    var col = document.querySelector('#screen-room .play-col');
+    if (!col) return;
+    var panel = $('reveal-panel');
+    var show = !!(g && g.reveal && g.reveal.length && g.phase !== 'playing');
+    if (!show) { if (panel) panel.remove(); return; }
+    if (!panel) {
+      panel = el('div', 'reveal-panel');
+      panel.id = 'reveal-panel';
+      var handPanel = document.querySelector('.hand-panel');
+      col.insertBefore(panel, handPanel || null);
+    }
+    clear(panel);
+    panel.appendChild(el('h3', 'rv-title', state.lang === 'en' ? 'Remaining tiles' : 'كشف الأوراق المتبقية'));
+    g.reveal.forEach(function (s, i) {
+      var line = el('div', 'rv-line');
+      var head = el('div', 'rv-head');
+      head.appendChild(el('span', 'rv-name', s.name + (i === state.you ? ' (' + t('you') + ')' : '')));
+      head.appendChild(el('span', 'rv-pts', n(scoreOf(g, i)) + ' ' + t('points')));
+      line.appendChild(head);
+      var tiles = el('div', 'rv-tiles');
+      (s.hand || []).forEach(function (tile) { tiles.appendChild(tileEl(tile, tile.a === tile.b)); });
+      if (!s.hand || !s.hand.length) tiles.appendChild(el('span', 'rv-none', state.lang === 'en' ? 'no tiles left' : 'خلص ورقه'));
+      line.appendChild(tiles);
+      panel.appendChild(line);
+    });
+  }
+
   function renderPlayers() {
     var row = $('players-row');
     clear(row);
     var room = state.room, g = state.game;
     if (!room) return;
+    var leadIdx = -1, best = -1;
+    room.players.forEach(function (p, i) { var sc = scoreOf(g, i); if (sc > best) { best = sc; leadIdx = i; } });
     room.players.forEach(function (p, i) {
       var item = el('div', 'player' + (g && g.phase === 'playing' && g.turn === i ? ' turn' : '') +
         (Voice.speaking(p.name) ? ' speaking' : ''));
@@ -1433,7 +1504,7 @@
         dot.title = on ? t('presenceOn') : t('presenceOff');
         nameRow.appendChild(dot);
       }
-      if (p.name === room.host) nameRow.appendChild(crownEl());
+      if (i === leadIdx && best > 0) nameRow.appendChild(crownEl());
       nameRow.appendChild(el('span', 'ptxt', p.name + (i === state.you ? ' (' + t('you') + ')' : '')));
       if (p.isAdmin) nameRow.appendChild(el('span', 'abadge', t('adminBadge')));
       col.appendChild(nameRow);
@@ -1532,7 +1603,7 @@
 
     var has = !!(g && g.chain && g.chain.length);
     empty.classList.toggle('hidden', has);
-    if (!has) return;
+    if (!has) { updateBoardChrome(); return; }
 
     g.chain.forEach(function (tile, i) {
       chain.appendChild(tileEl(tile, tile.a === tile.b, i === g.chain.length - 1 && g.lastMove ? 'new' : ''));
@@ -1558,6 +1629,7 @@
       }
     }
     fitChain();
+    updateBoardChrome();
   }
 
   /* the chain must always be readable end to end: shrink the tiles until the
@@ -1591,6 +1663,39 @@
       applyChainScale(box, k);
     }
     if (pan) { box.classList.add('chain-pan'); box.scrollLeft = box.scrollWidth; }
+  }
+
+  /* the counter and the paging arrows on the frame, like a real table */
+  function updateBoardChrome() {
+    var boardEl = $('board');
+    if (!boardEl) return;
+    var meta = $('board-meta');
+    if (!meta) {
+      meta = el('div', 'board-meta');
+      meta.id = 'board-meta';
+      var nav = el('div', 'board-nav');
+      nav.id = 'board-nav';
+      var bl = el('button', 'bnav', '\u2190');
+      bl.type = 'button';
+      bl.addEventListener('click', function () { var c = $('chain'); if (c) c.scrollBy({ left: -220, behavior: 'smooth' }); });
+      var br = el('button', 'bnav', '\u2192');
+      br.type = 'button';
+      br.addEventListener('click', function () { var c = $('chain'); if (c) c.scrollBy({ left: 220, behavior: 'smooth' }); });
+      nav.appendChild(bl);
+      nav.appendChild(br);
+      var cnt = el('span', 'board-count', '');
+      cnt.id = 'board-count';
+      meta.appendChild(nav);
+      meta.appendChild(cnt);
+      boardEl.appendChild(meta);
+    }
+    var g = state.game;
+    var total = g && g.chain ? g.chain.length : 0;
+    var cntEl = $('board-count');
+    if (cntEl) cntEl.textContent = total ? (n(total) + ' ' + (document.documentElement.lang === 'en' ? 'tiles' : 'قطعة')) : '';
+    var navEl = $('board-nav');
+    var chainEl = $('chain');
+    if (navEl) navEl.style.display = chainEl && chainEl.classList.contains('chain-pan') ? 'inline-flex' : 'none';
   }
 
   function applyChainScale(box, k) {
@@ -3377,9 +3482,12 @@
   }
 
   function maybeSheet() {
+    /* the end of a round lives in the page now, like the reference: the banner,
+       the open remaining tiles, and the next-round button under them. No dialog. */
+    if (state.sheetKey) { state.sheetKey = ''; closeSheet(); }
+    return;
     var g = state.game;
     if (!g || (g.phase !== 'roundEnd' && g.phase !== 'matchEnd')) {
-      if (state.sheetKey) { state.sheetKey = ''; closeSheet(); }
       return;
     }
     var key = g.phase + ':' + g.round + ':' + (g.matchWinner === null || g.matchWinner === undefined ? '' : g.matchWinner);

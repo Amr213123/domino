@@ -301,6 +301,10 @@
         return { name: s.name, count: s.hand.length, team: st.teamOf[i], pips: seatPips(st, i) };
       }),
       hand: hand,
+      /* the round is over: both hands are open, which is the normal reveal */
+      reveal: st.phase === 'playing' ? null : st.seats.map(function (s, i) {
+        return { name: s.name, team: st.teamOf[i], hand: sortHand(s.hand) };
+      }),
       handEnds: hand.map(function (t) { return { id: t.id, ends: endsFor(st, t) }; }),
       chain: st.chain, leftEnd: st.leftEnd, rightEnd: st.rightEnd,
       boneyardCount: st.boneyard.length,
