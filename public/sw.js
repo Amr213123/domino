@@ -1,5 +1,5 @@
 /* دومينو وطاولة — service worker: التطبيق يفتح من غير نت ويلعب لوحده */
-const V = 'domino-v20';
+const V = 'domino-v21';
 const SHELL = [
   '/',
   '/index.html',

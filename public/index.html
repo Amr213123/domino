@@ -12,7 +12,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-180.png">
-<link rel="stylesheet" href="/styles.css?v=20">
+<link rel="stylesheet" href="/styles.css?v=21">
 </head>
 <body>
 
@@ -74,7 +74,7 @@
       <span id="mh-name" class="mh-name">دومينو</span>
       <span id="mh-pill" class="mh-pill">أونلاين + بوت</span>
     </div>
-    <div id="offline-note" class="offline-note">
+    <div id="offline-note" class="offline-note hidden">
       <span id="offline-note-txt" data-i18n="offlineNote">من غير نت؟ العب مع الكمبيوتر على طول</span>
       <span class="of-btns">
         <button class="btn ghost tiny" type="button" data-off="2p" data-i18n="solo2">٢ لاعبين</button>
@@ -83,7 +83,6 @@
       </span>
     </div>
     <div id="mode-grid" class="mode-grid"></div>
-    <button id="btn-solo-modes" class="btn green block solo-cta" data-i18n="solo">العب مع الكمبيوتر</button>
   </section>
 
   <!-- ================= LOBBY ================= -->
@@ -102,7 +101,7 @@
         <p class="muted small" data-i18n="createRoomSub">اعمل غرفة جديدة، وابعت الكود لأصحابك أو خليها عامة للكل</p>
         <button id="btn-create-public" class="btn gold block" data-i18n="publicRoom">غرفة عامة</button>
         <button id="btn-create-private" class="btn green block" data-i18n="privateRoom">غرفة خاصة (بدعو)</button>
-        <button id="btn-solo" class="btn bot block" data-i18n="solo">العب مع بوت</button>
+        <button id="btn-solo" class="btn bot block" data-i18n="soloBot">العب مع بوت</button>
       </div>
 
       <div class="panel join-panel">
@@ -270,11 +269,11 @@
 </div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=20"></script>
-<script src="/tawla.js?v=20"></script>
-<script src="/skru.js?v=20"></script>
-<script src="/app.js?v=20"></script>
-<script src="/tawla-ui.js?v=20"></script>
-<script src="/skru-ui.js?v=20"></script>
+<script src="/game.js?v=21"></script>
+<script src="/tawla.js?v=21"></script>
+<script src="/skru.js?v=21"></script>
+<script src="/app.js?v=21"></script>
+<script src="/tawla-ui.js?v=21"></script>
+<script src="/skru-ui.js?v=21"></script>
 </body>
 </html>

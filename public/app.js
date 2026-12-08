@@ -221,6 +221,7 @@
     botNormal:    ['متوسط', 'Normal'],
     botHard:      ['صعب', 'Hard'],
     solo:         ['العب مع الكمبيوتر', 'Play against the computer'],
+    soloBot:      ['العب مع بوت', 'Play vs bot'],
     copiedOk:     ['اتنسخ', 'Copied'],
     winToast:     ['كسبت الجولة!', 'You won the round!'],
     offline:      ['العب من غير نت', 'Play offline'],
@@ -621,6 +622,7 @@
     var deep = new URLSearchParams(location.search).get('room');
     if (deep) state.pendingRoom = deep.trim().toUpperCase();
     show('modes');
+    paintOfflineNote();
   }
 
   function passOk(p) {
@@ -838,6 +840,7 @@
     var txt = $('offline-note-txt');
     if (txt) txt.textContent = navigator.onLine ? t('offlineNote') : t('offlineNow');
     note.classList.toggle('off', !navigator.onLine);
+    note.classList.toggle('hidden', !!navigator.onLine);
   }
 
   /* ---------------- reconnect ---------------- */
@@ -3792,10 +3795,6 @@
       fitHand();
     });
     if ($('btn-solo')) $('btn-solo').addEventListener('click', startSolo);
-    if ($('btn-solo-modes')) $('btn-solo-modes').addEventListener('click', function () {
-      state.mode = MODE_ORDER[0];
-      startSolo();
-    });
     if ($('btn-offline-login')) $('btn-offline-login').addEventListener('click', goOffline);
     var offBtns = document.querySelectorAll('#offline-note [data-off]');
     for (var oi = 0; oi < offBtns.length; oi++) {
