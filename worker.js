@@ -752,8 +752,10 @@ export class Room {
   }
 
   async webSocketClose(ws) {
-    this.broadcast();
-    await this.updateDirectory();
+    try {
+      this.broadcast();
+      await this.updateDirectory();
+    } catch (e) { /* a throwing close handler would leave the socket half-closed */ }
     if (this.ctx.getWebSockets().length === 0) {
       const wait = (this.room && this.room.match) ? RECONNECT_ROOM_MS : EMPTY_ROOM_MS;
       await this.ctx.storage.setAlarm(Date.now() + wait);
@@ -828,6 +830,8 @@ export class Room {
       await this.scheduleBot();
       return;
     }
+
+    if (msg.t === 'ping') { wsSend(ws, { t: 'pong' }); return; }
 
     if (!this.room) { const e = new Error('no-room'); e.code = 'no-room'; throw e; }
     const seat = this.room.players.findIndex((p) => p.name === user);

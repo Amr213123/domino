@@ -259,6 +259,8 @@
     rejoinTries: 0,
     pendingSolo: '',
     pendingRoom: '',
+    lastRx: 0,
+    beatTimer: 0,
     botLevel: 'normal',
     roomsTimer: 0
   };
@@ -590,7 +592,6 @@
   function startRejoin() {
     if (state.rejoinTimer || !state.roomCode) return;
     state.rejoinTries = 0;
-    paintRejoin();
     state.rejoinTimer = setInterval(function () {
       if (!state.token || !state.roomCode) { stopRejoin(); return; }
       state.rejoinTries++;
@@ -604,6 +605,8 @@
       paintRejoin();
       if (!state.ws || state.ws.readyState === 3) joinRoom(state.roomCode, null);
     }, 1600);
+    /* show the bar straight away, not one tick later */
+    paintRejoin();
   }
 
   /* ---------------- identity, points, share ---------------- */
@@ -797,6 +800,7 @@
     state.ws = null;
     state.wsKind = '';
     if (state.roomsTimer) { clearInterval(state.roomsTimer); state.roomsTimer = 0; }
+    if (state.beatTimer) { clearInterval(state.beatTimer); state.beatTimer = 0; }
   }
 
   function openSocket(roomCode) {
@@ -808,6 +812,21 @@
       if (roomCode) {
         var create = state.pendingCreate;
         state.pendingCreate = null;
+        state.lastRx = Date.now();
+        if (state.beatTimer) clearInterval(state.beatTimer);
+        /* a dropped mobile connection does not always fire close, so keep a beat */
+        state.beatTimer = setInterval(function () {
+          if (!state.ws || state.ws.readyState !== 1) return;
+          if (Date.now() - state.lastRx > 26000) {
+            if (state.beatTimer) { clearInterval(state.beatTimer); state.beatTimer = 0; }
+            var dead = state.ws;
+            state.ws = null;
+            try { dead.onclose = null; dead.close(); } catch (e) {}
+            startRejoin();
+            return;
+          }
+          send({ t: 'ping' });
+        }, 10000);
         send({ t: 'hello', create: create || null });
       } else {
         send({ t: 'hello' });
@@ -873,6 +892,7 @@
   /* ---------------- messages ---------------- */
 
   function onMessage(msg) {
+    state.lastRx = Date.now();
     switch (msg.t) {
       case 'welcome':
         if (msg.username) { state.user = msg.username; $('user-name').textContent = msg.username; }
