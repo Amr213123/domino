@@ -28,7 +28,7 @@
   /* ---------------- i18n ---------------- */
 
   var T = {
-    appName:      ['دومينو أونلاين', 'Domino Online'],
+    appName:      ['دومينو وطاولة', 'Domino & Tawla'],
     logout:       ['خروج', 'Log out'],
     login:        ['دخول', 'Log in'],
     signup:       ['حساب جديد', 'Sign up'],

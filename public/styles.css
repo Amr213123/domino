@@ -1309,3 +1309,18 @@ html[data-theme="dark"] .sk-mid,
 html[data-theme="dark"] .sk-table {
   background: radial-gradient(circle at 50% 45%, #165e47 0%, #0a3426 100%);
 }
+
+/* the site name, matched to the reference brand: 20px / 900 with a gold gradient */
+html[data-theme="dark"] .tb-brand > span {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 30px;
+  background: linear-gradient(135deg, #ffe29a, #f0c05a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+@media (max-width: 640px) {
+  html[data-theme="dark"] .tb-brand > span { font-size: 17px; line-height: 24px; }
+}

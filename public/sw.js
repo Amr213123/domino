@@ -1,15 +1,15 @@
-/* دومينو أونلاين — service worker: التطبيق يفتح من غير نت ويلعب لوحده */
-const V = 'domino-v11';
+/* دومينو وطاولة — service worker: التطبيق يفتح من غير نت ويلعب لوحده */
+const V = 'domino-v12';
 const SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=11',
-  '/game.js?v=11',
-  '/tawla.js?v=11',
-  '/skru.js?v=11',
-  '/app.js?v=11',
-  '/tawla-ui.js?v=11',
-  '/skru-ui.js?v=11',
+  '/styles.css?v=12',
+  '/game.js?v=12',
+  '/tawla.js?v=12',
+  '/skru.js?v=12',
+  '/app.js?v=12',
+  '/tawla-ui.js?v=12',
+  '/skru-ui.js?v=12',
   '/manifest.webmanifest',
   '/ice.json',
   '/icons/icon-192.png',
