@@ -61,6 +61,11 @@
     enterLobby:   ['ادخل القائمة ←', 'Enter lobby →'],
     start:        ['ابدأ اللعب', 'Start game'],
     waiting:      ['مستنيين اللاعبين', 'Waiting for players'],
+    seatEmpty:    ['مقعد فاضي', 'Empty seat'],
+    seatBotHint:  ['دوس تحط بوت', 'Tap to add a bot'],
+    seatWaitHint: ['مستنيين حد يدخل', 'Waiting for someone'],
+    waitHostStart:['مستنيين صاحب الغرفة يبدأ', 'Waiting for the host to start'],
+    waitShare:    ['ابعت الكود لصاحبك', 'Send the code to your friend'],
     yourTurn:     ['دورك، نزّل طوبة', 'Your turn, play a tile'],
     draw:         ['اسحب', 'Draw'],
     pass:         ['باص', 'Pass'],
@@ -310,6 +315,30 @@
     { id: 'skru', ar: 'سكرو', en: 'Skru', tagAr: 'جديد • أونلاين + بوت', tagEn: 'New • Online + bot', modes: ['skru2', 'skru3', 'skru4', 'skru5', 'skru6'] }
   ];
   var gameSel = 'domino';
+
+  /* how many seats this mode really has */
+  function capOf(mode) {
+    var m = E.MODES[mode] || TW.MODES[mode] || SK.MODES[mode];
+    return (m && m.players) || 2;
+  }
+
+  /* a real table to look at while the room is still filling up: the same
+     board the game uses, with the pieces in their starting places */
+  function previewView(gid, mode, room) {
+    var cap = (room && room.capacity) || capOf(mode);
+    var names = ((room && room.players) || []).map(function (p) { return p.name; });
+    while (names.length < cap) names.push('—');
+    try {
+      var m = null;
+      if (gid === 'tawla' && TW.createMatch) m = TW.createMatch(mode, names);
+      else if (gid === 'skru' && SK.createMatch) m = SK.createMatch(mode, names);
+      else if (gid === 'domino' && E.createMatch) m = E.createMatch(mode, names);
+      if (!m) return null;
+      var v = (gid === 'tawla') ? TW.viewFor(m, 0) : (gid === 'skru' ? SK.viewFor(m, 0) : E.viewFor(m, 0));
+      if (v) v.phase = 'lobby';
+      return v;
+    } catch (e) { return null; }
+  }
 
   /* which engine owns a mode id - never trust a remembered id over the room */
   function gameOfMode(mode) {
@@ -1396,7 +1425,8 @@
       if (table) {
         table.classList.remove('hidden');
         var ctx = {
-          view: state.game, room: room, you: state.you, lang: state.lang,
+          view: inLobby ? (previewView(gid, room.mode, room) || state.game) : state.game,
+          room: room, you: state.you, lang: state.lang,
           send: send, host: room.host === state.user, render: renderRoom, t: t
         };
         if (gid === 'tawla' && window.TawlaUI) window.TawlaUI.render(ctx);
@@ -1410,8 +1440,95 @@
       renderBoard();
       renderHand();
     }
+    renderWaiting();
     renderChat();
     maybeSheet();
+  }
+
+  /* the room while it fills up: the real table stays on screen, this sits over
+     the top of it with the seats, the code and the start button */
+  function renderWaiting() {
+    var col = document.querySelector('#screen-room .play-col');
+    var room = state.room;
+    if (!col) return;
+    var old = $('wait-panel');
+    var scr = $('screen-room');
+    if (!room || room.phase !== 'lobby') {
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      if (scr) scr.classList.remove('waiting');
+      return;
+    }
+    if (scr) scr.classList.add('waiting');
+    var host = room.host === state.user;
+    var cap = room.capacity || capOf(room.mode);
+    var have = room.players.length;
+    var panel = el('div', 'wait-panel');
+    panel.id = 'wait-panel';
+
+    var top = el('div', 'wp-top');
+    var codeBox = el('button', 'wp-code');
+    codeBox.type = 'button';
+    codeBox.title = t('copy');
+    codeBox.appendChild(el('span', 'wp-code-lbl', t('room')));
+    codeBox.appendChild(el('span', 'wp-code-val', room.code || '------'));
+    codeBox.addEventListener('click', copyCode);
+    top.appendChild(codeBox);
+    var shareBtn = el('button', 'btn ghost tiny wp-share', t('shareTitle'));
+    shareBtn.type = 'button';
+    shareBtn.addEventListener('click', function () { var b = $('btn-share'); if (b) b.click(); });
+    top.appendChild(shareBtn);
+    panel.appendChild(top);
+
+    var seats = el('div', 'wp-seats wp-n' + Math.min(cap, 6));
+    for (var i = 0; i < cap; i++) {
+      var p = room.players[i];
+      var seat = el('div', 'wp-seat' + (p ? ' taken' : ' empty') + (i === state.you ? ' me' : ''));
+      if (p) {
+        seat.appendChild(el('span', 'wp-av', (p.name || '?').slice(0, 1).toUpperCase()));
+        var info = el('span', 'wp-info');
+        info.appendChild(el('span', 'wp-name', p.name + (i === state.you ? ' (' + t('you') + ')' : '')));
+        info.appendChild(el('span', 'wp-tag', p.isBot ? t('bot') : (p.connected === false ? t('presenceOff') : t('presenceOn'))));
+        seat.appendChild(info);
+      } else {
+        seat.appendChild(el('span', 'wp-av wp-av-empty', '+'));
+        var ei = el('span', 'wp-info');
+        ei.appendChild(el('span', 'wp-name', t('seatEmpty')));
+        ei.appendChild(el('span', 'wp-tag', host ? t('seatBotHint') : t('seatWaitHint')));
+        seat.appendChild(ei);
+        if (host) {
+          seat.classList.add('can-add');
+          seat.addEventListener('click', function () { send({ t: 'addBot' }); });
+        }
+      }
+      seats.appendChild(seat);
+    }
+    panel.appendChild(seats);
+
+    var foot = el('div', 'wp-foot');
+    foot.appendChild(el('span', 'wp-state', t('waiting') + ' · ' + n(have) + '/' + n(cap)));
+    if (have >= cap) {
+      if (host) {
+        var st = el('button', 'btn gold wp-start', t('start'));
+        st.type = 'button';
+        st.addEventListener('click', function () { send({ t: 'start' }); });
+        foot.appendChild(st);
+      } else {
+        foot.appendChild(el('span', 'wp-note', t('waitHostStart')));
+      }
+    } else {
+      foot.appendChild(el('span', 'wp-note', host ? t('waitShare') : t('waitHostStart')));
+    }
+    panel.appendChild(foot);
+
+    if (old && old.parentNode) old.parentNode.replaceChild(panel, old);
+    else {
+      var bar = $('status-bar');
+      if (bar && bar.parentNode === col) col.insertBefore(panel, bar.nextSibling);
+      else col.insertBefore(panel, col.firstChild);
+    }
+    /* the strip below it would repeat the same count */
+    var sb = $('status-bar');
+    if (sb) { clear(sb); sb.className = 'status-bar hidden'; }
   }
 
   function crownEl() {

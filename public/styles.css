@@ -972,6 +972,56 @@ html[data-theme="dark"] .tb-btn svg { width: 19px; height: 19px; }
   background: rgba(5, 28, 19, .66); border: 1px solid rgba(232, 192, 94, .22); }
 .tw-over-card .btn.primary { width: 100%; min-height: 46px; font-size: 15px; }
 .ov-num { unicode-bidi: isolate; direction: ltr; font-weight: 800; color: #f0e6cd; }
+
+/* ---------------- waiting room ---------------- */
+.wait-panel { position: relative; z-index: 3; margin: 8px 0 0; padding: 12px; border-radius: 18px;
+  background: linear-gradient(160deg, rgba(14, 48, 35, .96), rgba(7, 27, 20, .97));
+  border: 1px solid rgba(240, 192, 90, .3);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05); }
+.wp-top { display: flex; align-items: center; gap: 10px; }
+.wp-code { display: flex; align-items: baseline; gap: 10px; padding: 7px 14px; border-radius: 14px;
+  background: rgba(4, 20, 14, .62); border: 1px dashed rgba(240, 192, 90, .45);
+  color: inherit; font: inherit; cursor: pointer; }
+.wp-code:active { transform: scale(.985); }
+.wp-code-lbl { font-size: 11px; color: #a9c6b4; }
+.wp-code-val { font-size: 26px; font-weight: 900; letter-spacing: 3px; color: #f4d68f;
+  direction: ltr; unicode-bidi: isolate; }
+.wp-share { margin-inline-start: auto; }
+.wp-seats { display: grid; gap: 8px; margin-top: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wp-seats.wp-n1 { grid-template-columns: minmax(0, 1fr); }
+.wp-seat { display: flex; align-items: center; gap: 9px; padding: 8px 10px; min-height: 54px;
+  border-radius: 14px; background: rgba(9, 36, 26, .85); border: 1px solid rgba(255, 255, 255, .07); }
+.wp-seat.empty { border-style: dashed; border-color: rgba(240, 192, 90, .26); background: rgba(6, 26, 19, .55); }
+.wp-seat.me { border-color: rgba(240, 192, 90, .6); box-shadow: inset 0 0 0 1px rgba(240, 192, 90, .18); }
+.wp-seat.can-add { cursor: pointer; }
+.wp-seat.can-add:hover { border-color: rgba(240, 192, 90, .55); }
+.wp-av { flex: 0 0 auto; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 900; font-size: 14px; color: #1f1500; background: linear-gradient(135deg, #f6cf73, #c9922c); }
+.wp-av-empty { background: rgba(255, 255, 255, .07); color: #8fb3a1; }
+.wp-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wp-name { font-size: 13px; font-weight: 800; color: #eef7f1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-tag { font-size: 10.5px; color: #9dbcaa; }
+.wp-foot { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.wp-state { font-size: 12.5px; font-weight: 800; color: #f0e6cd; }
+.wp-note { font-size: 11.5px; color: #9dbcaa; }
+.wp-start { margin-inline-start: auto; min-width: 170px; min-height: 42px; }
+/* the big code in the waiting panel is the one to use, so the header copy steps aside */
+#screen-room.waiting .room-head .code-pill,
+#screen-room.waiting .room-head #btn-copy,
+#screen-room.waiting .room-head #btn-share { display: none; }
+/* the chat keeps its own height instead of running down the whole page */
+#screen-room .chat-col { align-self: start; }
+#screen-room .chat-panel { max-height: min(460px, calc(100dvh - 190px)); }
+@media (max-width: 640px) {
+  .wait-panel { padding: 10px; border-radius: 16px; }
+  .wp-code-val { font-size: 22px; letter-spacing: 2px; }
+  .wp-seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .wp-seat { min-height: 48px; padding: 7px 8px; gap: 7px; }
+  .wp-av { width: 28px; height: 28px; font-size: 13px; }
+  .wp-name { font-size: 12px; }
+  .wp-start { width: 100%; margin-inline-start: 0; }
+  #screen-room .chat-panel { max-height: 300px; }
+}
 /* at the end of a round the reveal already lays out both hands, so the tray
    below it is redundant and only pushes the page past the fold */
 body:has(#reveal-panel) .hand-panel { display: none; }
