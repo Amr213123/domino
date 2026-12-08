@@ -443,6 +443,7 @@ export class Lobby {
       if (!live || !live.mode) { delete this.rooms[code]; changed = true; continue; }
       const fresh = {
         code: code, mode: live.mode, host: live.host || '', names: live.names || [],
+        online: live.online || [],
         count: live.count, capacity: live.capacity, isPrivate: !!live.isPrivate,
         phase: live.phase, at: cached.at || Date.now()
       };
@@ -480,6 +481,7 @@ export class Lobby {
       while (this.rooms[code] && guard++ < 20) code = randomCode();
       this.rooms[code] = {
         code: code, mode: mode, host: user, names: [user],
+        online: [{ name: user, on: true }],
         count: 1, capacity: m.players, isPrivate: !!msg.private,
         phase: 'lobby', at: Date.now()
       };
@@ -507,6 +509,8 @@ export class Lobby {
 /* ============================================================
    Room: one Durable Object per room code
    ============================================================ */
+
+const PRESENCE_MS = 25000;
 
 export class Room {
   constructor(ctx, env) {
@@ -696,17 +700,50 @@ export class Room {
     return {
       code: this.room.code, mode: this.room.mode, host: humans.length ? humans[0].name : '',
       names: this.room.players.map((p) => p.name),
+      online: humans.map((p) => ({ name: p.name, on: this.isConnected(p.name) })),
       count: this.room.players.length, capacity: mode.players,
       isPrivate: !!this.room.isPrivate, phase: this.room.phase, at: Date.now()
     };
   }
 
+  /* presence = a live socket AND a recent heartbeat. The client pings every
+     10s, so a player who closes the tab or drops goes offline on their own
+     even if the socket has not been reaped yet. */
+  markSeen(name) {
+    if (!name) return;
+    if (!this.live) this.live = {};
+    this.live[name] = Date.now();
+  }
+
   isConnected(name) {
+    if (!name) return false;
+    const seen = (this.live && this.live[name]) || 0;
+    if (Date.now() - seen > PRESENCE_MS) return false;
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment();
       if (a && a.user === name) return true;
     }
     return false;
+  }
+
+  presenceSnapshot() {
+    const out = {};
+    for (const p of (this.room && this.room.players) || []) {
+      if (p.isBot) continue;
+      out[p.name] = this.isConnected(p.name);
+    }
+    return out;
+  }
+
+  presenceChanged() {
+    const now = this.presenceSnapshot();
+    const prev = this.lastPresence || {};
+    let changed = Object.keys(prev).length !== Object.keys(now).length;
+    if (!changed) {
+      for (const k in now) { if (!!prev[k] !== !!now[k]) { changed = true; break; } }
+    }
+    this.lastPresence = now;
+    return changed;
   }
 
   publicRoom() {
@@ -787,6 +824,8 @@ export class Room {
 
   async webSocketClose(ws) {
     try {
+      const a = (ws.deserializeAttachment && ws.deserializeAttachment()) || {};
+      if (a.user && this.live) this.live[a.user] = 0;
       this.broadcast();
       await this.updateDirectory();
     } catch (e) { /* a throwing close handler would leave the socket half-closed */ }
@@ -814,6 +853,7 @@ export class Room {
     const user = att.user || '';
     const isAdminUser = !!att.admin;
     if (!user) { const e = new Error('auth'); e.code = 'auth'; throw e; }
+    this.markSeen(user);
 
     if (msg.t === 'hello') {
       if (!this.room) {
@@ -865,7 +905,11 @@ export class Room {
       return;
     }
 
-    if (msg.t === 'ping') { wsSend(ws, { t: 'pong' }); return; }
+    if (msg.t === 'ping') {
+      wsSend(ws, { t: 'pong' });
+      if (this.presenceChanged()) { this.broadcast(); await this.updateDirectory(); }
+      return;
+    }
 
     if (!this.room) { const e = new Error('no-room'); e.code = 'no-room'; throw e; }
     const seat = this.room.players.findIndex((p) => p.name === user);

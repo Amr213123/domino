@@ -80,6 +80,8 @@
     boneyard:     ['البركة', 'Boneyard'],
     players:      ['لاعبين', 'players'],
     points:       ['نقطة', 'pts'],
+    presenceOn:   ['متصل', 'online'],
+    presenceOff:  ['مش متصل', 'offline'],
     rounds:       ['جولات', 'rounds'],
     publicTag:    ['عامة', 'Public'],
     privateTag:   ['خاصة (بدعو)', 'Private (invite)'],
@@ -1279,6 +1281,16 @@
       meta.appendChild(dots);
       meta.appendChild(el('span', 'rr-code', r.code));
       info.appendChild(meta);
+      if (r.online && r.online.length) {
+        var pr = el('div', 'rr-online');
+        r.online.forEach(function (o) {
+          var chip = el('span', 'rr-on' + (o.on ? ' live' : ''));
+          chip.appendChild(el('i', 'podot'));
+          chip.appendChild(el('span', null, o.name));
+          pr.appendChild(chip);
+        });
+        info.appendChild(pr);
+      }
       row.appendChild(info);
       var b = el('button', 'btn gold tiny', t('enter'));
       b.type = 'button';
@@ -1414,6 +1426,13 @@
       item.appendChild(el('span', 'av', (p.name || '?').slice(0, 1).toUpperCase()));
       var col = el('span', 'pcol');
       var nameRow = el('span', 'pname');
+      if (!p.isBot) {
+        var on = p.connected !== false;
+        if (!on) item.classList.add('off');
+        var dot = el('span', 'pdot ' + (on ? 'on' : 'off'));
+        dot.title = on ? t('presenceOn') : t('presenceOff');
+        nameRow.appendChild(dot);
+      }
       if (p.name === room.host) nameRow.appendChild(crownEl());
       nameRow.appendChild(el('span', 'ptxt', p.name + (i === state.you ? ' (' + t('you') + ')' : '')));
       if (p.isAdmin) nameRow.appendChild(el('span', 'abadge', t('adminBadge')));
@@ -1538,7 +1557,63 @@
         });
       }
     }
-    chain.scrollLeft = chain.scrollWidth;
+    fitChain();
+  }
+
+  /* the chain must always be readable end to end: shrink the tiles until the
+     whole line fits, and only fall back to panning when they would get too
+     small to see */
+  var TILE_BASE_W = 56, TILE_BASE_H = 30, TILE_BASE_DOT = 4.6, CHAIN_PAD = 28;
+  function fitChain() {
+    var box = $('chain');
+    if (!box) return;
+    box.style.removeProperty('--tile-w');
+    box.style.removeProperty('--tile-h');
+    box.style.removeProperty('--dot');
+    box.classList.remove('chain-pan');
+    box.scrollLeft = 0;
+    if (!box.querySelector('.tile')) return;
+    var availW = box.clientWidth - CHAIN_PAD;
+    var availH = box.clientHeight - CHAIN_PAD;
+    var natW = box.scrollWidth;
+    if (!natW || !availW || !availH) return;
+    var k = Math.min(1, availW / natW, availH / TILE_BASE_H);
+    if (!isFinite(k) || k <= 0) return;
+    /* below this the pips stop being readable, so pan instead of shrinking more */
+    var MIN_W = 26;
+    var floorK = MIN_W / TILE_BASE_W;
+    var pan = k < floorK;
+    if (pan) k = floorK;
+    applyChainScale(box, k);
+    if (!pan && box.scrollWidth > box.clientWidth) {
+      k = k * ((box.clientWidth - 2) / box.scrollWidth);
+      if (k < floorK) { pan = true; k = floorK; }
+      applyChainScale(box, k);
+    }
+    if (pan) { box.classList.add('chain-pan'); box.scrollLeft = box.scrollWidth; }
+  }
+
+  function applyChainScale(box, k) {
+    box.style.setProperty('--tile-w', (TILE_BASE_W * k).toFixed(1) + 'px');
+    box.style.setProperty('--tile-h', (TILE_BASE_H * k).toFixed(1) + 'px');
+    box.style.setProperty('--dot', (TILE_BASE_DOT * k).toFixed(2) + 'px');
+  }
+
+  /* same care for the hand: never clip it, shrink it a little if it is tight */
+  function fitHand() {
+    var hand = $('hand');
+    if (!hand) return;
+    hand.style.removeProperty('--hand-tw');
+    hand.style.removeProperty('--hand-th');
+    hand.style.removeProperty('--hand-td');
+    if (!hand.querySelector('.tile')) return;
+    var availH = hand.clientHeight;
+    var needH = hand.scrollHeight;
+    if (!availH || needH <= availH + 1) return;
+    var k = Math.max(0.6, availH / needH);
+    hand.style.setProperty('--hand-tw', (62 * k).toFixed(1) + 'px');
+    hand.style.setProperty('--hand-th', (34 * k).toFixed(1) + 'px');
+    hand.style.setProperty('--hand-td', (6 * k).toFixed(2) + 'px');
   }
 
   function endsOf(tileId) {
@@ -1575,6 +1650,7 @@
       }
       hand.appendChild(node);
     });
+    fitHand();
   }
 
   function onTileTap(tileId, ends) {
@@ -3453,6 +3529,11 @@
     });
     if ($('btn-share')) $('btn-share').addEventListener('click', openShare);
     if ($('btn-points')) $('btn-points').addEventListener('click', openPoints);
+    window.addEventListener('resize', function () {
+      if (state.screen !== 'room') return;
+      fitChain();
+      fitHand();
+    });
     if ($('btn-solo')) $('btn-solo').addEventListener('click', startSolo);
     if ($('btn-solo-modes')) $('btn-solo-modes').addEventListener('click', function () {
       state.mode = MODE_ORDER[0];
