@@ -224,7 +224,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '31.1';
+const BUILD = '31.2';
 
 /* ---------------- worker entry ---------------- */
 
@@ -442,18 +442,22 @@ export class Users {
         }
       }
 
-      /* one address may try a handful of times an hour, not hundreds */
-      const lim = path === '/signup'
-        ? await this.rate('signup:' + ip, 6, 60 * 60 * 1000)
-        : await this.rate('login:' + ip, 20, 10 * 60 * 1000);
-      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
-      if (path === '/login') {
+      const key = 'u:' + username.toLowerCase();
+      const existing = await this.ctx.storage.get(key);
+      /* the owner can never lock himself out of his own game */
+      const isOwner = !!(existing && existing.isAdmin);
+
+      if (path === '/signup') {
+        /* shared networks are the norm here, so one address may open plenty of
+           accounts; the cap only stops an endless stream */
+        const lim = await this.rate('signup:' + ip, 60, 60 * 60 * 1000);
+        if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
+      } else if (!isOwner) {
+        /* no per-address limit on signing in: carrier NAT puts a whole street
+           behind one address. Guessing is stopped per name instead */
         const ul = await this.rate('login:' + username.toLowerCase(), 10, 15 * 60 * 1000);
         if (!ul.ok) return json({ ok: false, error: 'slowdown', retry: ul.retry }, 429);
       }
-
-      const key = 'u:' + username.toLowerCase();
-      const existing = await this.ctx.storage.get(key);
 
       if (path === '/signup') {
         if (existing) return json({ ok: false, error: 'taken' }, 409);
@@ -497,7 +501,7 @@ export class Users {
        right away; nothing here needs a password, and the account is flagged so
        it stays out of the leaderboard until it is claimed */
     if (path === '/guest' && request.method === 'POST') {
-      const gl = await this.rate('guest:' + ip, 15, 60 * 60 * 1000);
+      const gl = await this.rate('guest:' + ip, 200, 60 * 60 * 1000);
       if (!gl.ok) return json({ ok: false, error: 'slowdown', retry: gl.retry }, 429);
       let made = null;
       for (let i = 0; i < 8; i++) {
@@ -616,12 +620,13 @@ export class Users {
     if (path === '/recover' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
-      const lim = await this.rate('recover:' + ip, 20, 10 * 60 * 1000);
-      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
       const uname = String(body.username || '').trim().toLowerCase();
-      const ul = await this.rate('rcode:' + uname, 10, 15 * 60 * 1000);
-      if (!ul.ok) return json({ ok: false, error: 'slowdown', retry: ul.retry }, 429);
       const acc = await this.account(uname);
+      if (!acc || !acc.isAdmin) {
+        /* per name, not per address, for the same reason as sign-in */
+        const ul = await this.rate('rcode:' + uname, 10, 15 * 60 * 1000);
+        if (!ul.ok) return json({ ok: false, error: 'slowdown', retry: ul.retry }, 429);
+      }
       const password = String(body.password || '');
       if (!acc || acc.guest || !acc.rcHash || !acc.rcSalt) return json({ ok: false, error: 'badcode' }, 401);
       const iter = Number(acc.rcIter) || PBKDF2_ITERATIONS;
