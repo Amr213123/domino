@@ -83,7 +83,7 @@ const TOUR_PRIZES = [
 const DIR_MS = 1500;                      // the lobby directory is rebuilt at most this often
 const LOBBY_TTL_MS = 2 * 60 * 60 * 1000;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
-const PBKDF2_ITERATIONS = 120000;   // stored per account, so old hashes upgrade on next login
+const PBKDF2_ITERATIONS = 10000;   /* Cloudflare's per-request CPU budget cannot afford more: signup and the hash upgrade were returning error 1101 */
 const PBKDF2_LEGACY = 10000;
 
 /* password rule: letters + numbers, at least 6 characters, nothing else */
@@ -224,7 +224,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '31.3';
+const BUILD = '31.4';
 
 /* ---------------- worker entry ---------------- */
 
