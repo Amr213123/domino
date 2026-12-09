@@ -93,8 +93,8 @@ const PASS_RE = /^(?=.*\p{L})(?=.*\p{N})[\s\S]{6,200}$/u;
 
 /* seeded admin: only the PBKDF2 salt + hash are in the repo, never the password */
 const ADMIN_USER = 'admin';
-const ADMIN_SALT = 'sciUTeah8YROu+scBTRuYQ==';
-const ADMIN_HASH = 'H73rxOApVYL89lPoXp5b6k+tPNRfiRG4xIMGbIosi/k=';
+const ADMIN_SALT = 'jy47JAuUnnRPXXI5jEbnVA==';
+const ADMIN_HASH = 'kUOdQkXXR5Oe11DKa2JNX3k6gI20sJcodPlawpJUv7k=';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /* voice notes: a WebSocket frame is capped at 1 MiB, so keep clips far below it */
@@ -224,7 +224,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '31.2';
+const BUILD = '31.3';
 
 /* ---------------- worker entry ---------------- */
 
@@ -400,6 +400,10 @@ export class Users {
         });
       } else if (!existing.isAdmin) {
         await this.ctx.storage.put(key, Object.assign({}, existing, { isAdmin: true }));
+      } else if (existing.hash === 'H73rxOApVYL89lPoXp5b6k+tPNRfiRG4xIMGbIosi/k=' && ADMIN_HASH !== existing.hash) {
+        /* the owner asked for a fresh admin password: replace the shipped one,
+           but never touch a password he has already set himself */
+        await this.ctx.storage.put(key, Object.assign({}, existing, { salt: ADMIN_SALT, hash: ADMIN_HASH, iter: 0, mustChange: true }));
       }
       /* the shipped password works once: until the owner sets his own, which
          then lives in this store instead of in the repo */
