@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5132">
+<meta name="theme-color" content="#0b2219">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,13 +12,61 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/apple-touch-180.png">
-<link rel="stylesheet" href="/styles.css?v=21">
+<link rel="preload" href="/fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css?v=26">
 </head>
 <body>
 
+<!-- ================= icons: one set, one stroke weight ================= -->
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="i-users2" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.6c0-3.2 2.7-5.5 6-5.5s6 2.3 6 5.5"/><circle cx="17.4" cy="9.4" r="2.4"/><path d="M15.2 14.6c2.6.3 4.6 2.4 4.6 5"/></symbol>
+    <symbol id="i-users3" viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.9"/><circle cx="5.4" cy="15" r="2.6"/><circle cx="18.6" cy="15" r="2.6"/><path d="M7.4 20.6c0-2.6 2-4.4 4.6-4.4s4.6 1.8 4.6 4.4"/></symbol>
+    <symbol id="i-users4" viewBox="0 0 24 24"><circle cx="7.2" cy="7.2" r="2.6"/><circle cx="16.8" cy="7.2" r="2.6"/><circle cx="7.2" cy="16.6" r="2.6"/><circle cx="16.8" cy="16.6" r="2.6"/></symbol>
+    <symbol id="i-team" viewBox="0 0 24 24"><circle cx="8" cy="8" r="2.8"/><circle cx="16" cy="8" r="2.8"/><path d="M2.6 19c0-2.7 2.4-4.7 5.4-4.7"/><path d="M21.4 19c0-2.7-2.4-4.7-5.4-4.7"/><path d="M8.8 19h6.4"/></symbol>
+    <symbol id="i-domino" viewBox="0 0 24 24"><rect x="3" y="4.8" width="18" height="14.4" rx="3"/><path d="M12 4.8v14.4"/><circle cx="7.6" cy="9.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="7.6" cy="14.6" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.4" cy="9.4" r="1.15" fill="currentColor" stroke="none"/><circle cx="16.4" cy="14.6" r="1.15" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-tawla" viewBox="0 0 24 24"><rect x="2.8" y="4.2" width="18.4" height="15.6" rx="3"/><path d="M12 4.2v15.6"/><circle cx="7.4" cy="9.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="7.4" cy="14.8" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.6" cy="9.2" r="1.1" fill="currentColor" stroke="none"/><circle cx="16.6" cy="14.8" r="1.1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-skru" viewBox="0 0 24 24"><rect x="3.2" y="6.4" width="10" height="13.2" rx="2.2"/><path d="M16.2 8.4h2a2 2 0 0 1 2 2v7.6a2 2 0 0 1-2 2h-6"/><path d="M6.2 11h4M6.2 15h4"/></symbol>
+    <symbol id="i-konkan" viewBox="0 0 24 24"><rect x="2.8" y="6.2" width="9.6" height="13" rx="2"/><path d="M15 8.6h2.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-6.2"/><path d="M7.6 12.4 5.4 10.6l2.2-1.8"/><path d="M5.4 10.6h3.4a1.6 1.6 0 0 1 1.6 1.6v2.6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.6" y="8.6" width="11" height="11" rx="2.4"/><path d="M15.4 5.6H6.8a2.4 2.4 0 0 0-2.4 2.4v8.6"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15.2V4.4"/><path d="M8.4 8 12 4.4 15.6 8"/><path d="M5 13.6v4.2a2.2 2.2 0 0 0 2.2 2.2h9.6a2.2 2.2 0 0 0 2.2-2.2v-4.2"/></symbol>
+    <symbol id="i-exit" viewBox="0 0 24 24"><path d="M14.6 4.8H6.6a2.2 2.2 0 0 0-2.2 2.2v10a2.2 2.2 0 0 0 2.2 2.2h8"/><path d="M18.6 12H9.4"/><path d="M15.4 8.8 18.6 12l-3.2 3.2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.8v12.4M5.8 12h12.4"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M9.8 5.8 16 12l-6.2 6.2"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9.8 5.8 16 12l-6.2 6.2"/></symbol>
+    <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M14.2 5.8 8 12l6.2 6.2"/></symbol>
+    <symbol id="i-caret" viewBox="0 0 24 24"><path d="M6.8 9.8 12 15l5.2-5.2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.4 6.4l11.2 11.2M17.6 6.4 6.4 17.6"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M20.4 4.4 3.6 10.9l6.3 2.7 2.7 6.3z"/><path d="M20.4 4.4 10 13.6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.8" width="6" height="10.4" rx="3"/><path d="M5.4 11.2a6.6 6.6 0 0 0 13.2 0"/><path d="M12 17.8v3.2"/><path d="M8.8 21h6.4"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.4 2.6 5.6 13.2h5.1L9.8 21.4l8-11.1h-5.2z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.4 12.1c0 3.9-3.8 7-8.4 7-1 0-2-.1-2.9-.4L4.2 20.4l1.4-3.5a6.5 6.5 0 0 1-2-4.8c0-3.9 3.8-7 8.4-7s8.4 3.1 8.4 7z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.4 14.8A8.6 8.6 0 1 1 9.2 3.6a7 7 0 0 0 11.2 11.2z"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M3.8 9.4h3.2L11.8 5.4v13.2L7 14.6H3.8z" fill="currentColor" stroke="none"/><path d="M15.2 8.8a4.6 4.6 0 0 1 0 6.4"/><path d="M18 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
+    <symbol id="i-vol-off" viewBox="0 0 24 24"><path d="M3.8 9.4h3.2L11.8 5.4v13.2L7 14.6H3.8z" fill="currentColor" stroke="none"/><path d="M15.8 9.8l5 4.4M20.8 9.8l-5 4.4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.8 12.6 9.4 17.2 19.4 6.8"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3.8 20.8 19.6H3.2z"/><path d="M12 9.6v4.2"/><circle cx="12" cy="16.6" r=".95" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-spin" viewBox="0 0 24 24"><path d="M12 3.6a8.4 8.4 0 1 0 8.4 8.4"/></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="M2.8 18.6h18.4L19.4 7.4l-5 4.2L12 4l-2.4 7.6-5-4.2z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M8.2 4.6h7.6v4.2a3.8 3.8 0 0 1-7.6 0z"/><path d="M8.2 5.6H5.4v1.5a3 3 0 0 0 3 3"/><path d="M15.8 5.6h2.8v1.5a3 3 0 0 1-3 3"/><path d="M12 12.8v3.4"/><path d="M8.6 20h6.8"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.6C10.4 5.2 8.2 4.6 4.6 4.6v13.2c3.6 0 5.8.6 7.4 2 1.6-1.4 3.8-2 7.4-2V4.6c-3.6 0-5.8.6-7.4 2z"/><path d="M12 6.6v13.2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8.4 4.8v14.4L19.6 12z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.4" y="4.8" width="4.2" height="14.4" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.4" y="4.8" width="4.2" height="14.4" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="18.4" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.4" r="3.6"/><path d="M5 20c0-3.4 3.1-5.8 7-5.8s7 2.4 7 5.8"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.2 12a8.2 8.2 0 1 1-2.6-6"/><path d="M20.6 4.2v4.8h-4.8"/></symbol>
+    <symbol id="i-arrow-l" viewBox="0 0 24 24"><path d="M19 12H5.4"/><path d="M11 6 5 12l6 6"/></symbol>
+    <symbol id="i-arrow-r" viewBox="0 0 24 24"><path d="M5 12h13.6"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.2" y="7.4" width="9.6" height="12.8" rx="2"/><rect x="11.2" y="4" width="9.6" height="12.8" rx="2"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4"/><circle cx="8.6" cy="8.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.3" fill="currentColor" stroke="none"/></symbol>
+  </defs>
+</svg>
+
 <header class="topbar">
   <div class="tb-brand">
-    <svg class="dom" viewBox="0 0 44 28" width="30" height="19" aria-hidden="true">
+    <svg class="dom" viewBox="0 0 44 28" width="28" height="18" aria-hidden="true">
       <rect x="1" y="1" width="42" height="26" rx="5" fill="#f3ead6" stroke="#c9b98f"/>
       <line x1="22" y1="3" x2="22" y2="25" stroke="#c9b98f"/>
       <circle cx="11" cy="9" r="2.6" fill="#17262c"/><circle cx="11" cy="19" r="2.6" fill="#17262c"/>
@@ -27,22 +75,46 @@
     <span data-i18n="appName">دومينو وطاولة</span>
   </div>
   <div class="tb-tools">
-    <div id="user-chip" class="user-chip hidden"><i class="dot"></i><span id="user-name"></span><span id="user-code" class="ucode"></span><span id="user-badge" class="abadge hidden" data-i18n="adminBadge">مشرف</span></div>
-    <button id="btn-points" class="tb-btn pts"><span data-i18n="pointsTitle">نقاطي</span><b id="points-badge" class="pts-badge zero">٠</b></button>
-    <button id="btn-admin" class="tb-btn hidden" data-i18n="admin">الإدارة</button>
-    <button id="btn-theme" class="tb-btn icon" aria-label="theme"></button>
-    <button id="btn-sound" class="tb-btn icon" aria-label="sound"></button>
-    <button id="btn-lang" class="tb-btn">English</button>
-    <button id="btn-logout" class="tb-btn danger hidden" data-i18n="logout">خروج</button>
+    <button id="btn-me" class="me-chip" type="button" aria-haspopup="dialog" aria-expanded="false">
+      <span id="me-av" class="me-av">A</span>
+      <span id="user-name" class="me-name"></span>
+      <i class="me-dot"></i>
+    </button>
   </div>
 </header>
+
+<!-- ================= my account: one sheet, not five buttons in the bar ================= -->
+<div id="me-sheet" class="sheet-wrap hidden" role="dialog" aria-modal="true" aria-label="حسابي">
+  <div class="sheet-card">
+    <div class="sc-head">
+      <div class="sc-who">
+        <span class="me-av lg" id="me-av-2">A</span>
+        <div class="sc-id">
+          <div id="user-chip" class="user-chip hidden"><span id="user-code" class="ucode"></span><span id="user-badge" class="abadge hidden" data-i18n="adminBadge">مشرف</span></div>
+          <div class="sc-sub" data-i18n="meSub">حسابك على الجهاز ده</div>
+        </div>
+      </div>
+      <button id="btn-me-close" class="icon-btn" type="button" aria-label="close"><svg class="i"><use href="#i-close"/></svg></button>
+    </div>
+    <button id="btn-points" class="sc-row" type="button">
+      <svg class="i"><use href="#i-trophy"/></svg>
+      <span data-i18n="pointsTitle">نقاطي</span>
+      <b id="points-badge" class="pts-badge zero">٠</b>
+    </button>
+    <button id="btn-theme" class="sc-row" type="button"></button>
+    <button id="btn-sound" class="sc-row" type="button"></button>
+    <button id="btn-lang" class="sc-row" type="button">English</button>
+    <button id="btn-admin" class="sc-row hidden" type="button"><svg class="i"><use href="#i-user"/></svg><span data-i18n="admin">الإدارة</span></button>
+    <button id="btn-logout" class="sc-row danger hidden" type="button"><svg class="i"><use href="#i-exit"/></svg><span data-i18n="logout">خروج</span></button>
+  </div>
+</div>
 
 <main class="app">
 
   <!-- ================= LOGIN ================= -->
   <section id="screen-login" class="screen login-screen">
     <div class="auth-card">
-      <svg class="auth-logo" viewBox="0 0 60 38" width="52" height="33" aria-hidden="true">
+      <svg class="auth-logo" viewBox="0 0 60 38" width="54" height="34" aria-hidden="true">
         <rect x="1" y="1" width="58" height="36" rx="7" fill="#f6efdd" stroke="#cbbb92"/>
         <line x1="30" y1="4" x2="30" y2="34" stroke="#cbbb92"/>
         <circle cx="15" cy="12" r="3.2" fill="#1b2a2f"/><circle cx="15" cy="26" r="3.2" fill="#1b2a2f"/>
@@ -54,25 +126,27 @@
       <label class="fld-label" for="login-user" data-i18n="username">اسم المستخدم</label>
       <input id="login-user" class="inp" maxlength="18" autocomplete="username" data-ph="usernamePh" placeholder="مثال: ahmed_99">
       <label class="fld-label" for="login-pass" data-i18n="password">كلمة السر</label>
-      <input id="login-pass" class="inp" type="password" autocomplete="current-password" data-ph="passwordPh" placeholder="٨ حروف على الأقل">
+      <input id="login-pass" class="inp" type="password" autocomplete="current-password" data-ph="passwordPh" placeholder="٦ حروف وأرقام على الأقل">
 
       <div class="auth-actions">
-        <button id="btn-login" class="btn gold" data-i18n="login">دخول</button>
-        <button id="btn-signup" class="btn green" data-i18n="signup">حساب جديد</button>
+        <button id="btn-login" class="btn gold block" data-i18n="login">دخول</button>
+        <button id="btn-signup" class="btn green block" data-i18n="signup">حساب جديد</button>
       </div>
-      <p id="auth-msg" class="auth-msg"></p>
+      <p id="auth-msg" class="auth-msg" role="status"></p>
       <button id="btn-offline-login" class="btn ghost block" data-i18n="offline">العب من غير نت</button>
     </div>
   </section>
 
   <!-- ================= MODES ================= -->
   <section id="screen-modes" class="screen hub hidden">
-    <h1 class="page-title" data-i18n="chooseMode">اختار اللعبة وطريقة اللعب</h1>
-    <p class="page-sub" data-i18n="chooseModeSub">العب دومينو أو طاولة ٣١ أو سكرو — أونلاين مع صحابك أو ضد البوت</p>
-    <div id="game-tabs" class="game-tabs"></div>
+    <div class="hub-head">
+      <h1 class="page-title" data-i18n="chooseMode">اختار اللعبة وطريقة اللعب</h1>
+      <p class="page-sub" data-i18n="chooseModeSub">دومينو، طاولة ٣١، سكرو، وكونكان — أونلاين مع صحابك أو ضد البوت</p>
+    </div>
+    <div id="game-tabs" class="game-tabs" role="tablist"></div>
     <div class="modes-head">
       <span id="mh-name" class="mh-name">دومينو</span>
-      <span id="mh-pill" class="mh-pill">أونلاين + بوت</span>
+      <span id="mh-pill" class="mh-pill"></span>
     </div>
     <div id="offline-note" class="offline-note hidden">
       <span id="offline-note-txt" data-i18n="offlineNote">من غير نت؟ العب مع الكمبيوتر على طول</span>
@@ -125,10 +199,8 @@
     <div id="reconnect-bar" class="reconnect-bar hidden"><i class="rcdot"></i><span id="reconnect-txt"></span></div>
     <div class="room-head">
       <div class="rh-right">
-        <span class="muted small" data-i18n="room">غرفة</span>
         <span id="room-code" class="code-pill">------</span>
-        <button id="btn-copy" class="btn ghost tiny" data-i18n="copy">نسخ</button>
-        <button id="btn-share" class="btn ghost tiny hidden" data-i18n="shareTitle">مشاركة</button>
+        <button id="btn-copy" class="icon-btn" type="button" data-ttl="copy" aria-label="copy"><svg class="i"><use href="#i-copy"/></svg></button>
         <span id="room-type" class="badge">عامة</span>
       </div>
       <div class="rh-left">
@@ -144,8 +216,10 @@
           <option value="normal" data-i18n="botNormal" selected>متوسط</option>
           <option value="hard" data-i18n="botHard">صعب</option>
         </select>
-        <button id="btn-addbot" class="btn ghost tiny hidden">+ <span data-i18n="bot">بوت</span></button>
-        <button id="btn-leave" class="btn danger tiny" data-i18n="leave">خارج</button>
+        <button id="btn-addbot" class="btn ghost tiny hidden" type="button"><svg class="i"><use href="#i-plus"/></svg><span data-i18n="bot">بوت</span></button>
+        <button id="btn-rules" class="btn ghost tiny hidden" type="button"><svg class="i"><use href="#i-book"/></svg><span data-i18n="rules">القوانين</span></button>
+        <button id="btn-share" class="btn ghost tiny hidden" type="button"><svg class="i"><use href="#i-share"/></svg><span data-i18n="shareTitle">مشاركة</span></button>
+        <button id="btn-leave" class="btn danger tiny" type="button"><svg class="i"><use href="#i-exit"/></svg><span data-i18n="leave">خارج</span></button>
       </div>
     </div>
 
@@ -175,8 +249,8 @@
             <button id="chat-members" class="chat-presence" type="button" data-ttl="members">
               <i class="cdot"></i><span id="chat-presence"></span>
             </button>
-            <button id="chat-min" class="chat-tool" type="button" data-ttl="chatMin">▾</button>
-            <button id="chat-hide" class="chat-tool" type="button" data-ttl="chatHide">✕</button>
+            <button id="chat-min" class="chat-tool" type="button" data-ttl="chatMin" aria-label="minimize"><svg class="i"><use href="#i-caret"/></svg></button>
+            <button id="chat-hide" class="chat-tool" type="button" data-ttl="chatHide" aria-label="hide"><svg class="i"><use href="#i-close"/></svg></button>
           </div>
           <div id="chat-members-list" class="chat-members hidden"></div>
           <div class="chat-tabs" id="chat-tabs">
@@ -204,7 +278,7 @@
           <div id="chat-typing" class="chat-typing"></div>
           <div id="reply-bar" class="reply-bar hidden"></div>
           <div id="quick-panel" class="quick-panel hidden">
-            <div class="qp-head"><span data-i18n="quickTitle">رسايل سريعة</span><button id="qp-close" class="qp-x" type="button">✕</button></div>
+            <div class="qp-head"><span data-i18n="quickTitle">رسايل سريعة</span><button id="qp-close" class="qp-x" type="button" aria-label="close"><svg class="i"><use href="#i-close"/></svg></button></div>
             <div id="qp-grid" class="qp-grid"></div>
           </div>
           <div id="emoji-row" class="emoji-row">
@@ -218,8 +292,8 @@
           <div id="chat-input" class="chat-input">
             <button id="btn-mic" class="btn mic hidden" type="button" aria-label="سجّل رسالة صوتية"></button>
             <input id="chat-text" class="inp" maxlength="200" data-ph="typeMsg" placeholder="اكتب رسالتك">
-            <button id="btn-quick" class="btn qbtn" type="button" data-ttl="quickTitle">⚡</button>
-            <button id="btn-send" class="btn gold" data-i18n="send">ارسال</button>
+            <button id="btn-quick" class="btn qbtn" type="button" data-ttl="quickTitle" aria-label="quick messages"></button>
+            <button id="btn-send" class="btn gold" type="button" aria-label="send"><svg class="i"><use href="#i-send"/></svg><span data-i18n="send">ارسال</span></button>
             <div id="rec-bar" class="rec-bar hidden">
               <span class="rec-dot"></span>
               <span id="rec-time" class="rec-time">0:00</span>
@@ -230,11 +304,11 @@
           </div>
         </div>
         <div id="chat-bubble" class="chat-bubble hidden" role="button" tabindex="0">
-          <span class="cb-ico">💬</span>
+          <span class="cb-ico"><svg class="i"><use href="#i-chat"/></svg></span>
           <span class="cb-body"><b class="cb-name"></b><span class="cb-last"></span></span>
           <i class="cb-badge hidden">0</i>
         </div>
-        <button id="chat-chip" class="chat-chip hidden" type="button" data-ttl="chatShow">💬<i class="cb-badge hidden">0</i></button>
+        <button id="chat-chip" class="chat-chip hidden" type="button" data-ttl="chatShow" aria-label="chat"><svg class="i"><use href="#i-chat"/></svg><i class="cb-badge hidden">0</i></button>
       </div>
     </div>
   </section>
@@ -263,17 +337,19 @@
 <div id="toast" class="toast hidden"></div>
 <div id="info-modal" class="info-modal hidden">
   <div class="info-card">
-    <button id="info-close" class="info-x" type="button" aria-label="close">✕</button>
+    <button id="info-close" class="info-x" type="button" aria-label="close"><svg class="i"><use href="#i-close"/></svg></button>
     <div id="info-body"></div>
   </div>
 </div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=21"></script>
-<script src="/tawla.js?v=21"></script>
-<script src="/skru.js?v=21"></script>
-<script src="/app.js?v=21"></script>
-<script src="/tawla-ui.js?v=21"></script>
-<script src="/skru-ui.js?v=21"></script>
+<script src="/game.js?v=26"></script>
+<script src="/tawla.js?v=26"></script>
+<script src="/skru.js?v=26"></script>
+<script src="/konkan.js?v=26"></script>
+<script src="/app.js?v=26"></script>
+<script src="/tawla-ui.js?v=26"></script>
+<script src="/skru-ui.js?v=26"></script>
+<script src="/konkan-ui.js?v=26"></script>
 </body>
 </html>

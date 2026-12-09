@@ -9,17 +9,20 @@
 import './public/game.js';
 import './public/tawla.js';
 import './public/skru.js';
+import './public/konkan.js';
 
 const Engine = globalThis.DominoEngine;
 const Tawla = globalThis.TawlaEngine;
 const Skru = globalThis.SkruEngine;
+const Konkan = globalThis.KonkanEngine;
 
-/* one room server, three games: the mode id says which engine owns the match */
-const MODES = Object.assign({}, Engine.MODES, Tawla.MODES, Skru.MODES);
+/* one room server, four games: the mode id says which engine owns the match */
+const MODES = Object.assign({}, Engine.MODES, Tawla.MODES, Skru.MODES, Konkan.MODES);
 
 function gameOf(mode) {
   if (Tawla.MODES[mode]) return 'tawla';
   if (Skru.MODES[mode]) return 'skru';
+  if (Konkan.MODES[mode]) return 'konkan';
   return 'domino';
 }
 
@@ -27,6 +30,7 @@ function createMatch(mode, names) {
   const g = gameOf(mode);
   if (g === 'tawla') return Tawla.createMatch(mode, names);
   if (g === 'skru') return Skru.createMatch(mode, names);
+  if (g === 'konkan') return Konkan.createMatch(mode, names);
   return Engine.createMatch(mode, names);
 }
 
@@ -34,6 +38,7 @@ function viewMatch(match, seat) {
   const g = gameOf(match.mode);
   if (g === 'tawla') return Tawla.viewFor(match, seat);
   if (g === 'skru') return Skru.viewFor(match, seat);
+  if (g === 'konkan') return Konkan.viewFor(match, seat);
   return Engine.viewFor(match, seat);
 }
 
@@ -916,7 +921,7 @@ export class Room {
     if (seat < 0) { const e = new Error('not-in-room'); e.code = 'not-in-room'; throw e; }
     const isHost = this.room.host === user;
 
-    if (msg.t.indexOf('tawla_') === 0 || msg.t.indexOf('skru_') === 0) {
+    if (msg.t.indexOf('tawla_') === 0 || msg.t.indexOf('skru_') === 0 || msg.t.indexOf('konkan_') === 0) {
       await this.gameAction(seat, msg);
       return;
     }
@@ -1275,6 +1280,15 @@ export class Room {
         case 'skru_next': Skru.nextRound(m); break;
         default: { const e = new Error('unknown'); e.code = 'unknown'; throw e; }
       }
+    } else if (g === 'konkan') {
+      switch (msg.t) {
+        case 'konkan_draw': Konkan.draw(m, seat, msg.from === 'discard' ? 'discard' : 'stock'); break;
+        case 'konkan_meld': Konkan.meld(m, seat, Array.isArray(msg.cards) ? msg.cards.map(String) : []); break;
+        case 'konkan_discard': Konkan.discard(m, seat, String(msg.card || '')); break;
+        case 'konkan_close': Konkan.close(m, seat); break;
+        case 'konkan_next': Konkan.nextRound(m); break;
+        default: { const e = new Error('unknown'); e.code = 'unknown'; throw e; }
+      }
     } else {
       const e = new Error('unknown'); e.code = 'unknown'; throw e;
     }
@@ -1311,6 +1325,22 @@ export class Room {
     }
     if (g === 'skru') {
       try { return Skru.botStep(m, seat, this.room.botLevel || 'normal'); } catch (e) { return false; }
+    }
+    if (g === 'konkan') {
+      /* one bot turn is a list of acts: draw, maybe melds, then a discard */
+      try {
+        const level = this.room.botLevel || 'normal';
+        for (let step = 0; step < 8; step++) {
+          const acts = Konkan.botTurn(m, seat, level);
+          if (!acts || !acts.length) return true;
+          for (const a of acts) {
+            Konkan.apply(m, seat, a);
+            if (m.phase === 'roundEnd' || m.phase === 'matchEnd' || m.turn !== seat) return true;
+          }
+          if (m.phase !== 'discard' || m.turn !== seat) return true;
+        }
+        return true;
+      } catch (e) { return false; }
     }
     try {
       const level = this.room.botLevel || 'normal';

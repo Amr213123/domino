@@ -8,19 +8,22 @@
   var E = window.DominoEngine;
   var TW = window.TawlaEngine || { MODES: {}, modeName: function (i) { return i; }, modeDesc: function () { return ''; } };
   var SK = window.SkruEngine || { MODES: {}, modeName: function (i) { return i; }, modeDesc: function () { return ''; } };
+  var KON = window.KonkanEngine || { MODES: {}, modeName: function (i) { return i; }, modeDesc: function () { return ''; } };
 
-  /* one mode table for the three games: the id alone says who owns it */
-  function MODE(id) { return E.MODES[id] || TW.MODES[id] || SK.MODES[id] || null; }
+  /* one mode table for the four games: the id alone says who owns it */
+  function MODE(id) { return E.MODES[id] || TW.MODES[id] || SK.MODES[id] || KON.MODES[id] || null; }
   function modeNameOf(id, lang) {
     if (E.MODES[id]) return E.modeName(id, lang);
     if (TW.MODES[id]) return TW.modeName(id, lang);
     if (SK.MODES[id]) return SK.modeName(id, lang);
+    if (KON.MODES[id]) return KON.modeName(id, lang);
     return id;
   }
   function modeDescOf(id, lang) {
     if (E.MODES[id]) return E.modeDesc(id, lang);
     if (TW.MODES[id]) return TW.modeDesc(id, lang);
     if (SK.MODES[id]) return SK.modeDesc(id, lang);
+    if (KON.MODES[id]) return KON.modeDesc(id, lang);
     return '';
   }
   var $ = function (id) { return document.getElementById(id); };
@@ -107,6 +110,17 @@
     errTile:      ['الطوبة دي مش بتنفع', 'That tile does not fit'],
     youWonRound:  ['انت كسبت الجولة!', 'You won the round!'],
     roundWon:     ['كسب الجولة', 'Won the round'],
+    rules:        ['القوانين', 'Rules'],
+    meSub:        ['حسابك على الجهاز ده', 'Your account on this device'],
+    appearance:   ['الوضع', 'Appearance'],
+    darkLbl:      ['غامق', 'Dark'],
+    lightLbl:     ['فاتح', 'Light'],
+    soundLbl:     ['الصوت', 'Sound'],
+    langLbl:      ['اللغة', 'Language'],
+    loadingRooms: ['بندور على غرف…', 'Looking for rooms…'],
+    loading:      ['لحظة…', 'One moment…'],
+    konkanRulesT: ['قوانين كونكان', 'Konkan rules'],
+    waitHost:     ['مستنيين صاحب الغرفة', 'Waiting for the host'],
     soundOn:      ['الصوت شغال', 'Sound on'],
     soundOff:     ['الصوت مقفول', 'Sound off'],
     themeDark:    ['وضع غامق', 'Dark mode'],
@@ -263,6 +277,7 @@
     ws: null,
     wsKind: '',          /* 'lobby' | 'room' */
     rooms: [],
+    roomsLoaded: false,
     room: null,
     you: -1,
     game: null,
@@ -309,17 +324,19 @@
      2p/3p/4s/4t = دومينو, tawla2 = طاولة ٣١, skru2..skru6 = سكرو */
   var ICON_TAWLA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.6" y="4" width="18.8" height="16" rx="3"/><path d="M12 4v16"/><circle cx="7" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="7" cy="14.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="17" cy="14.6" r="1.2" fill="currentColor" stroke="none"/></svg>';
   var ICON_SKRU = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5.6" width="10.4" height="14" rx="2.2"/><path d="M16.4 8.2h2.2a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6"/><path d="M6.4 10.2h4M6.4 14.2h4"/></svg>';
+  var ICON_KONKAN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.6" y="6" width="10" height="13.4" rx="2"/><path d="M15.4 8.6h2.4a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-6.6"/><path d="M7.6 12.4 5.6 10.6 7.6 8.8"/><path d="M5.6 10.6h3.4a1.6 1.6 0 0 1 1.6 1.6v2.6"/></svg>';
 
   var GAMES = [
-    { id: 'domino', ar: 'دومينو', en: 'Domino', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', modes: MODE_ORDER },
-    { id: 'tawla', ar: 'طاولة ٣١', en: 'Tawla 31', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', modes: ['tawla2'] },
-    { id: 'skru', ar: 'سكرو', en: 'Skru', tagAr: 'جديد • أونلاين + بوت', tagEn: 'New • Online + bot', modes: ['skru2', 'skru3', 'skru4', 'skru5', 'skru6'] }
+    { id: 'domino', ar: 'دومينو', en: 'Domino', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', icon: '#i-domino', modes: MODE_ORDER },
+    { id: 'tawla', ar: 'طاولة ٣١', en: 'Tawla 31', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', icon: '#i-tawla', modes: ['tawla2'] },
+    { id: 'skru', ar: 'سكرو', en: 'Skru', tagAr: 'أونلاين + بوت', tagEn: 'Online + bot', icon: '#i-skru', modes: ['skru2', 'skru3', 'skru4', 'skru5', 'skru6'] },
+    { id: 'konkan', ar: 'كونكان', en: 'Konkan', tagAr: 'جديد • أونلاين + بوت', tagEn: 'New • Online + bot', icon: '#i-konkan', modes: ['konkan2', 'konkan3', 'konkan4'] }
   ];
   var gameSel = 'domino';
 
   /* how many seats this mode really has */
   function capOf(mode) {
-    var m = E.MODES[mode] || TW.MODES[mode] || SK.MODES[mode];
+    var m = E.MODES[mode] || TW.MODES[mode] || SK.MODES[mode] || KON.MODES[mode];
     return (m && m.players) || 2;
   }
 
@@ -333,9 +350,10 @@
       var m = null;
       if (gid === 'tawla' && TW.createMatch) m = TW.createMatch(mode, names);
       else if (gid === 'skru' && SK.createMatch) m = SK.createMatch(mode, names);
+      else if (gid === 'konkan' && KON.createMatch) m = KON.createMatch(mode, names);
       else if (gid === 'domino' && E.createMatch) m = E.createMatch(mode, names);
       if (!m) return null;
-      var v = (gid === 'tawla') ? TW.viewFor(m, 0) : (gid === 'skru' ? SK.viewFor(m, 0) : E.viewFor(m, 0));
+      var v = (gid === 'tawla') ? TW.viewFor(m, 0) : (gid === 'skru' ? SK.viewFor(m, 0) : (gid === 'konkan' ? KON.viewFor(m, 0) : E.viewFor(m, 0)));
       if (v) v.phase = 'lobby';
       return v;
     } catch (e) { return null; }
@@ -345,6 +363,7 @@
   function gameOfMode(mode) {
     if (mode && TW.MODES && TW.MODES[mode]) return 'tawla';
     if (mode && SK.MODES && SK.MODES[mode]) return 'skru';
+    if (mode && KON.MODES && KON.MODES[mode]) return 'konkan';
     return 'domino';
   }
 
@@ -355,8 +374,9 @@
 
   function modeMeta(id) {
     if (E.MODES[id]) return { name: E.modeName(id, state.lang), desc: E.modeDesc(id, state.lang), badge: n(E.MODES[id].target) + ' ' + t('points'), icon: ICONS[id] || '' };
-    if (TW.MODES[id]) return { name: TW.modeName(id, state.lang), desc: TW.modeDesc(id, state.lang), badge: n(TW.MODES[id].target) + ' ' + t('points'), icon: ICON_TAWLA };
-    if (SK.MODES[id]) return { name: SK.modeName(id, state.lang), desc: SK.modeDesc(id, state.lang), badge: n(SK.MODES[id].rounds) + ' ' + t('rounds'), icon: ICON_SKRU };
+    if (TW.MODES[id]) return { name: TW.modeName(id, state.lang), desc: TW.modeDesc(id, state.lang), badge: n(TW.MODES[id].target) + ' ' + t('points'), icon: '<svg class="i"><use href="#i-tawla"/></svg>' };
+    if (SK.MODES[id]) return { name: SK.modeName(id, state.lang), desc: SK.modeDesc(id, state.lang), badge: n(SK.MODES[id].rounds) + ' ' + t('rounds'), icon: '<svg class="i"><use href="#i-skru"/></svg>' };
+    if (KON.MODES[id]) return { name: KON.modeName(id, state.lang), desc: KON.modeDesc(id, state.lang), badge: n(KON.MODES[id].target) + ' ' + t('points'), icon: '<svg class="i"><use href="#i-konkan"/></svg>' };
     return null;
   }
 
@@ -365,8 +385,11 @@
     if (!box) return;
     clear(box);
     GAMES.forEach(function (g) {
-      var b = el('button', 'gtab' + (gameSel === g.id ? ' on' : ''), state.lang === 'en' ? g.en : g.ar);
+      var b = el('button', 'gtab' + (gameSel === g.id ? ' on' : ''));
       b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', gameSel === g.id ? 'true' : 'false');
+      b.innerHTML = '<svg class="i"><use href="' + g.icon + '"/></svg><span>' + (state.lang === 'en' ? g.en : g.ar) + '</span>';
       b.addEventListener('click', function () {
         if (gameSel === g.id) return;
         gameSel = g.id;
@@ -378,10 +401,10 @@
   }
 
   var ICONS = {
-    '2p': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M2.5 20c0-3 2.5-5 5.5-5s5.5 2 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M14 20c0-2.4 1.6-4 3.2-4S21 17.6 21 20"/></svg>',
-    '3p': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="6" r="2.6"/><circle cx="5" cy="15" r="2.6"/><circle cx="19" cy="15" r="2.6"/><path d="M7 21c0-2.6 2.2-4.4 5-4.4s5 1.8 5 4.4"/></svg>',
-    '4s': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="2.4"/><circle cx="17" cy="7" r="2.4"/><circle cx="7" cy="17" r="2.4"/><circle cx="17" cy="17" r="2.4"/></svg>',
-    '4t': '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="8" cy="8" r="2.6"/><circle cx="16" cy="8" r="2.6"/><path d="M3 19c0-2.6 2.2-4.4 5-4.4"/><path d="M21 19c0-2.6-2.2-4.4-5-4.4"/><path d="M8 19h8"/></svg>'
+    '2p': '<svg class="i"><use href="#i-users2"/></svg>',
+    '3p': '<svg class="i"><use href="#i-users3"/></svg>',
+    '4s': '<svg class="i"><use href="#i-users4"/></svg>',
+    '4t': '<svg class="i"><use href="#i-team"/></svg>'
   };
 
   /* ---------------- icons ---------------- */
@@ -527,28 +550,60 @@
 
   /* ---------------- theme + lang ---------------- */
 
+  /* a label row in the account sheet: icon, name, current value */
+  function rowFill(id, icon, label, value, cls) {
+    var b = $(id);
+    if (!b) return;
+    b.innerHTML = '<svg class="i"><use href="' + icon + '"/></svg>' +
+      '<span class="sc-lbl">' + label + '</span>' +
+      '<b class="sc-val' + (cls ? ' ' + cls : '') + '">' + value + '</b>';
+  }
+
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', state.theme);
+    var dark = state.theme === 'dark';
+    rowFill('btn-theme', dark ? '#i-sun' : '#i-moon', t('appearance'), dark ? t('lightLbl') : t('darkLbl'));
     var b = $('btn-theme');
-    b.innerHTML = state.theme === 'dark' ? ICON_SUN : ICON_MOON;
-    b.title = state.theme === 'dark' ? t('themeLight') : t('themeDark');
+    if (b) b.title = dark ? t('themeLight') : t('themeDark');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#0b2219' : '#eff6f0');
     try { localStorage.setItem('domino.theme.v2', state.theme); } catch (e) {}
   }
 
   function paintSound() {
+    rowFill('btn-sound', state.sound ? '#i-vol' : '#i-vol-off', t('soundLbl'),
+      state.sound ? t('soundOn') : t('soundOff'), state.sound ? '' : 'off');
     var b = $('btn-sound');
     if (!b) return;
-    b.innerHTML = state.sound ? ICON_SOUND_ON : ICON_SOUND_OFF;
     b.title = state.sound ? t('soundOn') : t('soundOff');
     b.setAttribute('aria-label', state.sound ? t('soundOn') : t('soundOff'));
-    b.classList.toggle('off', !state.sound);
+  }
+
+  function paintMe() {
+    var nm = state.user || '';
+    var initial = (nm || '?').slice(0, 1).toUpperCase();
+    if ($('me-av')) $('me-av').textContent = initial;
+    if ($('me-av-2')) $('me-av-2').textContent = initial;
+    if ($('user-name')) $('user-name').textContent = nm;
+    var chip = $('btn-me');
+    if (chip) chip.classList.toggle('hidden', !nm || state.screen === 'login');
+  }
+
+  function openMe(on) {
+    var s = $('me-sheet');
+    if (!s) return;
+    s.classList.toggle('hidden', !on);
+    var chip = $('btn-me');
+    if (chip) chip.setAttribute('aria-expanded', on ? 'true' : 'false');
   }
 
   function applyLang() {
     var ar = state.lang === 'ar';
     document.documentElement.setAttribute('lang', ar ? 'ar' : 'en');
     document.documentElement.setAttribute('dir', ar ? 'rtl' : 'ltr');
-    $('btn-lang').textContent = ar ? 'English' : 'عربي';
+    rowFill('btn-lang', '#i-chat', t('langLbl'), ar ? 'English' : 'عربي');
+    var lb = $('btn-lang');
+    if (lb) lb.title = ar ? 'English' : 'عربي';
     var nodes = document.querySelectorAll('[data-i18n]');
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = t(nodes[i].getAttribute('data-i18n'));
     var phs = document.querySelectorAll('[data-ph]');
@@ -584,6 +639,8 @@
     $('btn-logout').classList.toggle('hidden', name === 'login');
     $('user-chip').classList.toggle('hidden', name === 'login');
     if ($('btn-admin')) $('btn-admin').classList.toggle('hidden', !state.admin || name === 'login');
+    paintMe();
+    if (name === 'login') openMe(false);
   }
 
   /* ---------------- auth ---------------- */
@@ -602,7 +659,16 @@
   function setAuthMsg(msg, ok) {
     var box = $('auth-msg');
     box.textContent = msg || '';
-    box.className = 'auth-msg' + (ok ? ' ok' : '');
+    box.className = 'auth-msg' + (ok ? ' ok' : (msg ? ' bad' : ''));
+  }
+
+  function authBusy(on) {
+    ['btn-login', 'btn-signup'].forEach(function (id) {
+      var b = $(id);
+      if (!b) return;
+      b.disabled = !!on;
+      b.classList.toggle('busy', !!on);
+    });
   }
 
   function signedIn(token, user, admin) {
@@ -617,6 +683,7 @@
     $('user-name').textContent = user;
     paintId();
     paintPoints();
+    paintMe();
     setAuthMsg('');
     connectLobby();
     var deep = new URLSearchParams(location.search).get('room');
@@ -639,7 +706,9 @@
     if (user.length < 3) { setAuthMsg(t('errBadName')); return; }
     if (pass.length < 6) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
+    authBusy(true);
     api('/login', { username: user, password: pass }).then(function (r) {
+      authBusy(false);
       if (r.ok) signedIn(r.token, r.username, r.admin);
       else setAuthMsg(errText(r.error));
     });
@@ -651,7 +720,9 @@
     if (user.length < 3) { setAuthMsg(t('errBadName')); return; }
     if (!passOk(pass)) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
+    authBusy(true);
     api('/signup', { username: user, password: pass }).then(function (r) {
+      authBusy(false);
       if (r.ok) signedIn(r.token, r.username, r.admin);
       else setAuthMsg(errText(r.error));
     });
@@ -659,6 +730,7 @@
 
   function doLogout() {
     var token = state.token;
+    openMe(false);
     closeSocket();
     state.token = ''; state.user = ''; state.room = null; state.game = null; state.chat = [];
     try { localStorage.removeItem('domino.token'); localStorage.removeItem('domino.user'); } catch (e) {}
@@ -826,6 +898,7 @@
     try { saved = localStorage.getItem('domino.user') || ''; } catch (e) {}
     state.user = state.user || typed || saved || 'لاعب';
     if ($('user-name')) $('user-name').textContent = state.user;
+    paintMe();
     paintId();
     paintPoints();
     show('modes');
@@ -985,6 +1058,52 @@
   function closeInfo() {
     var m = $('info-modal');
     if (m) m.classList.add('hidden');
+  }
+
+  /* كونكان's own rules, in the game's words: the same twelve lines the
+     standalone build plays by */
+  function openKonkanRules() {
+    var ar = state.lang !== 'en';
+    var rows = [
+      ['٥٤ ورقة', '52 cards + 2 jokers, 2 to 4 players, 7 cards each.'],
+      ['الدور', 'Draw from the stock or take the open card, then you must discard one.'],
+      ['المجموعة', '3 or 4 cards of the same rank in different suits. No suit twice.'],
+      ['السلسلة', '3+ cards of one suit in order. An ace goes before 2 or after K, no wrap.'],
+      ['الجوكر', 'Stands for any card. One joker per meld, never an all-joker meld.'],
+      ['الإضافة', 'You only lay your own melds; you cannot add to another player\u2019s.'],
+      ['القفل', 'After drawing, lay everything but one card and discard it. The closer scores 0.'],
+      ['الحساب', 'Closer scores 0. Everyone else counts their hand: A=11 · K/Q/J=10 · 2-10 face value · joker=20.'],
+      ['نهاية الماتش', 'Match runs to 101. Whoever passes it ends the match, and the lowest total wins.'],
+      ['الكوم خلص', 'If the stock empties the round ends and everyone counts their hand.'],
+      ['حماية', 'The round also ends after 80 turns without a close.'],
+      ['اللي مكشوف', 'Your laid melds are face up for everyone. Your hand stays hidden.']
+    ];
+    var arRows = [
+      ['٥٤ ورقة', '٥٢ ورقة + ٢ جوكر، من ٢ لـ ٤ لاعبين، و٧ ورقات لكل واحد.'],
+      ['الدور', 'تسحب ورقة من الكوم أو تاخد اللي في النص، وبعدها لازم ترمي ورقة. مفيش دور من غير سحب.'],
+      ['المجموعة', '٣ أو ٤ ورقات بنفس الرقم وبأشكال مختلفة. مش ينفع نفس الشكل مرتين.'],
+      ['السلسلة', '٣ ورقات أو أكتر من نفس الشكل ومتتالية. الآس ينفع قبل ٢ أو بعد K، ومفيش لف.'],
+      ['الجوكر', 'بديل لأي ورقة. جوكر واحد بس في المجموعة، ومينفعش مجموعة كلها جوكر.'],
+      ['الإضافة', 'مفيش إضافة على مجموعات حد تاني. كل واحد بينزّل مجموعاته بس.'],
+      ['القفل', 'بعد ما تسحب، تنزّل كل ورقك ما عدا ورقة واحدة وترميها. صاحب القفل بياخد ٠ نقطة.'],
+      ['الحساب', 'اللي يقفل ٠. الباقي بياخدوا مجموع الورق اللي في إيدهم: A=11 · K/Q/J=10 · 2-10 بأرقامهم · جوكر=20.'],
+      ['نهاية الماتش', 'الماتش لـ ١٠١. أول ما حد يوصلها الماتش بيخلص، واللي عنده أقل مجموع بيكسب.'],
+      ['الكوم خلص', 'لو الكوم خلص، الجولة بتخلص على طول والكل بيعد ورق إيده.'],
+      ['حماية', 'الجولة كمان بتخلص لو عدّت ٨٠ دور من غير قفل.'],
+      ['اللي مكشوف', 'مجموعاتك اللي نزّلتها مكشوفة للكل. ورق إيدك مش مكشوف لحد.']
+    ];
+    var use = ar ? arRows : rows;
+    openInfo(t('konkanRulesT'), function (body) {
+      var box = el('div', 'rules');
+      box.appendChild(el('p', 'muted small', ar ? 'دي بالظبط القوانين اللي اللعبة ماشية بيها.' : 'These are the exact rules this game plays by.'));
+      use.forEach(function (r) {
+        var row = el('div', 'rule-row');
+        row.appendChild(el('div', 'rule-h', r[0]));
+        row.appendChild(el('div', 'rule-t', r[1]));
+        box.appendChild(row);
+      });
+      body.appendChild(box);
+    });
   }
 
   function openPoints() {
@@ -1173,6 +1292,7 @@
         return;
       case 'rooms':
         state.rooms = msg.rooms || [];
+        state.roomsLoaded = true;
         renderRooms();
         return;
       case 'room':
@@ -1306,11 +1426,28 @@
     var list = $('rooms-list');
     if (!list) return;
     clear(list);
-    var rooms = (state.rooms || []).filter(function (r) { return r.mode === state.mode; });
     var count = $('rooms-count');
-    count.textContent = n(rooms.length);
+    if (!state.roomsLoaded) {
+      if (count) count.textContent = '—';
+      var sk = el('div', 'rooms-loading');
+      for (var i = 0; i < 2; i++) sk.appendChild(el('div', 'sk-row'));
+      list.appendChild(sk);
+      return;
+    }
+    var rooms = (state.rooms || []).filter(function (r) { return r.mode === state.mode; });
+    if (count) count.textContent = n(rooms.length);
     if (!rooms.length) {
-      list.appendChild(el('div', 'empty', t('noRooms')));
+      var empty = el('div', 'empty-state');
+      empty.innerHTML = '<svg class="i"><use href="#i-dice"/></svg>';
+      empty.appendChild(el('div', 'es-title', t('noRooms')));
+      var cta = el('button', 'btn ghost tiny', t('publicRoom'));
+      cta.type = 'button';
+      cta.addEventListener('click', function () {
+        var b = $('btn-create-public');
+        if (b) b.click();
+      });
+      empty.appendChild(cta);
+      list.appendChild(empty);
       return;
     }
     rooms.forEach(function (r) {
@@ -1354,7 +1491,7 @@
     var act = (g.lastAction && g.lastAction.n) || 0;
     if (g.lastAction && act > prev.act) {
       var k = g.lastAction.kind;
-      if (k === 'play') Sound.play('place');
+      if (k === 'play' || k === 'meld' || k === 'discard') Sound.play('place');
       else if (k === 'draw') Sound.play('draw');
       else if (k === 'pass') Sound.play('pass');
     }
@@ -1420,6 +1557,8 @@
     state.gameId = gid;
     var scr = $('screen-room');
     if (scr) scr.setAttribute('data-game', gid);
+    var rulesBtn = $('btn-rules');
+    if (rulesBtn) rulesBtn.classList.toggle('hidden', gid !== 'konkan');
     var table = $('game-table');
     if (gid !== 'domino') {
       var bar = $('status-bar');
@@ -1434,6 +1573,7 @@
         };
         if (gid === 'tawla' && window.TawlaUI) window.TawlaUI.render(ctx);
         else if (gid === 'skru' && window.SkruUI) window.SkruUI.render(ctx);
+        else if (gid === 'konkan' && window.KonkanUI) window.KonkanUI.render(ctx);
       }
     } else {
       if (table) table.classList.add('hidden');
@@ -1578,7 +1718,12 @@
       fill.style.width = pct + '%';
       rail.appendChild(fill);
       line.appendChild(rail);
-      line.appendChild(el('span', 'sb-val', n(sc) + (target ? ' / ' + n(target) : '')));
+      var val = el('span', 'sb-val');
+      var bdi = document.createElement('bdi');
+      bdi.setAttribute('dir', 'ltr');
+      bdi.textContent = n(sc) + (target ? '/' + n(target) : '');
+      val.appendChild(bdi);
+      line.appendChild(val);
       tracks.appendChild(line);
     });
     bar.appendChild(tracks);
@@ -1592,6 +1737,8 @@
     if (!col) return;
     var panel = $('reveal-panel');
     var show = !!(g && g.reveal && g.reveal.length && g.phase !== 'playing');
+    var pc = document.querySelector('#screen-room .play-col');
+    if (pc) pc.classList.toggle('revealing', show);
     if (!show) { if (panel) panel.remove(); return; }
     if (!panel) {
       panel = el('div', 'reveal-panel');
@@ -1615,6 +1762,13 @@
     });
   }
 
+  /* a round is live while the engine is taking moves: domino says "playing",
+     كونكان says "draw" or "discard" */
+  function gLive(g) {
+    if (!g) return false;
+    return g.phase === 'playing' || g.phase === 'draw' || g.phase === 'discard';
+  }
+
   function renderPlayers() {
     var row = $('players-row');
     clear(row);
@@ -1623,7 +1777,7 @@
     var leadIdx = -1, best = -1;
     room.players.forEach(function (p, i) { var sc = scoreOf(g, i); if (sc > best) { best = sc; leadIdx = i; } });
     room.players.forEach(function (p, i) {
-      var item = el('div', 'player' + (g && g.phase === 'playing' && g.turn === i ? ' turn' : '') +
+      var item = el('div', 'player' + (gLive(g) && g.turn === i ? ' turn' : '') +
         (Voice.speaking(p.name) ? ' speaking' : ''));
       item.setAttribute('data-name', p.name);
       item.appendChild(el('span', 'av', (p.name || '?').slice(0, 1).toUpperCase()));
@@ -1764,10 +1918,10 @@
     updateBoardChrome();
   }
 
-  /* the chain must always be readable end to end: shrink the tiles until the
-     whole line fits, and only fall back to panning when they would get too
-     small to see */
-  var TILE_BASE_W = 56, TILE_BASE_H = 30, TILE_BASE_DOT = 4.6, CHAIN_PAD = 28;
+  /* the chain must always be readable end to end: the tiles wrap into rows and
+     the whole block is scaled to whatever room the table has. The old build
+     forced one endless line and shrank it until the pips were unreadable. */
+  var TILE_BASE_W = 56, TILE_BASE_H = 30, TILE_BASE_DOT = 4.6;
   function fitChain() {
     var box = $('chain');
     if (!box) return;
@@ -1775,26 +1929,30 @@
     box.style.removeProperty('--tile-h');
     box.style.removeProperty('--dot');
     box.classList.remove('chain-pan');
-    box.scrollLeft = 0;
     if (!box.querySelector('.tile')) return;
-    var availW = box.clientWidth - CHAIN_PAD;
-    var availH = box.clientHeight - CHAIN_PAD;
-    var natW = box.scrollWidth;
-    if (!natW || !availW || !availH) return;
-    var k = Math.min(1, availW / natW, availH / TILE_BASE_H);
-    if (!isFinite(k) || k <= 0) return;
-    /* below this the pips stop being readable, so pan instead of shrinking more */
-    var MIN_W = 26;
-    var floorK = MIN_W / TILE_BASE_W;
-    var pan = k < floorK;
-    if (pan) k = floorK;
-    applyChainScale(box, k);
-    if (!pan && box.scrollWidth > box.clientWidth) {
-      k = k * ((box.clientWidth - 2) / box.scrollWidth);
-      if (k < floorK) { pan = true; k = floorK; }
+    /* measure the table, not the chain: the chain is as tall as its tiles, so
+       asking it for its own height would always answer "just fits" */
+    var table = $('board') || box;
+    var availH = table.clientHeight - 36;
+    if (box.clientWidth < 60 || availH < 40) return;
+    /* the chain wraps, so "does it fit" is a question about the chain's own
+       box: its padding and the felt frame must not count as overflow */
+    var fits = function (k) {
       applyChainScale(box, k);
+      return box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= availH + 1;
+    };
+    /* a wide table carries bigger tiles than a phone, up to a real tile's
+       proportions rather than filling the felt edge to edge */
+    var cap = table.clientWidth >= 700 ? 1.75 : 1.15;
+    var hi = Math.max(1, Math.min(cap, availH / 110));
+    var lo = 0.45, best = lo;
+    if (!fits(lo)) { applyChainScale(box, lo); return; }
+    for (var i = 0; i < 9; i++) {
+      var mid = (lo + hi) / 2;
+      if (fits(mid)) { best = mid; lo = mid; }
+      else hi = mid;
     }
-    if (pan) { box.classList.add('chain-pan'); box.scrollLeft = box.scrollWidth; }
+    applyChainScale(box, best);
   }
 
   /* the counter and the paging arrows on the frame, like a real table */
@@ -1836,21 +1994,23 @@
     box.style.setProperty('--dot', (TILE_BASE_DOT * k).toFixed(2) + 'px');
   }
 
-  /* same care for the hand: never clip it, shrink it a little if it is tight */
+  /* the hand sizes its tiles from how many there are (renderHand), so there is
+     nothing left to shrink here; this stays as the one place a resize hooks in */
   function fitHand() {
+    if (state.screen === 'room' && state.game) renderHandSize();
+  }
+
+  function renderHandSize() {
     var hand = $('hand');
-    if (!hand) return;
-    hand.style.removeProperty('--hand-tw');
-    hand.style.removeProperty('--hand-th');
-    hand.style.removeProperty('--hand-td');
-    if (!hand.querySelector('.tile')) return;
-    var availH = hand.clientHeight;
-    var needH = hand.scrollHeight;
-    if (!availH || needH <= availH + 1) return;
-    var k = Math.max(0.6, availH / needH);
-    hand.style.setProperty('--hand-tw', (62 * k).toFixed(1) + 'px');
-    hand.style.setProperty('--hand-th', (34 * k).toFixed(1) + 'px');
-    hand.style.setProperty('--hand-td', (6 * k).toFixed(2) + 'px');
+    var g = state.game;
+    if (!hand || !g || !g.hand || !g.hand.length) return;
+    var hn = g.hand.length;
+    var avail = hand.clientWidth || 320;
+    var maxTw = (window.innerWidth >= 761) ? 96 : 64;
+    var tw = Math.max(30, Math.min(maxTw, Math.floor((avail - (hn - 1) * 5 - 2) / hn)));
+    hand.style.setProperty('--hand-tw', tw + 'px');
+    hand.style.setProperty('--hand-th', Math.round(tw * 0.55) + 'px');
+    hand.style.setProperty('--hand-td', (tw * 0.098).toFixed(2) + 'px');
   }
 
   function endsOf(tileId) {
@@ -1875,6 +2035,7 @@
       return;
     }
     count.textContent = n(g.hand.length);
+    renderHandSize();
     var myTurn = g.phase === 'playing' && g.turn === state.you;
     g.hand.forEach(function (tile) {
       var ends = endsOf(tile.id);
@@ -3738,6 +3899,19 @@
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
       window.addEventListener(ev, function () { Sound.resume(); }, { once: true, passive: true });
     });
+    if ($('btn-me')) $('btn-me').addEventListener('click', function () {
+      openMe($('me-sheet').classList.contains('hidden'));
+    });
+    if ($('btn-me-close')) $('btn-me-close').addEventListener('click', function () { openMe(false); });
+    if ($('me-sheet')) $('me-sheet').addEventListener('click', function (e) {
+      if (e.target === $('me-sheet')) openMe(false);
+    });
+    if ($('btn-rules')) $('btn-rules').addEventListener('click', openKonkanRules);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      openMe(false);
+      closeInfo();
+    });
     $('btn-logout').addEventListener('click', doLogout);
     $('btn-login').addEventListener('click', doLogin);
     $('btn-signup').addEventListener('click', doSignup);
@@ -3986,6 +4160,7 @@
       if (localStorage.getItem('domino.sound') === '0') state.sound = false;
       var cm = localStorage.getItem('domino.chatmode');
       if (cm === 'open' || cm === 'compact' || cm === 'hidden') state.chatMode = cm;
+      else if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) state.chatMode = 'compact';
       try {
         var mu = JSON.parse(localStorage.getItem('domino.muted') || '[]');
         if (mu && mu.length) mu.forEach(function (x) { if (x) state.muted[x] = 1; });
@@ -4000,9 +4175,9 @@
     paintMic();
     wire();
     var bubIco = document.querySelector('#chat-bubble .cb-ico');
-    if (bubIco) bubIco.innerHTML = ICON_CHAT;
-    if ($('chat-chip')) $('chat-chip').innerHTML = ICON_CHAT + '<i class="cb-badge hidden">0</i>';
-    if ($('btn-quick')) $('btn-quick').innerHTML = ICON_BOLT;
+    if (bubIco) bubIco.innerHTML = '<svg class="i"><use href="#i-chat"/></svg>';
+    if ($('chat-chip')) $('chat-chip').innerHTML = '<svg class="i"><use href="#i-chat"/></svg><i class="cb-badge hidden">0</i>';
+    if ($('btn-quick')) $('btn-quick').innerHTML = '<svg class="i"><use href="#i-bolt"/></svg>';
     window.__voice = Voice;
     window.__state = state;
     window.__pts = { add: addPoints, store: pointsStore, open: openPoints };
@@ -4018,6 +4193,7 @@
     renderVoice();
     paintId();
     paintPoints();
+    paintMe();
     renderModes();
     applyLang();
     show('login');
