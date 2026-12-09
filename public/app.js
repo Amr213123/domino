@@ -329,7 +329,14 @@
     claimPass:    ['كلمة السر', 'Password'],
     claimDone:    ['حسابك اتحفظ', 'Account saved'],
     claimTaken:   ['الاسم ده محجوز، جرّب غيره', 'That name is taken, pick another'],
-    claimPh:      ['مثال: ahmed_99', 'e.g. ahmed_99']
+    claimPh:      ['مثال: ahmed_99', 'e.g. ahmed_99'],
+    openedRoom:   ['فتح غرفة', 'opened a room'],
+    streakLbl:    ['أيام ورا بعض', 'Day streak'],
+    streakOn:     ['لعبت النهاردة — كمّل بكرة', 'Played today - keep it going tomorrow'],
+    streakNone:   ['العب النهاردة وابدأ السلسلة', 'Play today to start a streak'],
+    scopeAll:     ['عالمي', 'Global'],
+    scopeFriends: ['أصحابي', 'Friends'],
+    boardFriendsNone: ['لسه مفيش ماتشات بينك وبين أصحابك', 'No finished matches between you and your friends yet']
   });
 
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -4236,6 +4243,13 @@
       renderFriends();
       return;
     }
+    if (m.t === 'roomOpen') {
+      showInvite({
+        code: m.code, mode: m.mode, from: m.from, fromName: m.name,
+        avatar: m.avatar, opened: true
+      });
+      return;
+    }
     if (m.t === 'presence') {
       Social.online = m.on || {};
       if (state.screen === 'friends') renderFriends();
@@ -4293,14 +4307,16 @@
     });
   }
 
-  function loadBoard() {
+  function loadBoard(scope) {
     if (!state.token) return;
-    socGet('/leaderboard?limit=20').then(function (r) {
-      if (!r || !r.ok) { Social.board = []; renderBoard(); return; }
+    if (scope) Social.boardScope = scope;
+    var sc = Social.boardScope === 'friends' ? 'friends' : 'all';
+    socGet('/leaderboard?limit=20&scope=' + sc).then(function (r) {
+      if (!r || !r.ok) { Social.board = []; renderLb(); return; }
       Social.board = r.top || [];
       Social.boardMe = r.me || null;
       Social.boardTotal = r.total || 0;
-      renderBoard();
+      renderLb();
     });
   }
 
@@ -4355,7 +4371,7 @@
     if (!state.token) return;
     openMe(false);
     show('board');
-    renderBoard();
+    renderLb();
     loadBoard();
   }
 
@@ -4410,14 +4426,18 @@
     stats.appendChild(statTile(t('stBest'), p.stats.best));
     box.appendChild(stats);
 
+    /* the daily streak, counted from days that ended with a finished match */
+    var sd = p.day || { n: 0, today: false };
+    var srow = el('div', 'panel soc-streak' + (sd.today ? ' on' : ''));
+    srow.appendChild(el('div', 'ss-num', String(sd.n || 0)));
+    srow.appendChild(el('div', 'ss-txt', sd.today ? t('streakOn') : t('streakNone')));
+    srow.appendChild(el('div', 'ss-lbl', t('streakLbl')));
+    box.appendChild(srow);
+
     box.appendChild(el('h2', 'soc-sec', t('lastMatches')));
     if (!Social.history.length) {
       var empty = el('div', 'panel soc-empty');
       empty.appendChild(el('div', 'se-title', t('noMatches')));
-      var go = el('button', 'btn ghost tiny', t('back'));
-      go.type = 'button';
-      go.addEventListener('click', function () { show('modes'); });
-      empty.appendChild(go);
       box.appendChild(empty);
       return;
     }
@@ -4536,14 +4556,31 @@
     }
   }
 
-  function renderBoard() {
+  function renderLb() {
     var box = $('board-body');
     if (!box) return;
     clear(box);
     if (!Social.board) { socLoading(box); return; }
+
+    /* two boards in one screen: everyone, or only the people you added */
+    var tabs = el('div', 'lb-scope');
+    [['all', t('scopeAll')], ['friends', t('scopeFriends')]].forEach(function (pair) {
+      var b = el('button', 'lb-tab' + ((Social.boardScope || 'all') === pair[0] ? ' on' : ''), pair[1]);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if ((Social.boardScope || 'all') === pair[0]) return;
+        Social.boardScope = pair[0];
+        Social.board = null;
+        renderLb();
+        loadBoard(pair[0]);
+      });
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+
     if (!Social.board.length) {
       var empty = el('div', 'panel soc-empty');
-      empty.appendChild(el('div', 'se-title', t('boardNone')));
+      empty.appendChild(el('div', 'se-title', t(Social.boardScope === 'friends' ? 'boardFriendsNone' : 'boardNone')));
       box.appendChild(empty);
       return;
     }
@@ -4701,7 +4738,10 @@
     }
     if ($('ib-name')) $('ib-name').textContent = inv.fromName || inv.from;
     var mode = inv.mode ? modeNameOf(inv.mode, state.lang) : '';
-    if ($('ib-sub')) $('ib-sub').textContent = t('invitedYou') + ' ' + (inv.code || '') + (mode ? ' · ' + mode : '');
+    if ($('ib-sub')) {
+      $('ib-sub').textContent = (inv.opened ? t('openedRoom') : t('invitedYou')) + ' ' +
+        (inv.code || '') + (mode ? ' · ' + mode : '');
+    }
     b.classList.remove('hidden');
   }
 

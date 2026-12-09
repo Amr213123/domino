@@ -19,6 +19,17 @@ const Konkan = globalThis.KonkanEngine;
 /* one room server, four games: the mode id says which engine owns the match */
 const MODES = Object.assign({}, Engine.MODES, Tawla.MODES, Skru.MODES, Konkan.MODES);
 
+/* a day, for the daily streak, read in the players' timezone */
+function dayKey(ms) {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date(ms));
+  } catch (e) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
 function gameOf(mode) {
   if (Tawla.MODES[mode]) return 'tawla';
   if (Skru.MODES[mode]) return 'skru';
@@ -547,11 +558,19 @@ export class Users {
       const who = await this.sessionOf(url);
       if (!who) return json({ ok: false, error: 'auth' }, 401);
       const limit = Math.max(1, Math.min(50, Number(url.searchParams.get('limit')) || 20));
+      const scope = url.searchParams.get('scope') === 'friends' ? 'friends' : 'all';
+      const mine = await this.rel(who);
+      const only = {};
+      if (scope === 'friends') {
+        only[who.toLowerCase()] = 1;
+        mine.friends.forEach((f) => { only[String(f).toLowerCase()] = 1; });
+      }
       const rows = [];
       const all = await this.ctx.storage.list({ prefix: 'u:' });
       for (const pair of all) {
         const v = pair[1];
         if (!v || !v.username || v.guest) continue;
+        if (scope === 'friends' && !only[v.username.toLowerCase()]) continue;
         const st = v.stats || {};
         rows.push({
           name: v.username, displayName: this.dname(v), avatar: v.avatar || '',
@@ -566,7 +585,31 @@ export class Users {
         if (rows[i].name.toLowerCase() === who.toLowerCase()) { rank = i + 1; break; }
       }
       const me = rank ? Object.assign({ rank: rank }, rows[rank - 1]) : null;
-      return json({ ok: true, top: top, me: me, total: rows.length });
+      return json({ ok: true, top: top, me: me, total: rows.length, scope: scope });
+    }
+
+    /* a friend just opened a public room: ping the friends who are here now */
+    if (path === '/room-open' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const host = String(body.user || '');
+      const code = String(body.code || '').toUpperCase();
+      const mode = String(body.mode || '');
+      if (!host || !code) return json({ ok: true, skipped: true });
+      const acc = await this.account(host);
+      const r = await this.rel(host);
+      const from = this.card(acc, true) || { name: host, displayName: host };
+      let sent = 0;
+      for (const f of r.friends) {
+        const fa = await this.account(f);
+        if (!fa || !this.isOn(fa.username)) continue;
+        for (const ws of this.socketsOf(fa.username)) {
+          wsSend(ws, { t: 'roomOpen', from: from.name, name: from.displayName, avatar: from.avatar || '', code: code, mode: mode });
+          sent += 1;
+        }
+      }
+      return json({ ok: true, sent: sent });
     }
 
     if (path === '/history') {
@@ -611,7 +654,16 @@ export class Users {
           st.streak = 0;
         }
         st.roundsWon += Number(rounds[h]) || 0;
-        await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { stats: st }));
+        /* the daily streak counts days with a finished match, not matches */
+        const today = dayKey(Date.now());
+        const yest = dayKey(Date.now() - 86400000);
+        const d = acc.day || {};
+        let dn = Number(d.n) || 0;
+        if (d.last === today) { /* already counted today */ }
+        else if (d.last === yest) dn += 1;
+        else dn = 1;
+        const day = { n: dn, last: today, best: Math.max(Number(d.best) || 0, dn) };
+        await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { stats: st, day: day }));
 
         const opp = [];
         names.forEach((nm, i) => {
@@ -666,6 +718,11 @@ export class Users {
       avatar: acc.avatar || '',
       since: acc.createdAt || 0,
       guest: !!acc.guest,
+      day: {
+        n: Number((acc.day && acc.day.n) || 0),
+        best: Number((acc.day && acc.day.best) || 0),
+        today: !!(acc.day && acc.day.last === dayKey(Date.now()))
+      },
       stats: {
         games: st.games || 0, roundsWon: st.roundsWon || 0,
         matchesWon: st.matchesWon || 0, streak: st.streak || 0, best: st.best || 0
@@ -1372,6 +1429,20 @@ export class Room {
     }
   }
 
+  /* tell the host's online friends that a public table just opened */
+  async announceOpen() {
+    if (!this.room || this.room.isPrivate || this.room.announced) return;
+    if (this.room.phase !== 'lobby') return;
+    this.room.announced = true;
+    try {
+      await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/room-open', {
+        method: 'POST',
+        headers: { 'x-internal': '1', 'content-type': 'application/json' },
+        body: JSON.stringify({ user: this.room.host, code: this.room.code, mode: this.room.mode })
+      });
+    } catch (e) { /* best effort */ }
+  }
+
   async updateDirectory() {
     if (!this.room) return;
     try {
@@ -1491,6 +1562,7 @@ export class Room {
       this.broadcast();
       await this.updateDirectory();
       await this.scheduleBot();
+      void this.announceOpen();
       return;
     }
 
