@@ -2874,3 +2874,139 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
   #screen-room .play-col.revealing .board { height: clamp(190px, 31vh, 340px); flex: 0 0 auto; }
   #screen-room .reveal-panel { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
 }
+
+/* ============================================================
+   the cafe table: real wood, deep felt, ivory tiles with weight
+   ============================================================ */
+
+/* the frame: a rounded wooden rail with grain, over deep felt */
+#screen-room .board {
+  border-width: 13px;
+  border-radius: 20px;
+  background:
+    radial-gradient(115% 100% at 50% 34%, #1d7d5a 0%, #136449 44%, #0a3b29 100%) padding-box,
+    repeating-linear-gradient(94deg,
+      rgba(0, 0, 0, .13) 0 5px, rgba(255, 226, 180, .05) 5px 11px,
+      rgba(0, 0, 0, .07) 11px 17px) border-box,
+    linear-gradient(148deg, #834e2b 0%, #6b3f20 38%, #552e16 74%, #3d1f0d 100%) border-box;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, .52),
+    0 2px 0 rgba(255, 226, 180, .12) inset,
+    0 -2px 0 rgba(0, 0, 0, .35) inset,
+    inset 0 0 0 1px rgba(255, 226, 180, .1),
+    inset 0 14px 34px rgba(0, 0, 0, .38);
+}
+/* a lit spot in the middle of the felt, like a lamp over the table */
+#screen-room .board::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(58% 60% at 50% 40%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 0 60px 12px rgba(0, 0, 0, .3);
+  border-radius: 8px;
+}
+#screen-room .board-empty { text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+#screen-room .board-count {
+  background: rgba(6, 24, 18, .62); border-color: rgba(232, 194, 100, .28);
+  color: rgba(255, 246, 217, .82);
+}
+
+/* tiles: ivory, bevelled, standing on the felt with their own thickness */
+#screen-room .tile {
+  background:
+    linear-gradient(168deg, #fffdf4 0%, #fbf3de 34%, #f2e6c9 70%, #e3d4b1 100%);
+  border: 1px solid #c8b691;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .98),
+    inset 1px 0 0 rgba(255, 255, 255, .6),
+    inset -1px 0 0 rgba(150, 122, 78, .18),
+    inset 0 -2px 3px rgba(140, 112, 70, .22),
+    0 3px 0 -1px #d3c2a0,
+    0 4px 2px -1px rgba(0, 0, 0, .35),
+    0 8px 14px rgba(0, 0, 0, .38),
+    0 12px 24px rgba(0, 0, 0, .18);
+}
+#screen-room .tile .half + .half { border-color: rgba(140, 112, 70, .3); }
+#screen-room .tile .half { padding: 2.5px; }
+#screen-room .tile .c.on::after {
+  width: calc(var(--dot) * 1.14); height: calc(var(--dot) * 1.14);
+  background: radial-gradient(circle at 36% 30%, #4c4235 0%, #2a241b 55%, #17130d 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .25), 0 .5px 0 rgba(255, 255, 255, .55);
+}
+#screen-room .hand .tile { border-radius: 8px; }
+#screen-room .hand .tile.playable { box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .98),
+    inset 0 -2px 3px rgba(140, 112, 70, .22),
+    0 0 0 2px var(--gold),
+    0 3px 0 -1px #d3c2a0,
+    0 10px 18px rgba(0, 0, 0, .45); }
+
+/* ---- the round-end reckoning: every hand open, with its pips ---- */
+.reveal-panel {
+  border-radius: 16px; padding: 10px 12px;
+  background: linear-gradient(180deg, rgba(11, 42, 32, .96), rgba(6, 26, 19, .97));
+  border: 1px solid rgba(232, 194, 100, .24);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+}
+.reveal-panel .rv-title {
+  margin: 0 0 9px; font-size: var(--fs-12); font-weight: 700; letter-spacing: .03em;
+  color: var(--gold); text-align: center;
+}
+.rv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.rv-card {
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 8px 10px 10px; border-radius: 12px;
+  background: rgba(0, 0, 0, .26); border: 1px solid rgba(255, 255, 255, .07);
+}
+.rv-card.win {
+  border-color: rgba(232, 194, 100, .5);
+  background: linear-gradient(180deg, rgba(232, 194, 100, .1), rgba(232, 194, 100, .03));
+}
+.rv-card .rv-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.rv-card .rv-name { font-size: var(--fs-12); font-weight: 700; color: #f0e7d2; }
+.rv-card .rv-pts { font-size: var(--fs-12); font-weight: 800; color: var(--gold); white-space: nowrap; }
+.rv-tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+.rv-tiles .tile { --tile-w: 42px; --tile-h: 22px; --dot: 3.4px; border-radius: 6px; }
+.rv-none { font-size: var(--fs-11); color: rgba(233, 223, 199, .55); }
+.rv-sum {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .07);
+  font-size: var(--fs-11); font-weight: 600;
+}
+.rv-sum .rv-win { color: #ffe49c; }
+.rv-sum .rv-match { color: rgba(233, 223, 199, .6); }
+
+.rv-sum .rv-win-name { color: #fff6d9; }
+.rv-sum .rv-gain { color: #7fe0ab; }
+.rv-mchip {
+  display: inline-flex; align-items: baseline; gap: 4px; margin-inline-start: 7px;
+  unicode-bidi: isolate; color: rgba(233, 223, 199, .78);
+}
+.rv-mchip .rv-mscore { color: #ffe49c; }
+.rv-mtarget { margin-inline-start: 8px; color: rgba(233, 223, 199, .45); unicode-bidi: isolate; }
+
+/* the reckoning panel sizes to its content: no stretched empty cards */
+.rv-card { align-self: start; }
+@media (min-width: 761px) {
+  #screen-room .play-col.revealing .board { height: clamp(180px, 27vh, 320px); }
+  #screen-room .reveal-panel { flex: 0 1 auto; min-height: 0; max-height: none; overflow-y: auto; }
+  #screen-room .rv-grid { align-content: start; align-items: start; }
+}
+
+/* a last grain: a slightly deeper rail, a woven felt, a louder pip total */
+#screen-room .board { border-width: 15px; }
+#screen-room .board::after {
+  background:
+    radial-gradient(58% 60% at 50% 40%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, .007) 0 3px, rgba(0, 0, 0, .007) 3px 6px);
+}
+.rv-card .rv-pts { font-size: 13px; letter-spacing: .01em; }
+
+/* the match line: each name and score in its own pill so a name ending in a
+   digit never reads as part of the score */
+.rv-mchip { padding: 1px 7px; border-radius: 999px; background: rgba(255, 255, 255, .06); }
+.rv-mchip .rv-mscore { margin-inline-start: 2px; }
+
+/* the seam between the two halves is what makes a blank tile a tile */
+#screen-room .tile.h .half + .half { border-left-color: rgba(108, 84, 52, .5); }
+#screen-room .tile.v .half + .half { border-top-color: rgba(108, 84, 52, .5); }
+#screen-room .rv-tiles .tile { border-radius: 5px; }

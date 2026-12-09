@@ -11,22 +11,22 @@
 
   var MODES = {
     '2p': {
-      id: '2p', players: 2, handSize: 7, target: 4, teams: false, noDoubleBlank: false,
+      id: '2p', players: 2, handSize: 7, target: 120, teams: false, noDoubleBlank: false,
       name: { ar: '2 لاعبين', en: '2 Players' },
       desc: { ar: '٧ ورقات لكل واحد + سحب', en: '7 tiles each, plus a draw pile' }
     },
     '3p': {
-      id: '3p', players: 3, handSize: 9, target: 10, teams: false, noDoubleBlank: true,
+      id: '3p', players: 3, handSize: 9, target: 120, teams: false, noDoubleBlank: true,
       name: { ar: '3 لاعبين', en: '3 Players' },
       desc: { ar: '٩ ورقات لكل واحد، النقطة (٠) برا اللعب', en: '9 tiles each, the 0-0 tile is out' }
     },
     '4s': {
-      id: '4s', players: 4, handSize: 7, target: 10, teams: false, noDoubleBlank: false,
+      id: '4s', players: 4, handSize: 7, target: 120, teams: false, noDoubleBlank: false,
       name: { ar: '4 فردي', en: '4 Solo' },
       desc: { ar: 'كل واحد لوحده — ٧ ورقات لكل واحد', en: 'Everyone alone — 7 tiles each' }
     },
     '4t': {
-      id: '4t', players: 4, handSize: 7, target: 10, teams: true, noDoubleBlank: false,
+      id: '4t', players: 4, handSize: 7, target: 120, teams: true, noDoubleBlank: false,
       name: { ar: '4 فرق', en: '4 Teams' },
       desc: { ar: 'فريقين متقابلين — ٧ ورقات لكل واحد', en: 'Two teams, partners opposite — 7 tiles each' }
     }
@@ -208,7 +208,12 @@
       log(st, st.seats[winnerSeat].name + ' خلص طوبه');
     }
 
-    points = winner === null ? 0 : 1;   /* first to the mode target wins the match */
+    /* the round is scored on pips: the winner takes the total left in the
+       other hands, and the match runs to the mode target like a real table */
+
+    /* a round you won is never worth nothing: blank tiles left on the table
+       would otherwise score a win as zero */
+    if (winner !== null && points < 1) points = 1;
     if (winner !== null) { st.scores[winner] += points; st.starter = starter; }
 
     st.roundResult = {

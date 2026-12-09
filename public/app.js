@@ -1730,7 +1730,14 @@
     if (g.round) bar.appendChild(el('span', 'sb-round', (state.lang === 'en' ? 'Game ' : 'جولة ') + n(g.round)));
   }
 
-  /* end of a round: both players' remaining tiles, open */
+  /* end of a round: every hand open, with the pips it still holds — the
+     reckoning a table does out loud before the next round */
+  function pipsOf(hand) {
+    var s = 0;
+    (hand || []).forEach(function (t) { s += (t.a || 0) + (t.b || 0); });
+    return s;
+  }
+
   function renderReveal() {
     var g = state.game;
     var col = document.querySelector('#screen-room .play-col');
@@ -1747,19 +1754,59 @@
       col.insertBefore(panel, handPanel || null);
     }
     clear(panel);
-    panel.appendChild(el('h3', 'rv-title', state.lang === 'en' ? 'Remaining tiles' : 'كشف الأوراق المتبقية'));
+    var en = state.lang === 'en';
+    var rr = g.roundResult || null;
+    panel.appendChild(el('h3', 'rv-title', en ? 'Points left on the table' : 'كشف النقاط المتبقية'));
+
+    var winSeats = {};
+    if (rr && rr.winner !== null && rr.winner !== undefined) {
+      if (g.teams && g.teamOf) {
+        for (var wi = 0; wi < g.reveal.length; wi++) if (g.teamOf[wi] === rr.winner) winSeats[wi] = 1;
+      } else winSeats[rr.winner] = 1;
+    }
+
+    var grid = el('div', 'rv-grid');
     g.reveal.forEach(function (s, i) {
-      var line = el('div', 'rv-line');
+      var card = el('div', 'rv-card' + (winSeats[i] ? ' win' : ''));
       var head = el('div', 'rv-head');
       head.appendChild(el('span', 'rv-name', s.name + (i === state.you ? ' (' + t('you') + ')' : '')));
-      head.appendChild(el('span', 'rv-pts', n(scoreOf(g, i)) + ' ' + t('points')));
-      line.appendChild(head);
+      head.appendChild(el('span', 'rv-pts', n(pipsOf(s.hand)) + ' ' + t('points')));
+      card.appendChild(head);
       var tiles = el('div', 'rv-tiles');
-      (s.hand || []).forEach(function (tile) { tiles.appendChild(tileEl(tile, tile.a === tile.b)); });
-      if (!s.hand || !s.hand.length) tiles.appendChild(el('span', 'rv-none', state.lang === 'en' ? 'no tiles left' : 'خلص ورقه'));
-      line.appendChild(tiles);
-      panel.appendChild(line);
+      (s.hand || []).forEach(function (tile) { tiles.appendChild(tileEl(tile, false)); });
+      if (!s.hand || !s.hand.length) tiles.appendChild(el('span', 'rv-none', en ? 'no tiles left' : 'خلص ورقه'));
+      card.appendChild(tiles);
+      grid.appendChild(card);
     });
+    panel.appendChild(grid);
+
+    if (rr) {
+      /* every number sits in its own isolated span: mixed Arabic names and
+         scores in one string reorder the digits */
+      var sum = el('div', 'rv-sum');
+      var win = el('span', 'rv-win');
+      if (rr.winner === null || rr.winner === undefined) {
+        win.appendChild(document.createTextNode(en ? 'Round closed, no winner' : 'الجولة اتقفلت ومحدش كسب'));
+      } else {
+        win.appendChild(document.createTextNode(en ? 'Round to ' : 'الجولة لـ '));
+        win.appendChild(el('b', 'rv-win-name', rr.winnerLabel));
+        win.appendChild(el('b', 'rv-gain', '+' + n(rr.points || 0)));
+        win.appendChild(document.createTextNode(' ' + t('points')));
+      }
+      sum.appendChild(win);
+      var mt = el('span', 'rv-match');
+      mt.appendChild(document.createTextNode(en ? 'Match' : 'الماتش'));
+      var slots = g.teams ? (en ? ['Team A', 'Team B'] : ['الفريق أ', 'الفريق ب']) : (g.names || []);
+      slots.forEach(function (nm, i) {
+        var chip = el('span', 'rv-mchip');
+        chip.appendChild(el('span', 'rv-mname', nm));
+        chip.appendChild(el('b', 'rv-mscore', n((g.scores || [])[i] || 0)));
+        mt.appendChild(chip);
+      });
+      if (g.target) mt.appendChild(el('span', 'rv-mtarget', (en ? 'to ' : 'لحد ') + n(g.target)));
+      sum.appendChild(mt);
+      panel.appendChild(sum);
+    }
   }
 
   /* a round is live while the engine is taking moves: domino says "playing",
