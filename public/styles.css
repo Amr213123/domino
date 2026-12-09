@@ -3227,3 +3227,6 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
 .soc-streak .ss-txt { flex: 1; font-size: var(--fs-12); color: var(--muted); }
 .soc-streak .ss-lbl { font-size: var(--fs-11); font-weight: 700; color: var(--muted); }
 .soc-streak.on { border-color: var(--gold); }
+
+/* a hand that is not yours to play yet reads as off-turn, not as broken */
+#hand .tile.off { opacity: .5; }

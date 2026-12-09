@@ -1,17 +1,19 @@
 /* دومينو وطاولة — service worker: التطبيق يفتح من غير نت ويلعب لوحده */
-const V = 'domino-v38';
+const BUILD = '__BUILD__';
+const V = 'domino-' + BUILD;
+const Q = '?v=' + BUILD;
 const SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=34',
-  '/game.js?v=34',
-  '/tawla.js?v=34',
-  '/skru.js?v=34',
-  '/konkan.js?v=34',
-  '/app.js?v=34',
-  '/tawla-ui.js?v=34',
-  '/skru-ui.js?v=34',
-  '/konkan-ui.js?v=34',
+  '/styles.css' + Q,
+  '/game.js' + Q,
+  '/tawla.js' + Q,
+  '/skru.js' + Q,
+  '/konkan.js' + Q,
+  '/app.js' + Q,
+  '/tawla-ui.js' + Q,
+  '/skru-ui.js' + Q,
+  '/konkan-ui.js' + Q,
   '/cards/back.webp',
   '/cards/joker.webp',
   '/fonts/plex-arabic-400.woff2',

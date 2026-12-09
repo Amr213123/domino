@@ -74,6 +74,7 @@
     pass:         ['باص', 'Pass'],
     turnOf:       ['الدور على', 'Turn:'],
     noPlayable:   ['معندكش طوبة تنزل', 'You have no playable tile'],
+    waitTurn:     ['استنى دورك', "It's not your turn yet"],
     roundEnd:     ['الجولة خلصت', 'Round over'],
     matchEnd:     ['الماتش خلص', 'Match over'],
     nextRound:    ['الجولة اللي بعدها', 'Next round'],
@@ -241,8 +242,11 @@
     offline:      ['العب من غير نت', 'Play offline'],
     offlineOn:    ['وضع من غير نت — بتلعب مع الكمبيوتر', 'Offline mode - playing against the computer'],
     offlineNote:  ['من غير نت؟ العب مع الكمبيوتر على طول', 'No connection? Play against the computer'],
-    offlineNow:   ['مفيش نت دلوقتي — تقدر تلعب مع الكمبيوتر، والأونلاين هيرجع لما النت يرجع', 'No connection right now - play against the computer; online returns with the network'],
+    offlineNow:   ['مفيش نت — تقدر تلعب مع الكمبيوتر', 'No connection - you can play against the computer'],
     needNet:      ['الحاجة دي محتاجة نت', 'That needs a connection'],
+    offlineWhy:   ['مفيش نت، فالغرف محتاجة اتصال — فتحنالك لعب مع الكمبيوتر', 'No connection, so rooms need the network - opened a game against the computer instead'],
+    offlineCta:   ['العب مع الكمبيوتر', 'Play against the computer'],
+    offlinePrivateOff: ['الغرف الخاصة محتاجة نت', 'Private rooms need a connection'],
     solo2:        ['٢ لاعبين', '2 players'],
     solo3:        ['٣ لاعبين', '3 players'],
     solo4:        ['٤ لاعبين', '4 players'],
@@ -719,6 +723,13 @@
   /* ---------------- screens ---------------- */
 
   function show(name) {
+    /* a build landed while this player was mid-match: pick it up once they are
+       back on the hub, not in the middle of a hand */
+    if (window.__swReloadPending && name === 'modes') {
+      window.__swReloadPending = false;
+      location.reload();
+      return;
+    }
     state.screen = name;
     var map = {
       login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby',
@@ -1063,6 +1074,17 @@
     toast(t('offlineOn'), false);
   }
 
+  /* a room and a bot both live on the server, so with no network the honest
+     answer is the offline game, not a connection error */
+  function offlineGuard() {
+    if (navigator.onLine) return false;
+    goOffline();
+    var id = (state.mode && E.MODES[state.mode]) ? state.mode : '2p';
+    localStart(id, 'medium');
+    toast(t('offlineWhy'), false);
+    return true;
+  }
+
   function paintOfflineNote() {
     var note = $('offline-note');
     if (!note) return;
@@ -1070,6 +1092,20 @@
     if (txt) txt.textContent = navigator.onLine ? t('offlineNote') : t('offlineNow');
     note.classList.toggle('off', !navigator.onLine);
     note.classList.toggle('hidden', !!navigator.onLine);
+
+    var off = !navigator.onLine;
+    var pub = $('btn-create-public');
+    if (pub) pub.textContent = off ? t('offlineCta') : t('publicRoom');
+    var priv = $('btn-create-private');
+    if (priv) {
+      priv.classList.toggle('hidden', off);
+      priv.textContent = t('privateRoom');
+    }
+    var join = $('btn-join');
+    if (join) {
+      join.disabled = off;
+      join.textContent = off ? t('offlinePrivateOff') : t('enter');
+    }
   }
 
   /* ---------------- reconnect ---------------- */
@@ -2267,11 +2303,15 @@
     g.hand.forEach(function (tile) {
       var ends = endsOf(tile.id);
       var playable = myTurn && ends.length > 0;
-      var cls = playable ? 'playable' : (myTurn ? 'dead' : '');
+      var cls = playable ? 'playable' : (myTurn ? 'dead' : 'off');
       if (state.selected === tile.id) cls += ' sel';
       var node = tileEl(tile, false, cls);
       if (playable) {
         node.addEventListener('click', function () { onTileTap(tile.id, ends); });
+      } else if (!myTurn) {
+        /* an off-turn hand looked exactly like a playable one and taps did
+           nothing at all, so it says whose turn it is instead of staying silent */
+        node.addEventListener('click', function () { toast(t('waitTurn')); });
       }
       hand.appendChild(node);
     });
@@ -4826,13 +4866,15 @@
 
     $('btn-back-modes').addEventListener('click', function () { show('modes'); });
     $('btn-create-public').addEventListener('click', function () {
-      if (state.offline || !navigator.onLine) { toast(t('needNet'), true); return; }
+      if (offlineGuard()) return;
       if (!send({ t: 'create', mode: state.mode, private: false })) toast(t('errConn'), true);
     });
     $('btn-create-private').addEventListener('click', function () {
+      if (offlineGuard()) return;
       if (!send({ t: 'create', mode: state.mode, private: true })) toast(t('errConn'), true);
     });
     $('btn-join').addEventListener('click', function () {
+      if (offlineGuard()) return;
       var code = $('join-code').value.trim().toUpperCase();
       if (!code) return;
       if (!send({ t: 'join', code: code })) toast(t('errConn'), true);
@@ -5090,6 +5132,19 @@
     window.__pts = { add: addPoints, store: pointsStore, open: openPoints };
     window.__local = { start: localStart, act: localAct, state: function () { return state.local; } };
     if ('serviceWorker' in navigator) {
+      /* a new build takes over the moment it is deployed; the open page reloads
+         itself once so it is not running last release's code. A live match is
+         left alone: it reloads when the player comes back to the hub. */
+      /* only a page that was already controlled is reloaded: on a first visit
+         there is nothing stale to replace, and reloading would eat the login */
+      var hadController = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadController) { hadController = true; return; }
+        if (window.__swTookOver) return;
+        window.__swTookOver = true;
+        if (state.screen === 'room') { window.__swReloadPending = true; return; }
+        location.reload();
+      });
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('/sw.js').catch(function () {});
       });

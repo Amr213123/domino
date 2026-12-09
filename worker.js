@@ -182,6 +182,11 @@ async function derive(password, salt, iterations) {
 const NAME_RE = /^[\p{L}\p{N}_]{3,18}$/u;
 const GUEST_PREFIX = 'ضيف';
 
+/* the one place the build is named. It is stamped into the asset query strings
+   in index.html and into the service worker's cache name when those files are
+   served, so a deploy cannot leave the two out of step by hand. */
+const BUILD = '30';
+
 /* ---------------- worker entry ---------------- */
 
 export default {
@@ -218,9 +223,15 @@ export default {
 
     if (path.indexOf('/api/') === 0) {
       const body = request.method === 'POST' ? await request.text() : undefined;
+      /* never let a client hand us an internal header: the account object
+         trusts x-user on the social socket, so it has to be stripped here */
+      const fwd = new Headers(request.headers);
+      fwd.delete('x-user');
+      fwd.delete('x-internal');
+      fwd.delete('x-admin');
       const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
         'https://users' + path.slice(4) + url.search,
-        { method: request.method, headers: request.headers, body: body }
+        { method: request.method, headers: fwd, body: body }
       );
       return new Response(res.body, {
         status: res.status,
@@ -244,6 +255,23 @@ export default {
       const code = (url.searchParams.get('room') || '').trim().toUpperCase();
       if (code) return env.ROOMS.get(env.ROOMS.idFromName('room:' + code)).fetch(forwarded);
       return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(forwarded);
+    }
+
+    /* the shell is stamped with the build on the way out: the same value goes
+       into every ?v= query and into the service worker's cache name, and none
+       of it is cached, so a returning player cannot keep an old app.js */
+    if (path === '/' || path === '/index.html' || path === '/sw.js') {
+      const res = await env.ASSETS.fetch(request);
+      if (!res.ok) return res;
+      let txt = await res.text();
+      txt = txt.replace(/__BUILD__/g, BUILD).replace(/\?v=[A-Za-z0-9._-]+/g, '?v=' + BUILD);
+      return new Response(txt, {
+        status: 200,
+        headers: {
+          'content-type': path === '/sw.js' ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8',
+          'cache-control': 'no-store'
+        }
+      });
     }
 
     return env.ASSETS.fetch(request);
@@ -425,7 +453,11 @@ export class Users {
 
     if (path === '/social') {
       if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
-      const user = userFrom(request);
+      /* the socket's identity comes from a real session, never from a header:
+         x-user is only ever set by the edge for a token it just verified */
+      const tok = url.searchParams.get('token') || '';
+      const sess = tok ? await this.ctx.storage.get('s:' + tok) : null;
+      const user = (sess && sess.exp > Date.now()) ? String(sess.user) : '';
       if (!user) return new Response('unauthorized', { status: 401 });
       const pair = new WebSocketPair();
       const server = pair[1];
@@ -1582,6 +1614,14 @@ export class Room {
       return;
     }
 
+    /* domino's action names are not welcome in the other three games: a stray
+       one used to reach the domino engine and throw a raw JS error at the player */
+    if (msg.t === 'play' || msg.t === 'draw' || msg.t === 'pass' || msg.t === 'next') {
+      if (gameOf(this.room.mode) !== 'domino') {
+        const e = new Error('wrong-game'); e.code = 'wrong-game'; throw e;
+      }
+    }
+
     switch (msg.t) {
       case 'chat': {
         const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
@@ -1815,6 +1855,12 @@ export class Room {
         }
         this.room.match = createMatch(this.room.mode, this.room.players.map((p) => p.name));
         this.room.phase = 'playing';
+        /* a new match starts its own round counters: carrying them over skipped
+           every round below the previous match's last one and credited the old
+           totals a second time */
+        this.room.roundWins = {};
+        this.room.countedRound = 0;
+        this.room.needReport = false;
         await this.save(); this.broadcast(); await this.updateDirectory();
         await this.scheduleBot();
         return;
@@ -1849,6 +1895,9 @@ export class Room {
         }
         this.room.match = createMatch(this.room.mode, this.room.players.map((p) => p.name));
         this.room.phase = 'playing';
+        this.room.roundWins = {};
+        this.room.countedRound = 0;
+        this.room.needReport = false;
         await this.save(); this.broadcast(); await this.updateDirectory();
         await this.scheduleBot();
         return;
