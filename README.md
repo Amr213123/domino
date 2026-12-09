@@ -297,3 +297,34 @@ HASH
 - للغرفة: `hello`, `chat`, `chatVoice`, `chatReact`, `chatDelete`, `chatAck`, `chatSeen`, `typing`, `mode`, `addBot`, `removeBot`, `start`, `play`, `draw`, `pass`, `next`, `restart`, `leave` ← بيرد `joined`, `state`, `typing`, `error`.
 
 السيرفر هو اللي بيوزع الطوب وبيتحقق من كل حركة، فالكلينت ميقدرش يغش.
+
+## الاختبارات
+
+في تيرمنال: `npm run dev`، وفي تيرمنال تاني:
+
+```bash
+npm test                          # على السيرفر المحلي
+node tests/smoke.mjs https://your-url.workers.dev   # على أي نسخة منشورة
+```
+
+`tests/smoke.mjs` مش محتاج أي مكتبات زيادة. بيغطي: صحة السيرفر، تسجيل حساب، اسم محجوز،
+كلمة سر قصيرة، كلمة سر غلط، تسجيل الدخول والجلسة، إن رد استرجاع كلمة السر واحد
+سواء الإيميل موجود أو لأ، والرد الصريح لما مرسل الإيميل مش متظبط، وتوكن استرجاع غلط،
+وبعدين لاعبين بيفتحوا غرفة ويبدأوا ماتش ويلعبوا نقلة، وأخيرًا إن الشات بيوقف السبام.
+النتيجة المتوقعة آخر سطر: `21 ok, 0 failed`.
+
+الاختبار بيبعت IP وهمي مع كل تشغيل عشان حدود المحاولات ما توقفش الاختبار. لو بتشغّله على
+نسخة فيها `RESEND_KEY` متظبط، سطر "لو المرسل متظبط الطلب بيتبعت" بيتحقق من ده بدل
+سطر "مفيش مرسل إيميل".
+
+## نسخة تجربة (staging)
+
+`wrangler.toml` فيه `[env.staging]` باسم `domino-staging` وبيانات Durable Objects لوحدها:
+
+```bash
+npm run deploy:staging     # npx wrangler deploy --env staging
+npx wrangler dev --env staging
+```
+
+النسخة دي بتشيل نفس الكود بالظبط، وبتنشر على رابط مختلف، فتقدر تجرب قبل ما تنشر الأساسي.
+الأسرار بتتحط لكل نسخة لوحدها: `npx wrangler secret put RESEND_KEY --env staging`.

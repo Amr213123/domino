@@ -75,6 +75,42 @@
     turnOf:       ['الدور على', 'Turn:'],
     noPlayable:   ['معندكش طوبة تنزل', 'You have no playable tile'],
     waitTurn:     ['استنى دورك', "It's not your turn yet"],
+    tapOffline:   ['بحاول أرجع الاتصال… جرّب تاني بعد لحظة', 'Trying to reconnect... try again in a moment'],
+    deadTile:     ['الورقة دي مش بتنفع دلوقتي', 'That tile does not fit right now'],
+    vsPlayers:    ['ضد لاعبين', 'vs players'],
+    errSlow:      ['استنى شوية وجرّب تاني', 'Too many tries - wait a moment'],
+    adminPassTitle:['كلمة سر الإدارة الجديدة', 'New admin password'],
+    adminPassSub: ['الكلمة اللي في الكود بتشتغل مرة واحدة بس. اختار واحدة جديدة، وهتتحفظ على السيرفر', 'The password in the code works once. Pick a new one and it lives on the server'],
+    adminPassOk:  ['كلمة السر اتغيرت', 'Password changed'],
+    save:         ['احفظ', 'Save'],
+    block:        ['بلّك', 'Block'],
+    report:       ['إبلاغ', 'Report'],
+    reportSent:   ['وصلنا الإبلاغ، شكرا', 'Report sent, thanks'],
+    privacy:      ['الخصوصية', 'Privacy'],
+    privacyNote:  ['حسابك وإحصائياتك وماتشاتك محفوظة على السيرفر عشان ترجع تلعب من أي جهاز. مش بنبيعها ولا بنشاركها مع حد. تقدر تمسح الحساب في أي وقت.', 'Your account, stats and matches are stored on the server so you can play from any device. We do not sell or share them. You can delete the account at any time.'],
+    deleteAcc:    ['امسح حسابي', 'Delete my account'],
+    deleteSub:    ['الحساب والماتشات والأصحاب هيتشالوا خلاص. الخطوة دي مش بترجع.', 'The account, matches and friends go for good. This cannot be undone.'],
+    deleteOk:     ['حسابك اتشال', 'Account deleted'],
+    adminLogs:    ['آخر الأخطاء', 'Recent errors'],
+    noLogs:       ['مفيش أخطاء مسجلة', 'No errors logged'],
+    stuckTag:     ['واقفة', 'stuck'],
+    forgot:       ['نسيت كلمة السر؟', 'Forgot your password?'],
+    forgotTitle:  ['استرجاع كلمة السر', 'Reset your password'],
+    forgotSub:    ['اكتب إيميلك وهنبعتلك لينك تعمل بيه كلمة سر جديدة', 'Type your email and we will send you a link to set a new one'],
+    forgotNoMail: ['استرجاع كلمة السر مش متفعّل لسه — الإيميلات مش متظبطة على السيرفر. كلّم اللي مشغّل اللعبة.', 'Password recovery is not set up yet - the mail sender is not configured. Ask whoever runs the game.'],
+    forgotSent:   ['بعتنالك لينك على الإيميل، شوفه', 'We sent a link to your email'],
+    forgotBad:    ['الإيميل ده مش صح', 'That email does not look right'],
+    forgotFail:   ['الإيميل مخرجش. جرّب تاني بعد شوية', 'The mail did not go out. Try again shortly'],
+    resetTitle:   ['كلمة سر جديدة', 'New password'],
+    resetSub:     ['اختار كلمة سر جديدة لحسابك', 'Pick a new password for your account'],
+    resetOk:      ['كلمة السر اتغيرت، سجّل دخول', 'Password changed, sign in'],
+    resetExpired: ['اللينك ده خلص. اطلب واحد جديد', 'This link has expired. Ask for a new one'],
+    emailOpt:     ['إيميل (اختياري — لاسترجاع كلمة السر)', 'Email (optional - for password recovery)'],
+    emailPh:      ['you@example.com', 'you@example.com'],
+    emailSave:    ['حفظ الإيميل', 'Save email'],
+    emailOk:      ['الإيميل اتحفظ', 'Email saved'],
+    signOutAll:   ['خروج من كل الأجهزة', 'Sign out everywhere'],
+    signOutAllOk: ['خرجت من كل الأجهزة التانية', 'Signed out on every other device'],
     roundEnd:     ['الجولة خلصت', 'Round over'],
     matchEnd:     ['الماتش خلص', 'Match over'],
     nextRound:    ['الجولة اللي بعدها', 'Next round'],
@@ -168,6 +204,31 @@
     stDelivered:  ['اتوصلت', 'Delivered'],
     stRead:       ['اتقرأت', 'Read'],
     sysJoin:      ['انضم للغرفة', 'joined the room'],
+    sysAway:      ['ساب الماتش — الدور بيتلعب لوحده', 'left the match - turns play on their own'],
+    sysRename:    ['دخل بحسابه', 'signed in'],
+    tourTitle:    ['البطولة', 'Tournament'],
+    tourSub:      ['كأس دومينو كل نص ساعة — ٨ مقاعد، خروج المغلوب', 'A domino cup every half hour - 8 seats, knockout'],
+    tourEnter:    ['ادخل البطولة', 'Enter the cup'],
+    tourIn:       ['انت مسجّل في البطولة', 'You are in the cup'],
+    tourLeave:    ['انسحب', 'Withdraw'],
+    tourStarts:   ['بيبدأ', 'Starts'],
+    tourFull:     ['المقاعد كملت', 'The cup is full'],
+    tourPrizes:   ['الجوايز', 'Prizes'],
+    tourBracket:  ['الجدول', 'Bracket'],
+    tourEmpty:    ['مفيش بطولة مفتوحة دلوقتي — اللي جاية قريب', 'No open cup right now'],
+    tourChampion: ['الكأس عند', 'Cup holder'],
+    tourSeats:    ['المقاعد', 'Seats'],
+    tourOf:       ['من', 'of'],
+    tourJoin:     ['ادخل الماتش', 'Enter your match'],
+    tourRound:    ['دور', 'Round'],
+    tourWonToast: ['كسبت', 'You won'],
+    sysHost:      ['بقى صاحب الغرفة', 'is now the host'],
+    kickTitle:    ['أشيل اللاعب؟', 'Remove the player?'],
+    kickSub:      ['هيخرج من الغرفة، وتقدر تدخل مكانه', 'They leave the room and the seat frees up'],
+    kickYes:      ['شيله', 'Remove'],
+    kickAway:     ['غايب', 'away'],
+    onlyLobby:    ['مش قبل ما الماتش يبدأ', 'Only before the match starts'],
+    cupLbl:       ['الكؤوس', 'Cups'],
     sysLeave:     ['خرج من الغرفة', 'left the room'],
     sysKick:      ['اتطرد من الغرفة', 'was removed from the room'],
     sysJoinYou:   ['انت انضميت للغرفة', 'You joined the room'],
@@ -311,6 +372,7 @@
     yourRank:     ['ترتيبك', 'Your rank'],
     notRanked:    ['لسه مش على اللوحة', 'Not on the board yet'],
     winsShort:    ['كسب', 'won'],
+    ofWord:       ['من', 'of'],
     removeLbl:    ['شيل', 'Remove'],
     friendReqSent:['الطلب اتبعت', 'Request sent'],
     errNoUser:    ['مفيش حد بالاسم ده', 'No player with that username'],
@@ -626,7 +688,8 @@
       badname: 'errBadName', shortpass: 'errShortPass', taken: 'errTaken',
       badlogin: 'errBadLogin', offline: 'errOffline', 'no-room': 'errNoRoom',
       'room-started': 'errStarted', 'room-full': 'errFull', auth: 'errAuth',
-      'not-host': 'errNotHost', 'not-enough': 'errNotEnough',
+      'not-host': 'errNotHost', 'not-enough': 'errNotEnough', 'only-lobby': 'onlyLobby',
+      slowdown: 'errSlow',
       forbidden: 'adminOnly', kicked: 'errKicked'
     };
     if (map[code]) return t(map[code]);
@@ -734,7 +797,8 @@
     var map = {
       login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby',
       room: 'screen-room', admin: 'screen-admin',
-      profile: 'screen-profile', friends: 'screen-friends', board: 'screen-board'
+      profile: 'screen-profile', friends: 'screen-friends', board: 'screen-board',
+      tour: 'screen-tour'
     };
     Object.keys(map).forEach(function (k) {
       var node = $(map[k]);
@@ -775,7 +839,7 @@
     });
   }
 
-  function signedIn(token, user, admin) {
+  function signedIn(token, user, admin, mustChange) {
     state.token = token;
     state.user = user;
     state.admin = !!admin;
@@ -791,10 +855,14 @@
     setAuthMsg('');
     connectLobby();
     socialStart();
+    var rst = new URLSearchParams(location.search).get('reset');
+    if (rst) setTimeout(function () { openReset(rst); }, 900);
     var deep = new URLSearchParams(location.search).get('room');
     if (deep) state.pendingRoom = deep.trim().toUpperCase();
     show('modes');
     paintOfflineNote();
+    /* the password that ships in the repo is good for one sign-in only */
+    if (mustChange) setTimeout(openAdminPass, 700);
   }
 
   function passOk(p) {
@@ -814,7 +882,7 @@
     authBusy(true);
     api('/login', { username: user, password: pass }).then(function (r) {
       authBusy(false);
-      if (r.ok) signedIn(r.token, r.username, r.admin);
+      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -826,9 +894,10 @@
     if (!passOk(pass)) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
     authBusy(true);
-    api('/signup', { username: user, password: pass }).then(function (r) {
+    var eml = $('signup-email') ? String($('signup-email').value || '').trim() : '';
+    api('/signup', { username: user, password: pass, email: eml }).then(function (r) {
       authBusy(false);
-      if (r.ok) signedIn(r.token, r.username, r.admin);
+      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -853,6 +922,59 @@
       if (roomCode) state.pendingRoom = roomCode;
       signedIn(r.token, r.username, false);
       toast(t('guestHi'));
+    });
+  }
+
+  /* ---------------- password recovery ---------------- */
+
+  function openForgot() {
+    api('/reset/status').then(function (st) {
+      /* no mail sender means no address is accepted at all: an honest "not yet"
+         beats a player waiting for a mail that was never sent */
+      if (!st || !st.ok || !st.ready) {
+        openInfo(t('forgotTitle'), function (body) {
+          body.appendChild(el('div', 'fld-sub', t('forgotNoMail')));
+        });
+        return;
+      }
+      openInfo(t('forgotTitle'), function (body) {
+        body.appendChild(el('div', 'fld-sub', t('forgotSub')));
+        var em = el('input', 'inp');
+        em.type = 'email';
+        em.autocomplete = 'email';
+        em.placeholder = t('emailPh');
+        body.appendChild(em);
+        body.appendChild(btn(t('send'), 'btn gold block', function () {
+          api('/reset/ask', { email: String(em.value || '').trim(), origin: location.origin }).then(function (r) {
+            if (r && r.ok) { closeInfo(); toast(t('forgotSent')); return; }
+            if (r && r.error === 'no-mailer') { closeInfo(); toast(t('forgotNoMail'), true); return; }
+            if (r && r.error === 'bademail') { toast(t('forgotBad'), true); return; }
+            toast(t('forgotFail'), true);
+          });
+        }));
+      });
+    });
+  }
+
+  function openReset(token) {
+    api('/reset/check?token=' + encodeURIComponent(token)).then(function (r) {
+      if (!r || !r.ok) {
+        openInfo(t('resetTitle'), function (body) { body.appendChild(el('div', 'fld-sub', t('resetExpired'))); });
+        return;
+      }
+      openInfo(t('resetTitle'), function (body) {
+        body.appendChild(el('div', 'fld-sub', t('resetSub')));
+        var pw = el('input', 'inp');
+        pw.type = 'password';
+        pw.autocomplete = 'new-password';
+        body.appendChild(pw);
+        body.appendChild(btn(t('save'), 'btn gold block', function () {
+          api('/reset/set', { token: token, password: String(pw.value || '') }).then(function (r2) {
+            if (r2 && r2.ok) { closeInfo(); toast(t('resetOk')); return; }
+            toast(errText(r2 && r2.error), true);
+          });
+        }));
+      });
     });
   }
 
@@ -892,7 +1014,12 @@
             if ($('user-name')) $('user-name').textContent = r.username;
             closeInfo();
             toast(t('claimDone'));
+            /* the seat in an open room and the social socket both follow the
+               new account, so nothing keeps the old guest name */
+            if (state.roomCode) { try { send({ t: 'identify', token: r.token }); } catch (e) {} }
+            if (Social.ws) { try { Social.ws.close(); } catch (e) {} Social.ws = null; }
             socialLoad();
+            socialOpen();
             return;
           }
           toast(r && r.error === 'taken' ? t('claimTaken') : t('errAuth'), true);
@@ -916,7 +1043,7 @@
     if (!token && deepRoom) { guestStart(deepRoom); return; }
     if (!token) { show('login'); return; }
     api('/verify?token=' + encodeURIComponent(token)).then(function (r) {
-      if (r && r.ok) signedIn(token, r.username, r.admin);
+      if (r && r.ok) signedIn(token, r.username, r.admin, r.mustChange);
       else {
         try { localStorage.removeItem('domino.token'); localStorage.removeItem('domino.user'); } catch (e) {}
         show('login');
@@ -1467,10 +1594,17 @@
     };
   }
 
+  var lastDeadTap = 0;
   function send(msg) {
     if (state.ws && state.ws.readyState === 1) {
       state.ws.send(JSON.stringify(msg));
       return true;
+    }
+    /* nothing reached the server: say it instead of leaving the tap unanswered */
+    var now = Date.now();
+    if (now - lastDeadTap > 2500) {
+      lastDeadTap = now;
+      toast(t('tapOffline'), true);
     }
     return false;
   }
@@ -1512,6 +1646,20 @@
         state.pendingCreate = null;
         joinRoom(msg.code, msg.create);
         show('room');
+        return;
+      case 'kicked':
+        if (msg.name === state.user) {
+          toast(t('errKicked'), true);
+          leaveRoom();
+        } else {
+          toast((msg.name || '') + ' ' + t('sysKick'));
+        }
+        return;
+      case 'renamed':
+        if (state.user === msg.from) {
+          state.user = msg.to;
+          if ($('user-name')) $('user-name').textContent = msg.to;
+        }
         return;
       case 'joined':
         state.roomCode = msg.code;
@@ -2032,6 +2180,16 @@
     return g.phase === 'playing' || g.phase === 'draw' || g.phase === 'discard';
   }
 
+  function askKick(name) {
+    openInfo(t('kickTitle'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('kickSub')));
+      body.appendChild(btn(t('kickYes'), 'btn danger block', function () {
+        send({ t: 'kick', name: name });
+        closeInfo();
+      }));
+    });
+  }
+
   function renderPlayers() {
     var row = $('players-row');
     clear(row);
@@ -2065,7 +2223,20 @@
         if (v !== undefined) sc = v;
       }
       col.appendChild(el('span', 'pscore', n(sc) + ' ' + t('points')));
+      if (!p.isBot && p.connected === false) nameRow.appendChild(el('span', 'away-tag', t('kickAway')));
       item.appendChild(col);
+      /* the host can free a seat: anyone before the match, a dead seat any time */
+      if (room.host === state.user && !p.isBot && p.name !== state.user &&
+          (room.phase === 'lobby' || p.connected === false)) {
+        var kx = el('button', 'kickx room-kick', '×');
+        kx.type = 'button';
+        kx.title = t('kickYes');
+        kx.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          askKick(p.name);
+        });
+        item.appendChild(kx);
+      }
       row.appendChild(item);
     });
     row.appendChild(el('span', 'mode-chip', modeNameOf(room.mode, state.lang)));
@@ -2312,6 +2483,9 @@
         /* an off-turn hand looked exactly like a playable one and taps did
            nothing at all, so it says whose turn it is instead of staying silent */
         node.addEventListener('click', function () { toast(t('waitTurn')); });
+      } else {
+        /* my turn, but the tile fits nowhere: it says so rather than nothing */
+        node.addEventListener('click', function () { toast(t('deadTile'), true); });
       }
       hand.appendChild(node);
     });
@@ -3230,11 +3404,63 @@
     return n(d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()));
   }
 
+  function askDelete() {
+    openInfo(t('deleteAcc'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('deleteSub')));
+      var pw = el('input', 'inp');
+      pw.type = 'password';
+      pw.autocomplete = 'current-password';
+      if (!state.guest) body.appendChild(pw);
+      body.appendChild(btn(t('deleteAcc'), 'btn danger block', function () {
+        api('/delete', { token: state.token, password: String(pw.value || '') }).then(function (r) {
+          if (r && r.ok) {
+            closeInfo();
+            toast(t('deleteOk'));
+            try { localStorage.clear(); } catch (e) {}
+            setTimeout(function () { location.reload(); }, 900);
+            return;
+          }
+          toast(errText(r && r.error), true);
+        });
+      }));
+    });
+  }
+
+  function openAdminPass() {
+    openInfo(t('adminPassTitle'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('adminPassSub')));
+      var pw = el('input', 'inp');
+      pw.id = 'admin-pass';
+      pw.type = 'password';
+      pw.autocomplete = 'new-password';
+      body.appendChild(pw);
+      body.appendChild(btn(t('save'), 'btn gold block', function () {
+        api('/pass', { token: state.token, password: String(pw.value || '') }).then(function (r) {
+          if (r && r.ok) { closeInfo(); toast(t('adminPassOk')); return; }
+          toast(errText(r && r.error), true);
+        });
+      }));
+    });
+  }
+
+  function signOutAll() {
+    api('/logout-all', { token: state.token }).then(function (r) {
+      if (r && r.ok) { toast(t('signOutAllOk') + (r.signedOut ? ' (' + n(r.signedOut) + ')' : '')); return; }
+      toast(errText(r && r.error), true);
+    });
+  }
+
   function openAdmin() {
     if (!state.admin) { toast(t('adminOnly'), true); return; }
     if (state.screen !== 'admin') state.adminFrom = state.screen;
     show('admin');
     loadAdmin();
+    var tools = $('admin-tools');
+    if (tools && !tools.getAttribute('data-built')) {
+      tools.setAttribute('data-built', '1');
+      tools.appendChild(btn(t('adminPassTitle'), 'btn ghost small', openAdminPass));
+      tools.appendChild(btn(t('signOutAll'), 'btn ghost small', signOutAll));
+    }
   }
 
   function loadAdmin() {
@@ -3245,6 +3471,26 @@
     });
     api('/admin/users' + q).then(function (r) {
       renderAdminUsers(r && r.users ? r.users : []);
+    });
+    api('/admin/logs' + q).then(function (r) {
+      renderAdminLogs(r && r.logs ? r.logs : []);
+    });
+  }
+
+  function renderAdminLogs(logs) {
+    var box = $('admin-logs');
+    if (!box) return;
+    clear(box);
+    if (!logs.length) { box.appendChild(el('div', 'admin-empty', t('noLogs'))); return; }
+    logs.forEach(function (g) {
+      var row = el('div', 'log-row');
+      var when = new Date(g.at);
+      row.appendChild(el('span', 'log-time', (when.getHours() < 10 ? '0' : '') + when.getHours() + ':' +
+        (when.getMinutes() < 10 ? '0' : '') + when.getMinutes()));
+      row.appendChild(el('span', 'log-kind', g.kind || ''));
+      if (g.n && g.n > 1) row.appendChild(el('span', 'log-n', '×' + g.n));
+      row.appendChild(el('span', 'log-msg', (g.room ? g.room + ' · ' : '') + (g.msg || '')));
+      box.appendChild(row);
     });
   }
 
@@ -3333,6 +3579,9 @@
     if (m.sys === 'join') return self ? t('sysJoinYou') : (m.who || '') + ' ' + t('sysJoin');
     if (m.sys === 'leave') return self ? t('sysLeaveYou') : (m.who || '') + ' ' + t('sysLeave');
     if (m.sys === 'kick') return self ? t('sysKickYou') : (m.who || '') + ' ' + t('sysKick');
+    if (m.sys === 'away') return (m.who || '') + ' ' + t('sysAway');
+    if (m.sys === 'rename') return (m.who || '') + ' ' + t('sysRename');
+    if (m.sys === 'host') return (m.who || '') + ' ' + t('sysHost');
     return m.who || '';
   }
 
@@ -3549,6 +3798,22 @@
         b.type = 'button';
         b.addEventListener('click', function () { toggleMute(p.name); });
         row.appendChild(b);
+        var bl = el('button', 'mem-mute' + (state.muted[p.name] ? ' on' : ''), t('block'));
+        bl.type = 'button';
+        bl.addEventListener('click', function () {
+          api('/block', { token: state.token, name: p.name, off: !!state.muted[p.name] }).then(function () {
+            toggleMute(p.name);
+          });
+        });
+        row.appendChild(bl);
+        var rp = el('button', 'mem-mute', t('report'));
+        rp.type = 'button';
+        rp.addEventListener('click', function () {
+          api('/report', { token: state.token, name: p.name, reason: 'room' }).then(function (r2) {
+            toast(r2 && r2.ok ? t('reportSent') : errText(r2 && r2.error), !(r2 && r2.ok));
+          });
+        });
+        row.appendChild(rp);
         var vr = el('input', 'mem-vol');
         vr.type = 'range';
         vr.min = '0'; vr.max = '100'; vr.step = '5';
@@ -4283,6 +4548,16 @@
       renderFriends();
       return;
     }
+    if (m.t === 'tourMatch') {
+      showInvite({ code: m.code, mode: '2p', fromName: m.opp || '', tour: true, opened: true });
+      if (state.screen === 'tour') loadTour();
+      return;
+    }
+    if (m.t === 'tourWon') {
+      toast(t('tourWonToast') + ' ' + (m.name || ''));
+      socialLoad();
+      return;
+    }
     if (m.t === 'roomOpen') {
       showInvite({
         code: m.code, mode: m.mode, from: m.from, fromName: m.name,
@@ -4325,6 +4600,7 @@
       if (!r || !r.ok) return;
       Social.profile = r.profile || null;
       Social.history = r.history || [];
+      (r.blocked || []).forEach(function (nm) { state.muted[nm] = 1; });
       Social.loaded = true;
       paintMe();
       paintSocialBadges();
@@ -4392,6 +4668,102 @@
   }
 
   /* ---- the three screens ---- */
+
+  /* ---------------- the cup ---------------- */
+
+  var Tour = { data: null, busy: false };
+
+  function openTour() {
+    show('tour');
+    loadTour();
+  }
+
+  function loadTour() {
+    var box = $('tour-body');
+    if (!box) return;
+    api('/tour/state?token=' + encodeURIComponent(state.token || '')).then(function (r) {
+      if (!r || !r.ok) { clear(box); box.appendChild(el('div', 'panel soc-empty', t('tourEmpty'))); return; }
+      Tour.data = r;
+      renderTour();
+    });
+  }
+
+  function hm(ms) {
+    var d = new Date(ms);
+    var h = d.getHours(), m = d.getMinutes();
+    return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+  }
+
+  function renderTour() {
+    var box = $('tour-body');
+    if (!box || !Tour.data) return;
+    clear(box);
+    var tr = Tour.data.tour || {};
+
+    var head = el('div', 'panel tour-head');
+    head.appendChild(el('div', 'tour-name', tr.name || t('tourTitle')));
+    var line = el('div', 'tour-line');
+    /* "0 من 8" reads in the right order in Arabic; "0 / 8" flips under RTL */
+    var seats = (tr.entries || []).length + ' ' + t('tourOf') + ' ' + (tr.size || 8);
+    line.appendChild(el('span', 'tour-seats', t('tourSeats') + ' ' + seats));
+    if (tr.state === 'open') line.appendChild(el('span', 'tour-when', t('tourStarts') + ' ' + hm(tr.startAt)));
+    head.appendChild(line);
+    box.appendChild(head);
+
+    if (tr.champion) {
+      var champ = el('div', 'panel tour-champ');
+      champ.appendChild(el('div', 'tc-lbl', t('tourChampion')));
+      champ.appendChild(el('div', 'tc-name', tr.champion.name || ''));
+      box.appendChild(champ);
+    }
+
+    if (tr.state === 'open') {
+      var go = btn(Tour.data.me ? t('tourIn') : t('tourEnter'), 'btn gold block' + (Tour.data.me ? ' on' : ''), function () {
+        if (Tour.busy) return;
+        Tour.busy = true;
+        var path = Tour.data.me ? '/tour/leave' : '/tour/enter';
+        api(path, { token: state.token }).then(function (r) {
+          Tour.busy = false;
+          if (r && r.ok) { Tour.data = r; renderTour(); }
+          else toast(r && r.error === 'full' ? t('tourFull') : t('errAuth'), true);
+        });
+      });
+      box.appendChild(go);
+    }
+
+    var prizes = el('div', 'panel tour-prizes');
+    prizes.appendChild(el('h2', 'soc-sec', t('tourPrizes')));
+    (tr.prizes || []).forEach(function (p) {
+      var row = el('div', 'prize-row');
+      row.appendChild(el('span', 'prize-place', '#' + p.place));
+      var pb = el('div', 'prize-body');
+      pb.appendChild(el('div', 'prize-lbl', p.label));
+      if (p.note) pb.appendChild(el('div', 'prize-note', p.note));
+      row.appendChild(pb);
+      prizes.appendChild(row);
+    });
+    box.appendChild(prizes);
+
+    if ((tr.rounds || []).length) {
+      var br = el('div', 'panel tour-bracket');
+      br.appendChild(el('h2', 'soc-sec', t('tourBracket')));
+      (tr.rounds || []).forEach(function (slots, ri) {
+        br.appendChild(el('div', 'br-round', t('tourRound') + ' ' + (ri + 1)));
+        (slots || []).forEach(function (sl) {
+          if (!sl) return;
+          var row = el('div', 'br-slot');
+          var a = sl.a ? sl.a.name : '—';
+          var b = sl.b ? sl.b.name : '—';
+          row.appendChild(el('span', 'br-a' + (sl.winner && sl.a && sl.winner === sl.a.user ? ' win' : ''), a));
+          row.appendChild(el('span', 'br-v', '×'));
+          row.appendChild(el('span', 'br-b' + (sl.winner && sl.b && sl.winner === sl.b.user ? ' win' : ''), b));
+          if (sl.code) row.appendChild(el('span', 'br-code', sl.code));
+          br.appendChild(row);
+        });
+      });
+      box.appendChild(br);
+    }
+  }
 
   function openProfile() {
     if (!state.token) return;
@@ -4464,6 +4836,10 @@
     stats.appendChild(statTile(t('stMatches'), p.stats.matchesWon));
     stats.appendChild(statTile(t('stRounds'), p.stats.roundsWon));
     stats.appendChild(statTile(t('stBest'), p.stats.best));
+    /* the board only counts matches against people, so the profile says it */
+    stats.appendChild(el('div', 'stat-note',
+      t('vsPlayers') + ': ' + t('winsShort') + ' ' + n(p.stats.hWins || 0) + ' ' +
+      t('ofWord') + ' ' + n(p.stats.hGames || 0) + ' ' + t('stGames')));
     box.appendChild(stats);
 
     /* the daily streak, counted from days that ended with a finished match */
@@ -4473,6 +4849,41 @@
     srow.appendChild(el('div', 'ss-txt', sd.today ? t('streakOn') : t('streakNone')));
     srow.appendChild(el('div', 'ss-lbl', t('streakLbl')));
     box.appendChild(srow);
+
+    if (Social.profile && (Social.profile.cups || []).length) {
+      var cupBox = el('div', 'panel tour-champ');
+      cupBox.appendChild(el('div', 'tc-lbl', t('cupLbl')));
+      Social.profile.cups.forEach(function (c) {
+        var row = el('div', 'cup-row');
+        var ic = el('span', 'cup-ic');
+        ic.innerHTML = '<svg class="i"><use href="#i-trophy"/></svg>';
+        row.appendChild(ic);
+        row.appendChild(el('span', 'cup-name', c.name || t('tourTitle')));
+        cupBox.appendChild(row);
+      });
+      box.appendChild(cupBox);
+    }
+
+    var emBox = el('div', 'panel soc-empty');
+    emBox.appendChild(el('div', 'se-title', t('emailOpt')));
+    var emIn = el('input', 'inp');
+    emIn.type = 'email';
+    emIn.value = p.email || '';
+    emIn.placeholder = t('emailPh');
+    emBox.appendChild(emIn);
+    emBox.appendChild(btn(t('emailSave'), 'btn ghost small', function () {
+      api('/email', { token: state.token, email: String(emIn.value || '').trim() }).then(function (r) {
+        if (r && r.ok) { toast(t('emailOk')); socialLoad(); return; }
+        toast(errText(r && r.error), true);
+      });
+    }));
+    box.appendChild(emBox);
+
+    var pv = el('div', 'panel soc-empty');
+    pv.appendChild(el('div', 'se-title', t('privacy')));
+    pv.appendChild(el('div', 'fld-sub', t('privacyNote')));
+    pv.appendChild(btn(t('deleteAcc'), 'btn ghost small', function () { askDelete(); }));
+    box.appendChild(pv);
 
     box.appendChild(el('h2', 'soc-sec', t('lastMatches')));
     if (!Social.history.length) {
@@ -4779,8 +5190,10 @@
     if ($('ib-name')) $('ib-name').textContent = inv.fromName || inv.from;
     var mode = inv.mode ? modeNameOf(inv.mode, state.lang) : '';
     if ($('ib-sub')) {
-      $('ib-sub').textContent = (inv.opened ? t('openedRoom') : t('invitedYou')) + ' ' +
-        (inv.code || '') + (mode ? ' · ' + mode : '');
+      $('ib-sub').textContent = inv.tour
+        ? t('tourMatchSub') + ' · ' + (inv.code || '')
+        : (inv.opened ? t('openedRoom') : t('invitedYou')) + ' ' +
+          (inv.code || '') + (mode ? ' · ' + mode : '');
     }
     b.classList.remove('hidden');
   }
@@ -4796,7 +5209,7 @@
     if (!inv || !inv.code) return;
     hideInvite();
     if (state.screen === 'room') leaveRoom();
-    joinRoom(String(inv.code).toUpperCase(), null);
+    joinRoom(String(inv.code).toUpperCase(), inv.tour ? { mode: inv.mode || '2p' } : null);
     show('room');
   }
 
@@ -4820,6 +5233,8 @@
     if ($('btn-profile')) $('btn-profile').addEventListener('click', openProfile);
     if ($('btn-friends')) $('btn-friends').addEventListener('click', openFriends);
     if ($('btn-board')) $('btn-board').addEventListener('click', openBoard);
+    if ($('btn-tour')) $('btn-tour').addEventListener('click', openTour);
+    if ($('btn-forgot')) $('btn-forgot').addEventListener('click', openForgot);
     if ($('btn-quickplay')) $('btn-quickplay').addEventListener('click', quickPlay);
     if ($('ib-join')) $('ib-join').addEventListener('click', acceptInvite);
     if ($('ib-x')) $('ib-x').addEventListener('click', hideInvite);
@@ -5145,8 +5560,22 @@
         if (state.screen === 'room') { window.__swReloadPending = true; return; }
         location.reload();
       });
+      /* a phone that keeps the tab open for days still picks up the new build:
+         the worker is asked for an update when the page comes back, and every
+         ten minutes while it stays open */
+      var reg = null;
+      function checkUpdate() {
+        if (!reg || !navigator.onLine) return;
+        try { reg.update(); } catch (e) {}
+      }
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
+        navigator.serviceWorker.register('/sw.js').then(function (r) {
+          reg = r;
+          setInterval(checkUpdate, 10 * 60 * 1000);
+        }).catch(function () {});
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) checkUpdate();
       });
     }
     applyChatMode();

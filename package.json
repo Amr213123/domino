@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node tests/smoke.mjs",
+    "deploy:staging": "wrangler deploy --env staging"
   },
   "engines": {
     "node": ">=18"

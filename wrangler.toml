@@ -25,6 +25,11 @@ class_name = "Room"
 name = "LOBBY"
 class_name = "Lobby"
 
+# البطولة (كأس) = Durable Object واحد
+[[durable_objects.bindings]]
+name = "TOUR"
+class_name = "Tournament"
+
 # v1: الغرف واللوبي (متطبّق خلاص على الـ Worker اللي شغال)
 [[migrations]]
 tag = "v1"
@@ -36,4 +41,55 @@ tag = "v2"
 new_sqlite_classes = ["Users"]
 
 [observability]
+enabled = true
+
+# v3: البطولة
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["Tournament"]
+
+# استرجاع كلمة السر: لازم secret اسمه RESEND_KEY (wrangler secret put RESEND_KEY)
+# ولو الايميل بيتبعت من دومين متأكد، حط المتغير ده في [vars]:
+# MAIL_FROM = "Domino <no-reply@your-domain.com>"
+
+# نسخة تجريبية منفصلة (staging) بنفس الكود وبيانات لوحدها:
+#   npx wrangler deploy --env staging
+# وبتشغّل محليًا بـ: npx wrangler dev --env staging
+[env.staging]
+name = "domino-staging"
+
+[env.staging.assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/", "/index.html", "/sw.js"]
+
+[[env.staging.durable_objects.bindings]]
+name = "USERS"
+class_name = "Users"
+
+[[env.staging.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "Room"
+
+[[env.staging.durable_objects.bindings]]
+name = "LOBBY"
+class_name = "Lobby"
+
+[[env.staging.durable_objects.bindings]]
+name = "TOUR"
+class_name = "Tournament"
+
+[[env.staging.migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room", "Lobby"]
+
+[[env.staging.migrations]]
+tag = "v2"
+new_sqlite_classes = ["Users"]
+
+[[env.staging.migrations]]
+tag = "v3"
+new_sqlite_classes = ["Tournament"]
+
+[env.staging.observability]
 enabled = true

@@ -59,13 +59,32 @@ function matchLive(match) {
   return p !== 'roundEnd' && p !== 'matchEnd';
 }
 
+/* refusals the player causes on purpose: they are answers, not faults */
+const KNOWN_ERRORS = ['auth', 'no-room', 'room-full', 'room-started', 'not-host', 'not-in-room',
+  'not-enough', 'too-many', 'bad-mode', 'wrong-game', 'no-game', 'no-round', 'not-found',
+  'only-lobby', 'slowdown', 'kicked', 'unknown', 'bad'];
+
 const BOT_DELAY_MS = 900;
 const EMPTY_ROOM_MS = 3 * 60 * 1000;
 const RECONNECT_ROOM_MS = 20 * 60 * 1000;   // a room with a running match waits this long for a reconnect
-const OFFLINE_TURN_MS = 30 * 1000;          // then the game keeps moving for an offline player
+const OFFLINE_TURN_MS = 30 * 1000;
+const LOBBY_DROP_MS = 90 * 1000;          // a lobby seat held by someone who left is freed          // then the game keeps moving for an offline player
+/* the cup: one knockout every half hour, eight seats, prizes symbolic for now */
+const TOUR_NAME = 'كأس دومينو';
+const TOUR_MODE = '2p';
+const TOUR_SIZE = 8;
+const TOUR_GAP_MS = 30 * 60 * 1000;
+const TOUR_ROUND_MS = 15 * 60 * 1000;
+const TOUR_PRIZES = [
+  { place: 1, label: 'الكأس', note: 'الكأس بتظهر على بروفايلك', value: '' },
+  { place: 2, label: 'الوصيف', note: 'ميدالية فضية', value: '' },
+  { place: 3, label: 'نصف النهائي', note: 'شارة المركز التالت', value: '' }
+];
+const DIR_MS = 1500;                      // the lobby directory is rebuilt at most this often
 const LOBBY_TTL_MS = 2 * 60 * 60 * 1000;
 const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
-const PBKDF2_ITERATIONS = 10000;
+const PBKDF2_ITERATIONS = 120000;   // stored per account, so old hashes upgrade on next login
+const PBKDF2_LEGACY = 10000;
 
 /* password rule: letters + numbers, at least 6 characters, nothing else */
 const PASS_MIN = 6;
@@ -185,7 +204,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '30';
+const BUILD = '31';
 
 /* ---------------- worker entry ---------------- */
 
@@ -207,6 +226,27 @@ export default {
         const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/admin/users');
         return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
       }
+      if (path === '/api/admin/logs') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/admin/logs');
+        return new Response(res.body, {
+          status: res.status,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        });
+      }
+
+      /* demo/ops: start the open cup now instead of waiting for its time */
+      if (path === '/api/admin/tour') {
+        const res = await env.TOUR.get(env.TOUR.idFromName('tour')).fetch('https://tour/start', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: '{}'
+        });
+        return new Response(res.body, {
+          status: res.status,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        });
+      }
+
       const sub = path === '/api/admin/rooms' ? '/admin/rooms'
         : path === '/api/admin/close' ? '/admin/close'
         : path === '/api/admin/kick' ? '/admin/kick' : '';
@@ -221,6 +261,18 @@ export default {
        able to write stats straight into the account store */
     if (path === '/api/match') return json({ ok: false, error: 'notfound' }, 404);
 
+    if (path.indexOf('/api/tour') === 0) {
+      const body = request.method === 'POST' ? await request.text() : undefined;
+      const res = await env.TOUR.get(env.TOUR.idFromName('tour')).fetch(
+        'https://tour' + path.slice('/api/tour'.length) + url.search,
+        { method: request.method, headers: { 'content-type': 'application/json' }, body: body }
+      );
+      return new Response(res.body, {
+        status: res.status,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+      });
+    }
+
     if (path.indexOf('/api/') === 0) {
       const body = request.method === 'POST' ? await request.text() : undefined;
       /* never let a client hand us an internal header: the account object
@@ -229,6 +281,9 @@ export default {
       fwd.delete('x-user');
       fwd.delete('x-internal');
       fwd.delete('x-admin');
+      fwd.delete('x-ip');
+      /* the edge is the only thing that may say who is calling */
+      fwd.set('x-ip', request.headers.get('cf-connecting-ip') || request.headers.get('x-real-ip') || 'unknown');
       const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
         'https://users' + path.slice(4) + url.search,
         { method: request.method, headers: fwd, body: body }
@@ -278,6 +333,39 @@ export default {
   }
 };
 
+/* one place for the server's own errors: they land in the account store where
+   the admin screen can show them, instead of only in the dashboard */
+async function logErr(env, kind, msg, extra) {
+  try {
+    await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/log', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-internal': '1' },
+      body: JSON.stringify(Object.assign({ kind: kind, msg: String(msg || '').slice(0, 300) }, extra || {}))
+    });
+  } catch (e) { /* logging must never be the reason something fails */ }
+}
+
+/* the only thing that needs a key and a verified domain: password mail */
+async function sendMail(env, to, subject, text, html) {
+  const key = env.RESEND_KEY;
+  if (!key) return { ok: false, error: 'no-mailer' };
+  const from = env.MAIL_FROM || 'Domino <onboarding@resend.dev>';
+  let res;
+  try {
+    /* RESEND_URL only exists so a test can point the sender at a local double */
+    res = await fetch((env.RESEND_URL || 'https://api.resend.com') + '/emails', {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
+      body: JSON.stringify({ from: from, to: [to], subject: subject, text: text, html: html })
+    });
+  } catch (e) {
+    return { ok: false, error: 'send-failed', detail: 'network' };
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) return { ok: false, error: 'send-failed', detail: (data && data.message) || String(res.status) };
+  return { ok: true, id: (data && data.id) || '' };
+}
+
 async function verifyToken(env, token) {
   if (!token) return null;
   const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
@@ -309,17 +397,39 @@ export class Users {
       if (!existing) {
         await this.ctx.storage.put(key, {
           username: ADMIN_USER, salt: ADMIN_SALT, hash: ADMIN_HASH,
-          createdAt: Date.now(), lastSeenAt: 0, isAdmin: true
+          createdAt: Date.now(), lastSeenAt: 0, isAdmin: true, mustChange: true
         });
       } else if (!existing.isAdmin) {
         await this.ctx.storage.put(key, Object.assign({}, existing, { isAdmin: true }));
       }
+      /* the shipped password works once: until the owner sets his own, which
+         then lives in this store instead of in the repo */
+      if (existing && !existing.passSet && !existing.mustChange) {
+        await this.ctx.storage.put(key, Object.assign({}, existing, { mustChange: true }));
+      }
     });
+  }
+
+  /* a fixed-window counter per key: signup, login and guest creation each get
+     their own budget, so one script cannot fill the store or guess passwords */
+  async rate(key, limit, windowMs) {
+    const now = Date.now();
+    const k = 'rl:' + key;
+    const cur = await this.ctx.storage.get(k);
+    if (!cur || cur.reset < now) {
+      await this.ctx.storage.put(k, { n: 1, reset: now + windowMs });
+      return { ok: true };
+    }
+    if (cur.n >= limit) return { ok: false, retry: Math.ceil((cur.reset - now) / 1000) };
+    cur.n += 1;
+    await this.ctx.storage.put(k, cur);
+    return { ok: true };
   }
 
   async fetch(request) {
     const url = new URL(request.url);
     const path = url.pathname;
+    const ip = request.headers.get('x-ip') || 'unknown';
 
     if (path === '/signup' || path === '/login') {
       let body;
@@ -333,6 +443,16 @@ export class Users {
         }
       }
 
+      /* one address may try a handful of times an hour, not hundreds */
+      const lim = path === '/signup'
+        ? await this.rate('signup:' + ip, 6, 60 * 60 * 1000)
+        : await this.rate('login:' + ip, 20, 10 * 60 * 1000);
+      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
+      if (path === '/login') {
+        const ul = await this.rate('login:' + username.toLowerCase(), 10, 15 * 60 * 1000);
+        if (!ul.ok) return json({ ok: false, error: 'slowdown', retry: ul.retry }, 429);
+      }
+
       const key = 'u:' + username.toLowerCase();
       const existing = await this.ctx.storage.get(key);
 
@@ -340,27 +460,42 @@ export class Users {
         if (existing) return json({ ok: false, error: 'taken' }, 409);
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+        const email = String(body.email || '').trim().toLowerCase();
+        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
         await this.ctx.storage.put(key, {
-          username: username, salt: b64(salt), hash: hash,
-          createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false
+          username: username, salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS,
+          createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false, email: email || ''
         });
+        if (email) await this.ctx.storage.put('em:' + email, username);
       } else {
         if (!existing || !existing.salt) return json({ ok: false, error: 'badlogin' }, 401);
-        const hash = await derive(password, unb64(existing.salt), PBKDF2_ITERATIONS);
+        const iter = Number(existing.iter) || PBKDF2_LEGACY;
+        const hash = await derive(password, unb64(existing.salt), iter);
         if (hash !== existing.hash) return json({ ok: false, error: 'badlogin' }, 401);
+        /* an old hash is re-cut at today's cost the first time it is used */
+        if (iter < PBKDF2_ITERATIONS) {
+          const freshSalt = crypto.getRandomValues(new Uint8Array(16));
+          const fresh = await derive(password, freshSalt, PBKDF2_ITERATIONS);
+          await this.ctx.storage.put(key, Object.assign({}, existing, {
+            salt: b64(freshSalt), hash: fresh, iter: PBKDF2_ITERATIONS
+          }));
+        }
       }
 
       const account = await this.ctx.storage.get(key);
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
       await this.ctx.storage.put(key, Object.assign({}, account, { lastSeenAt: Date.now() }));
-      return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin });
+      return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin,
+        mustChange: !!account.mustChange });
     }
 
     /* a player who opened a room link gets a throwaway account and can play
        right away; nothing here needs a password, and the account is flagged so
        it stays out of the leaderboard until it is claimed */
     if (path === '/guest' && request.method === 'POST') {
+      const gl = await this.rate('guest:' + ip, 15, 60 * 60 * 1000);
+      if (!gl.ok) return json({ ok: false, error: 'slowdown', retry: gl.retry }, 429);
       let made = null;
       for (let i = 0; i < 8; i++) {
         const num = 1000 + Math.floor(Math.random() * 9000);
@@ -398,7 +533,8 @@ export class Users {
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const hash = await derive(password, salt, PBKDF2_ITERATIONS);
       const next = Object.assign({}, guest, {
-        username: username, guest: false, salt: b64(salt), hash: hash, createdAt: Date.now()
+        username: username, guest: false, salt: b64(salt), hash: hash,
+        iter: PBKDF2_ITERATIONS, createdAt: Date.now()
       });
       delete next.guest;
       await this.ctx.storage.put(key, next);
@@ -424,7 +560,8 @@ export class Users {
       if (acc && Date.now() - (acc.lastSeenAt || 0) > 60000) {
         await this.ctx.storage.put(key, Object.assign({}, acc, { lastSeenAt: Date.now() }));
       }
-      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin), guest: !!(acc && acc.guest) });
+      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin),
+        guest: !!(acc && acc.guest), mustChange: !!(acc && acc.mustChange) });
     }
 
     if (path === '/admin/users') {
@@ -440,6 +577,234 @@ export class Users {
       }
       out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       return json({ ok: true, users: out });
+    }
+
+    /* the owner sets his own admin password here: it then lives in this store,
+       not in the repo, and the shipped one stops being the way in */
+    if (path === '/pass' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc || !acc.isAdmin) return json({ ok: false, error: 'forbidden' }, 403);
+      const password = String(body.password || '');
+      if (password.length < PASS_MIN || password.length > PASS_MAX || !PASS_RE.test(password)) {
+        return json({ ok: false, error: 'shortpass' }, 400);
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, {
+        salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS, passSet: true, mustChange: false
+      }));
+      return json({ ok: true });
+    }
+
+    if (path === '/email' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      const email = String(body.email || '').trim().toLowerCase();
+      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
+      if (acc.email && acc.email !== email) await this.ctx.storage.delete('em:' + acc.email);
+      if (email) await this.ctx.storage.put('em:' + email, acc.username);
+      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { email: email }));
+      return json({ ok: true, email: email });
+    }
+
+    /* password recovery: one address, one single-use link, thirty minutes */
+    if (path === '/reset/status') {
+      return json({ ok: true, ready: !!this.env.RESEND_KEY, from: this.env.MAIL_FROM || '' });
+    }
+
+    if (path === '/reset/ask' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      /* without a key and a verified domain there is nothing to send, and the
+         player is told that instead of waiting for a mail that never comes */
+      if (!this.env.RESEND_KEY) return json({ ok: false, error: 'no-mailer' }, 503);
+      const email = String(body.email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
+      const lim = await this.rate('reset:' + ip, 5, 60 * 60 * 1000);
+      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
+      const owner = await this.ctx.storage.get('em:' + email);
+      if (!owner) return json({ ok: true, sent: true });
+      const token = randomToken();
+      await this.ctx.storage.put('rst:' + token, { user: String(owner), exp: Date.now() + 30 * 60 * 1000 });
+      const origin = String(body.origin || '').replace(/\/$/, '') || 'https://domino.amrtawfik67.workers.dev';
+      const link = origin + '/?reset=' + token;
+      const text = 'لتعمل كلمة سر جديدة لدومينو، افتح اللينك ده خلال ٣٠ دقيقة:\n' + link + '\n\nلو مش انت اللي طلبت ده، متعملش حاجة.';
+      const html = '<div dir="rtl" style="font-family:system-ui,sans-serif;line-height:1.7">' +
+        '<p>لتعمل كلمة سر جديدة لدومينو، افتح اللينك ده خلال ٣٠ دقيقة:</p>' +
+        '<p><a href="' + link + '">' + link + '</a></p>' +
+        '<p style="opacity:.7">لو مش انت اللي طلبت ده، متعملش حاجة.</p></div>';
+      const sent = await sendMail(this.env, email, 'كلمة سر دومينو الجديدة', text, html);
+      if (!sent.ok) {
+        await this.ctx.storage.delete('rst:' + token);
+        logErr(this.env, 'mail', 'reset mail failed: ' + (sent.detail || ''), { user: '' });
+        return json({ ok: false, error: 'send-failed', detail: sent.detail || '' }, 502);
+      }
+      return json({ ok: true, sent: true });
+    }
+
+    if (path === '/reset/check') {
+      const token = url.searchParams.get('token') || '';
+      const rec = token ? await this.ctx.storage.get('rst:' + token) : null;
+      const ok = !!(rec && rec.exp > Date.now());
+      return json({ ok: ok, user: ok ? rec.user : '' });
+    }
+
+    if (path === '/reset/set' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const token = String(body.token || '');
+      const rec = token ? await this.ctx.storage.get('rst:' + token) : null;
+      if (!rec || rec.exp <= Date.now()) return json({ ok: false, error: 'expired' }, 400);
+      const password = String(body.password || '');
+      if (password.length < PASS_MIN || password.length > PASS_MAX || !PASS_RE.test(password)) {
+        return json({ ok: false, error: 'shortpass' }, 400);
+      }
+      const acc = await this.account(rec.user);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, {
+        salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS, passSet: true, mustChange: false
+      }));
+      await this.ctx.storage.delete('rst:' + token);
+      const sessions = await this.ctx.storage.list({ prefix: 's:' });
+      for (const pair of sessions) {
+        const v = pair[1];
+        if (v && String(v.user).toLowerCase() === acc.username.toLowerCase()) await this.ctx.storage.delete(pair[0]);
+      }
+      return json({ ok: true, username: acc.username });
+    }
+
+    if (path === '/log' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const at = Date.now();
+      /* نفس الخطأ متكرر في دقيقة = سطر واحد بعدّاد، مش ٣٠ سطر */
+      const recent = await this.ctx.storage.list({ prefix: 'log:' });
+      const ringKeys = [...recent.keys()].sort();
+      const lastKey = ringKeys.length ? ringKeys[ringKeys.length - 1] : '';
+      const last = lastKey ? recent.get(lastKey) : null;
+      const sameMsg = String(body.msg || '').slice(0, 300);
+      if (last && last.msg === sameMsg && last.kind === String(body.kind || 'error').slice(0, 30) &&
+          last.room === String(body.room || '').slice(0, 12) && at - last.at < 60000) {
+        await this.ctx.storage.put(lastKey, Object.assign({}, last, { at: at, n: (last.n || 1) + 1 }));
+        return json({ ok: true });
+      }
+      await this.ctx.storage.put('log:' + at + '-' + Math.floor(Math.random() * 1000), {
+        at: at, kind: String(body.kind || 'error').slice(0, 30),
+        msg: sameMsg, n: 1,
+        room: String(body.room || '').slice(0, 12), user: String(body.user || '').slice(0, 40)
+      });
+      /* keep the ring short: the newest 300 lines are enough to see a pattern */
+      const all = await this.ctx.storage.list({ prefix: 'log:' });
+      const keys = [...all.keys()].sort();
+      for (const k of keys.slice(0, Math.max(0, keys.length - 300))) await this.ctx.storage.delete(k);
+      return json({ ok: true });
+    }
+
+    if (path === '/admin/logs') {
+      const all = await this.ctx.storage.list({ prefix: 'log:' });
+      const rows = [];
+      for (const pair of all) rows.push(pair[1]);
+      rows.sort((a, b) => b.at - a.at);
+      return json({ ok: true, logs: rows.slice(0, 100) });
+    }
+
+    /* a report is kept for the admin; nothing is decided automatically */
+    if (path === '/report' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const target = String(body.name || '').trim();
+      if (!target || target.toLowerCase() === who.toLowerCase()) return json({ ok: false, error: 'bad' }, 400);
+      const k = 'rep:' + target.toLowerCase();
+      const list = (await this.ctx.storage.get(k)) || [];
+      list.unshift({ by: who, reason: String(body.reason || '').slice(0, 200), at: Date.now() });
+      await this.ctx.storage.put(k, list.slice(0, 50));
+      return json({ ok: true });
+    }
+
+    /* blocking hides that player's chat from you; it is not a room ban */
+    if (path === '/block' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const target = String(body.name || '').trim().toLowerCase();
+      if (!target || target === who.toLowerCase()) return json({ ok: false, error: 'bad' }, 400);
+      const k = 'blk:' + who.toLowerCase();
+      const map = (await this.ctx.storage.get(k)) || {};
+      if (body.off) delete map[target]; else map[target] = Date.now();
+      await this.ctx.storage.put(k, map);
+      return json({ ok: true, blocked: Object.keys(map) });
+    }
+
+    /* the player deletes their own account: the row, the sessions, the history
+       and their name in other people's friend lists all go */
+    if (path === '/delete' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      if (acc.isAdmin) return json({ ok: false, error: 'forbidden' }, 403);
+      if (!acc.guest) {
+        const iter = Number(acc.iter) || PBKDF2_LEGACY;
+        const hash = await derive(String(body.password || ''), unb64(acc.salt), iter);
+        if (hash !== acc.hash) return json({ ok: false, error: 'badlogin' }, 401);
+      }
+      const low = acc.username.toLowerCase();
+      const sessions = await this.ctx.storage.list({ prefix: 's:' });
+      for (const pair of sessions) {
+        const v = pair[1];
+        if (v && String(v.user).toLowerCase() === low) await this.ctx.storage.delete(pair[0]);
+      }
+      await this.ctx.storage.delete('u:' + low);
+      await this.ctx.storage.delete('h:' + low);
+      await this.ctx.storage.delete('fr:' + low);
+      await this.ctx.storage.delete('blk:' + low);
+      if (acc.email) await this.ctx.storage.delete('em:' + acc.email);
+      /* take the name out of everyone else's lists */
+      const rels = await this.ctx.storage.list({ prefix: 'fr:' });
+      for (const pair of rels) {
+        const v = pair[1] || {};
+        const friends = Array.isArray(v.friends) ? v.friends.filter((x) => String(x).toLowerCase() !== low) : [];
+        const out = Array.isArray(v.out) ? v.out.filter((x) => String(x).toLowerCase() !== low) : [];
+        const inc = Array.isArray(v.in) ? v.in.filter((x) => String(x).toLowerCase() !== low) : [];
+        if (friends.length !== (v.friends || []).length || out.length !== (v.out || []).length || inc.length !== (v.in || []).length) {
+          await this.ctx.storage.put(pair[0], Object.assign({}, v, { friends: friends, out: out, in: inc }));
+        }
+      }
+      return json({ ok: true });
+    }
+
+    /* every other device is signed out */
+    if (path === '/logout-all' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const all = await this.ctx.storage.list({ prefix: 's:' });
+      let n = 0;
+      for (const pair of all) {
+        const v = pair[1];
+        if (v && String(v.user).toLowerCase() === who.toLowerCase() && pair[0] !== 's:' + String(body.token || '')) {
+          await this.ctx.storage.delete(pair[0]);
+          n += 1;
+        }
+      }
+      return json({ ok: true, signedOut: n });
     }
 
     if (path === '/logout') {
@@ -474,10 +839,32 @@ export class Users {
     if (path === '/me') {
       const who = await this.sessionOf(url);
       if (!who) return json({ ok: false, error: 'auth' }, 401);
-      const acc = await this.account(who);
+      let acc = await this.account(who);
       if (!acc) return json({ ok: false, error: 'auth' }, 401);
       const hist = (await this.ctx.storage.get('h:' + who.toLowerCase())) || [];
-      return json({ ok: true, profile: this.profileOf(acc), history: hist.slice(0, HISTORY_KEEP) });
+      /* accounts that played before human-only numbers existed start those at
+         zero; fill them once from the matches still on record so the profile
+         never shows more human matches than matches */
+      const st0 = acc.stats || {};
+      if (!st0.hBack && Number(st0.games) > 0) {
+        let hg = 0, hw = 0;
+        for (const m of hist) {
+          if (Number(m.bots) > 0) continue;
+          if ((m.opp || []).some((o) => o && o.bot)) continue;
+          hg += 1;
+          if (m.won) hw += 1;
+        }
+        const st = Object.assign({}, st0, {
+          hGames: Math.max(Number(st0.hGames) || 0, hg),
+          hWins: Math.max(Number(st0.hWins) || 0, hw),
+          hBack: true
+        });
+        acc = Object.assign({}, acc, { stats: st });
+        await this.ctx.storage.put('u:' + who.toLowerCase(), acc);
+      }
+      const blk = (await this.ctx.storage.get('blk:' + who.toLowerCase())) || {};
+      return json({ ok: true, profile: this.profileOf(acc), history: hist.slice(0, HISTORY_KEEP),
+        blocked: Object.keys(blk) });
     }
 
     if (path === '/profile' && request.method === 'POST') {
@@ -606,8 +993,9 @@ export class Users {
         const st = v.stats || {};
         rows.push({
           name: v.username, displayName: this.dname(v), avatar: v.avatar || '',
-          matchesWon: st.matchesWon || 0, games: st.games || 0,
-          roundsWon: st.roundsWon || 0, best: st.best || 0, admin: !!v.isAdmin
+          matchesWon: st.hWins || 0, games: st.hGames || 0,
+          roundsWon: st.roundsWon || 0, best: st.best || 0, admin: !!v.isAdmin,
+          allWins: st.matchesWon || 0, allGames: st.games || 0
         });
       }
       rows.sort((a, b) => (b.matchesWon - a.matchesWon) || (b.games - a.games) || a.name.localeCompare(b.name));
@@ -621,6 +1009,38 @@ export class Users {
     }
 
     /* a friend just opened a public room: ping the friends who are here now */
+    /* the tournament (and anything else on the server) talks to a player's
+       social socket through here; a browser can never call it */
+    if (path === '/notice' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const to = Array.isArray(body.to) ? body.to.map(String) : [];
+      const msg = body.msg || {};
+      if (!to.length) return json({ ok: true, sent: 0 });
+      let sent = 0;
+      for (const ws of this.ctx.getWebSockets()) {
+        const a = ws.deserializeAttachment() || {};
+        if (to.indexOf(String(a.user)) < 0) continue;
+        wsSend(ws, msg);
+        sent += 1;
+      }
+      return json({ ok: true, sent: sent });
+    }
+
+    if (path === '/cup' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const acc = await this.account(String(body.user || ''));
+      if (!acc) return json({ ok: false, error: 'nouser' }, 404);
+      const cups = Array.isArray(acc.cups) ? acc.cups.slice() : [];
+      cups.unshift({ name: String(body.name || TOUR_NAME), at: Number(body.at) || Date.now() });
+      await this.ctx.storage.put('u:' + acc.username.toLowerCase(),
+        Object.assign({}, acc, { cups: cups.slice(0, 20) }));
+      return json({ ok: true });
+    }
+
     if (path === '/room-open' && request.method === 'POST') {
       if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
       let body = {};
@@ -662,6 +1082,7 @@ export class Users {
       const names = Array.isArray(body.names) ? body.names.map(String) : [];
       const humans = Array.isArray(body.humans) ? body.humans.map(String) : [];
       const botNames = Array.isArray(body.botNames) ? body.botNames.map(String) : [];
+      const bots = Number(body.bots) || botNames.length;
       const seats = (body.seats && typeof body.seats === 'object') ? body.seats : {};
       const teams = !!body.teams;
       const teamOf = Array.isArray(body.teamOf) ? body.teamOf : [];
@@ -686,6 +1107,14 @@ export class Users {
           st.streak = 0;
         }
         st.roundsWon += Number(rounds[h]) || 0;
+        /* numbers a stranger can trust: only all-human matches count on the
+           board, so nobody climbs it by farming the computer */
+        st.hGames = Number(st.hGames) || 0;
+        st.hWins = Number(st.hWins) || 0;
+        if (!bots) {
+          st.hGames += 1;
+          if (won) st.hWins += 1;
+        }
         /* the daily streak counts days with a finished match, not matches */
         const today = dayKey(Date.now());
         const yest = dayKey(Date.now() - 86400000);
@@ -757,8 +1186,11 @@ export class Users {
       },
       stats: {
         games: st.games || 0, roundsWon: st.roundsWon || 0,
-        matchesWon: st.matchesWon || 0, streak: st.streak || 0, best: st.best || 0
-      }
+        matchesWon: st.matchesWon || 0, streak: st.streak || 0, best: st.best || 0,
+        hGames: st.hGames || 0, hWins: st.hWins || 0
+      },
+      cups: Array.isArray(acc.cups) ? acc.cups.slice(0, 12) : [],
+      email: acc.email || ''
     };
   }
 
@@ -939,7 +1371,7 @@ export class Lobby {
       } catch (e) { /* room may already be gone */ }
       delete this.rooms[code];
       await this.ctx.storage.put('rooms', this.rooms);
-      this.broadcast();
+      this.markDirty();
       return json({ ok: true });
     }
 
@@ -964,7 +1396,7 @@ export class Lobby {
       if (body.remove) delete this.rooms[body.remove];
       else if (body.room) this.rooms[body.room.code] = body.room;
       await this.ctx.storage.put('rooms', this.rooms);
-      this.broadcast();
+      this.markDirty();
       return new Response('ok');
     }
 
@@ -979,16 +1411,6 @@ export class Lobby {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  prune() {
-    const now = Date.now();
-    let changed = false;
-    for (const code of Object.keys(this.rooms)) {
-      const r = this.rooms[code];
-      if (!r || now - (r.at || 0) > LOBBY_TTL_MS) { delete this.rooms[code]; changed = true; }
-    }
-    if (changed) this.ctx.storage.put('rooms', this.rooms);
-  }
-
   list() {
     this.prune();
     return Object.values(this.rooms)
@@ -1001,18 +1423,37 @@ export class Lobby {
       }));
   }
 
+  /* a hundred rooms changing state used to mean a hundred fan-outs to every
+     open lobby. The directory is rebuilt at most once per window instead. */
+  markDirty() {
+    if (this.pending) return;
+    this.pending = true;
+    this.ctx.storage.setAlarm(Date.now() + DIR_MS).catch(() => {});
+  }
+
+  async alarm() {
+    this.pending = false;
+    this.broadcast();
+  }
+
   broadcast() {
+    const sockets = this.ctx.getWebSockets();
+    if (!sockets.length) return;
     const msg = JSON.stringify({ t: 'rooms', rooms: this.list() });
-    for (const ws of this.ctx.getWebSockets()) {
+    for (const ws of sockets) {
       try { ws.send(msg); } catch (e) { /* gone */ }
     }
   }
 
   /* drop rooms whose Durable Object is gone, and refresh live details */
   async prune() {
+    const now = Date.now();
+    if (this.lastPrune && now - this.lastPrune < 20000) return this.rooms;
+    this.lastPrune = now;
     let changed = false;
     for (const code of Object.keys(this.rooms)) {
       const cached = this.rooms[code] || {};
+      if (!cached.at || now - cached.at > LOBBY_TTL_MS) { delete this.rooms[code]; changed = true; continue; }
       let live = null;
       try {
         const res = await this.env.ROOMS.get(this.env.ROOMS.idFromName('room:' + code)).fetch('https://room/');
@@ -1158,13 +1599,33 @@ export class Room {
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
 
-  /* admin: remove a player and disconnect them */
-  async kick(name) {
+  /* the host's chair: empty means whoever is here takes it, so a room never
+     freezes because the owner closed the tab */
+  hostGone() {
+    if (!this.room) return true;
+    const h = this.room.players.find((p) => p.name === this.room.host);
+    if (!h) return true;
+    if (h.isBot) return false;
+    return !this.isConnected(h.name);
+  }
+
+  async takeHost(by) {
+    if (!this.room || !by || this.room.host === by) return false;
+    this.room.host = by;
+    this.pushSys('host', by);
+    await this.save();
+    this.broadcast();
+    await this.updateDirectory();
+    return true;
+  }
+
+  /* host or admin: remove a player and disconnect them */
+  async kick(name, by) {
     if (!this.room) return { ok: false, error: 'no-room' };
     const idx = this.room.players.findIndex((p) => p.name === name);
     if (idx < 0) return { ok: false, error: 'not-found' };
     this.room.players.splice(idx, 1);
-    this.pushSys('kick', name, 'admin');
+    this.pushSys('kick', name, by || 'admin');
     await this.trimChat();
     if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
     if (this.room.host === name) {
@@ -1263,6 +1724,14 @@ export class Room {
           target: m.target || m.rounds || 0
         })
       });
+      if (this.room.tour) {
+        const wname = winnerSeat >= 0 ? String(names[winnerSeat] || '') : '';
+        await this.env.TOUR.get(this.env.TOUR.idFromName('tour')).fetch('https://tour/result', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: JSON.stringify({ code: this.room.code, winner: wname, names: names })
+        });
+      }
     } catch (e) { /* the table is already cleared; a lost stat line is not worth an error */ }
   }
 
@@ -1296,6 +1765,56 @@ export class Room {
     }, fields);
     this.room.chat.push(entry);
     return entry;
+  }
+
+  /* a seat changes hands from a guest name to a real account name: the room,
+     the running match, the counters and the chat all follow it, so the player
+     stops looking like a guest in a match they are still playing */
+  async renamePlayer(from, to) {
+    if (!this.room || !from || !to || from === to) return;
+    const p = this.room.players.find((x) => x.name === from);
+    if (!p) return;
+    if (this.room.players.some((x) => x.name === to)) return;
+    p.name = to;
+    if (this.room.host === from) this.room.host = to;
+    const m = this.room.match;
+    if (m) {
+      if (Array.isArray(m.seats)) m.seats.forEach((s2) => { if (s2 && s2.name === from) s2.name = to; });
+      if (Array.isArray(m.names)) m.names = m.names.map((n) => (n === from ? to : n));
+      if (Array.isArray(m.players)) m.players = m.players.map((n) => (n === from ? to : n));
+    }
+    ['roundWins', 'ack', 'seen', 'typing', 'auto'].forEach((k) => {
+      const o = this.room[k];
+      if (o && Object.prototype.hasOwnProperty.call(o, from)) { o[to] = o[from]; delete o[from]; }
+    });
+    if (this.live && Object.prototype.hasOwnProperty.call(this.live, from)) {
+      this.live[to] = this.live[from];
+      delete this.live[from];
+    }
+    (this.room.chat || []).forEach((c) => { if (c.who === from) c.who = to; if (c.by === from) c.by = to; });
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.user === from) {
+        ws.serializeAttachment({ user: to, admin: !!a.admin });
+        wsSend(ws, { t: 'renamed', from: from, to: to });
+      }
+    }
+    this.pushSys('rename', to, from);
+    await this.save();
+    this.broadcast();
+    await this.updateDirectory();
+    await this.scheduleAuto();
+  }
+
+  /* eight lines in twelve seconds is a person; thirty is a script */
+  chatAllowed(name) {
+    const now = Date.now();
+    if (!this.room.chatAt) this.room.chatAt = {};
+    const list = (this.room.chatAt[name] || []).filter((x) => now - x < 12000);
+    if (list.length >= 8) { this.room.chatAt[name] = list; return false; }
+    list.push(now);
+    this.room.chatAt[name] = list;
+    return true;
   }
 
   pushSys(kind, who, by) {
@@ -1372,6 +1891,13 @@ export class Room {
     });
   }
 
+  /* a dead seat is not a full room: the directory and the join check count
+     bots plus people who are actually connected */
+  presentCount() {
+    if (!this.room) return 0;
+    return this.room.players.filter((p) => p.isBot || this.isConnected(p.name)).length;
+  }
+
   summary() {
     const mode = MODES[this.room.mode];
     const humans = this.room.players.filter((p) => !p.isBot);
@@ -1379,8 +1905,9 @@ export class Room {
       code: this.room.code, mode: this.room.mode, host: humans.length ? humans[0].name : '',
       names: this.room.players.map((p) => p.name),
       online: humans.map((p) => ({ name: p.name, on: this.isConnected(p.name) })),
-      count: this.room.players.length, capacity: mode.players,
-      isPrivate: !!this.room.isPrivate, phase: this.room.phase, at: Date.now()
+      count: this.presentCount(), capacity: mode.players,
+      isPrivate: !!this.room.isPrivate, phase: this.room.phase,
+      at: Date.now(), touched: this.room.touchedAt || 0
     };
   }
 
@@ -1510,7 +2037,13 @@ export class Room {
     try {
       await this.handle(ws, msg);
     } catch (e) {
-      wsError(ws, e && e.code ? e.code : 'error', e && e.message ? e.message : '');
+      const code = (e && e.code) ? e.code : 'error';
+      wsError(ws, code, e && e.message ? e.message : '');
+      /* the expected refusals are not errors; anything else is worth a line */
+      if (KNOWN_ERRORS.indexOf(code) < 0) {
+        logErr(this.env, 'room', (msg.t || '?') + ': ' + code + ' ' + (e && e.message ? e.message : ''),
+          { room: this.room ? this.room.code : '', user: (ws.deserializeAttachment() || {}).user || '' });
+      }
     }
   }
 
@@ -1526,11 +2059,26 @@ export class Room {
       await this.ctx.storage.setAlarm(Date.now() + wait);
       return;
     }
+    if (this.room && this.room.host && this.hostGone()) {
+      const next = this.room.players.find((p) => !p.isBot && this.isConnected(p.name));
+      if (next) {
+        this.room.host = next.name;
+        this.pushSys('host', next.name);
+        await this.save();
+        this.broadcast();
+        await this.updateDirectory();
+      }
+    }
     if (this.room && matchLive(this.room.match)) {
       const p = this.room.players[this.room.match.turn];
       if (p && !p.isBot && !this.isConnected(p.name)) {
         await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
       }
+      return;
+    }
+    /* a lobby seat held by someone who is gone is freed for a real player */
+    if (this.room && this.room.phase === 'lobby' && this.room.players.some((p) => !p.isBot && !this.isConnected(p.name))) {
+      await this.ctx.storage.setAlarm(Date.now() + LOBBY_DROP_MS);
     }
   }
 
@@ -1572,6 +2120,18 @@ export class Room {
           touchedAt: Date.now()
         };
         if (!this.room.code) this.room.code = 'ROOM';
+        /* a cup room is stamped from the tournament's own record, never from
+           anything the client sends */
+        try {
+          const tr = await this.env.TOUR.get(this.env.TOUR.idFromName('tour')).fetch(
+            'https://tour/room?code=' + encodeURIComponent(this.room.code)
+          );
+          const td = await tr.json();
+          if (td && td.ok) {
+            this.room.tour = { id: td.tour, round: td.round, slot: td.slot };
+            this.room.isPrivate = true;
+          }
+        } catch (e) { /* not a cup room */ }
         void mode;
       }
 
@@ -1579,7 +2139,7 @@ export class Room {
       let seat = this.room.players.findIndex((p) => p.name === user);
       if (seat < 0) {
         if (this.room.phase !== 'lobby') { const e = new Error('room-started'); e.code = 'room-started'; throw e; }
-        if (this.room.players.length >= MODES[this.room.mode].players) {
+        if (this.presentCount() >= MODES[this.room.mode].players) {
           const e = new Error('room-full'); e.code = 'room-full'; throw e;
         }
         this.room.players.push({ name: user, isBot: false, isAdmin: isAdminUser });
@@ -1607,7 +2167,12 @@ export class Room {
     if (!this.room) { const e = new Error('no-room'); e.code = 'no-room'; throw e; }
     const seat = this.room.players.findIndex((p) => p.name === user);
     if (seat < 0) { const e = new Error('not-in-room'); e.code = 'not-in-room'; throw e; }
-    const isHost = this.room.host === user;
+    let isHost = this.room.host === user;
+    /* the host has gone: the first person to act takes the chair */
+    if (!isHost && this.hostGone()) {
+      await this.takeHost(user);
+      isHost = true;
+    }
 
     if (msg.t.indexOf('tawla_') === 0 || msg.t.indexOf('skru_') === 0 || msg.t.indexOf('konkan_') === 0) {
       await this.gameAction(seat, msg);
@@ -1626,6 +2191,7 @@ export class Room {
       case 'chat': {
         const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
         if (!text) return;
+        if (!this.chatAllowed(user)) { wsSend(ws, { t: 'error', code: 'slowdown' }); return; }
         const ch = msg.ch === 'team' ? 'team' : 'all';
         const team = ch === 'team' ? this.teamIndex(user) : -1;
         if (ch === 'team' && team < 0) return;
@@ -1824,6 +2390,19 @@ export class Room {
         return;
       }
 
+      case 'kick': {
+        const name = String(msg.name || '');
+        const target = this.room.players.find((p) => p.name === name);
+        if (!target || target.isBot || name === user) { const e = new Error('not-found'); e.code = 'not-found'; throw e; }
+        const gone = !this.isConnected(target.name);
+        if (!isHost && !isAdminUser) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
+        /* a live player can only be removed before the match; a dead seat any time */
+        if (!gone && this.room.phase !== 'lobby') { const e = new Error('only-lobby'); e.code = 'only-lobby'; throw e; }
+        const out = await this.kick(name, user);
+        wsSend(ws, { t: 'kicked', name: name, closed: !!out.closed });
+        return;
+      }
+
       case 'mode': {
         if (!isHost || this.room.phase !== 'lobby') { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         const mode = MODES[msg.mode];
@@ -1940,6 +2519,21 @@ export class Room {
         return;
       }
 
+      /* a guest who has just made an account keeps the seat: the new session
+         is verified here, then the seat takes the account's name */
+      case 'identify': {
+        const tok = String(msg.token || '');
+        if (!tok) { const e = new Error('auth'); e.code = 'auth'; throw e; }
+        const res = await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch(
+          'https://users/verify?token=' + encodeURIComponent(tok)
+        );
+        const data = await res.json().catch(() => null);
+        if (!data || !data.ok || !data.username) { const e = new Error('auth'); e.code = 'auth'; throw e; }
+        if (String(data.username) === user) return;
+        await this.renamePlayer(user, String(data.username));
+        return;
+      }
+
       case 'restart': {
         if (!isHost) { const e = new Error('not-host'); e.code = 'not-host'; throw e; }
         this.room.match = null;
@@ -2012,33 +2606,62 @@ export class Room {
     if (p === 'matchEnd') this.room.needReport = true;
   }
 
-  /* ---------- bots ---------- */
+  /* ---------- bots and players who have gone ---------- */
 
-  async scheduleBot() {
-    if (!this.room || !matchLive(this.room.match)) return;
-    const p = this.room.players[this.room.match.turn];
-    if (!p || !p.isBot) return;
-    await this.ctx.storage.setAlarm(Date.now() + BOT_DELAY_MS);
+  /* one automatic turn for a seat. A bot plays its own turn, and an absent
+     player gets the same legal move played for them, so a dropped phone never
+     stops the table for the other seats. */
+  async scheduleAuto() {
+    if (!this.room) return;
+    const m = this.room.match;
+    if (m && matchLive(m)) {
+      const p = this.room.players[m.turn];
+      if (p && p.isBot) { await this.ctx.storage.setAlarm(Date.now() + BOT_DELAY_MS); return; }
+      if (p && !p.isBot && !this.isConnected(p.name)) {
+        await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
+        return;
+      }
+    }
+    /* a round waiting for a tap from a table where everyone has gone */
+    if (m && m.phase === 'roundEnd' && this.allHumansGone()) {
+      await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
+    }
   }
 
-  botMove() {
-    const m = this.room.match;
-    const seat = m.turn;
-    const bot = this.room.players[seat];
-    if (!bot || !bot.isBot) return false;
+  /* kept for every call site that already asks for a bot turn */
+  async scheduleBot() { return this.scheduleAuto(); }
+
+  allHumansGone() {
+    if (!this.room) return false;
+    const humans = (this.room.players || []).filter((p) => !p.isBot);
+    if (!humans.length) return false;
+    return humans.every((p) => !this.isConnected(p.name));
+  }
+
+  nextRoundOf(m) {
     const g = gameOf(m.mode);
+    if (g === 'tawla') return Tawla.nextRound(m);
+    if (g === 'skru') return Skru.nextRound(m);
+    if (g === 'konkan') return Konkan.nextRound(m);
+    return Engine.nextRound(m);
+  }
+
+  autoMove(seat, level) {
+    const m = this.room && this.room.match;
+    if (!m || seat < 0 || !m.seats && !m.names) return false;
+    const g = gameOf(m.mode);
+    const lv = level || 'normal';
     if (g === 'tawla') {
-      try { return Tawla.botStep(m, seat, this.room.botLevel || 'normal'); } catch (e) { return false; }
+      try { return Tawla.botStep(m, seat, lv); } catch (e) { return false; }
     }
     if (g === 'skru') {
-      try { return Skru.botStep(m, seat, this.room.botLevel || 'normal'); } catch (e) { return false; }
+      try { return Skru.botStep(m, seat, lv); } catch (e) { return false; }
     }
     if (g === 'konkan') {
-      /* one bot turn is a list of acts: draw, maybe melds, then a discard */
+      /* one turn is a list of acts: draw, maybe melds, then a discard */
       try {
-        const level = this.room.botLevel || 'normal';
         for (let step = 0; step < 8; step++) {
-          const acts = Konkan.botTurn(m, seat, level);
+          const acts = Konkan.botTurn(m, seat, lv);
           if (!acts || !acts.length) return true;
           for (const a of acts) {
             Konkan.apply(m, seat, a);
@@ -2050,16 +2673,15 @@ export class Room {
       } catch (e) { return false; }
     }
     try {
-      const level = this.room.botLevel || 'normal';
       const hand = m.seats[seat].hand;
       const opts = [];
       hand.forEach((t) => {
         Engine.endsFor(m, t).forEach((end) => opts.push({ tile: t, end: end }));
       });
       if (opts.length) {
-        const pick = level === 'easy'
+        const pick = lv === 'easy'
           ? opts[Math.floor(Math.random() * opts.length)]
-          : this.botPick(m, seat, opts, level);
+          : this.botPick(m, seat, opts, lv);
         Engine.playTile(m, seat, pick.tile.id, pick.end);
       } else if (m.boneyard.length) {
         Engine.drawTile(m, seat);
@@ -2071,6 +2693,14 @@ export class Room {
       try { Engine.passTurn(m, seat); } catch (e2) { /* give up */ }
       return true;
     }
+  }
+
+  botMove() {
+    const m = this.room.match;
+    const seat = m.turn;
+    const bot = this.room.players[seat];
+    if (!bot || !bot.isBot) return false;
+    return this.autoMove(seat, this.room.botLevel || 'normal');
   }
 
   /* normal: dump the heaviest tile but keep a follow-up in hand.
@@ -2107,40 +2737,345 @@ export class Room {
 
   async alarm() {
     if (!this.room) return;
+    const m = this.room.match;
 
-    if (this.room.match && this.room.match.phase === 'playing') {
-      const p = this.room.players[this.room.match.turn];
+    if (m && m.phase === 'playing') {
+      const seat = m.turn;
+      const p = this.room.players[seat];
       if (p && p.isBot) {
         this.botMove();
         this.syncPhase();
         await this.save();
         this.broadcast();
         await this.updateDirectory();
-        await this.scheduleBot();
+        await this.scheduleAuto();
+        return;
+      }
+      /* the grace is over: play one legal turn for the player who is gone */
+      if (p && !p.isBot && !this.isConnected(p.name)) {
+        /* one game turn can be several engine steps (skru draws, then chooses):
+           keep stepping while the turn is still theirs, never one step per alarm */
+        for (let step = 0; step < 8; step++) {
+          this.autoMove(seat, 'normal');
+          const mm = this.room && this.room.match;
+          if (!mm || !matchLive(mm) || mm.turn !== seat) break;
+        }
+        if (!this.room.auto) this.room.auto = {};
+        const n = (this.room.auto[p.name] || 0) + 1;
+        this.room.auto[p.name] = n;
+        if (n === 1) this.pushSys('away', p.name);
+        this.syncPhase();
+        await this.save();
+        this.broadcast();
+        await this.updateDirectory();
+        await this.scheduleAuto();
         return;
       }
     }
 
-    if (this.room.match && this.room.match.phase === 'playing' && gameOf(this.room.match.mode) === 'domino') {
-      const q = this.room.players[this.room.match.turn];
-      if (q && !q.isBot && !this.isConnected(q.name)) {
-        try {
-          if (!Engine.hasPlay(this.room.match, this.room.match.turn)) {
-            if (this.room.match.boneyard.length) Engine.drawTile(this.room.match, this.room.match.turn);
-            else Engine.passTurn(this.room.match, this.room.match.turn);
-          }
-        } catch (e) { /* ignore */ }
-        this.syncPhase();
+    /* nobody is left to press "next round": the server starts it */
+    if (m && m.phase === 'roundEnd' && this.allHumansGone()) {
+      try { this.nextRoundOf(m); } catch (e) { /* the engine refused; leave it */ }
+      this.syncPhase();
+      await this.save();
+      this.broadcast();
+      await this.scheduleAuto();
+      return;
+    }
+
+    if (this.room.phase === 'lobby') {
+      const gone = this.room.players.filter((p) => !p.isBot && !this.isConnected(p.name));
+      if (gone.length) {
+        for (const g of gone) {
+          this.room.players = this.room.players.filter((x) => x.name !== g.name);
+          this.pushSys('leave', g.name);
+        }
+        if (this.hostGone()) {
+          const next = this.room.players.find((p) => !p.isBot);
+          if (next) this.room.host = next.name;
+        }
+        if (!this.room.players.some((p) => !p.isBot)) {
+          await this.destroy();
+          return;
+        }
         await this.save();
         this.broadcast();
-        await this.scheduleBot();
-        await this.ctx.storage.setAlarm(Date.now() + OFFLINE_TURN_MS);
+        await this.updateDirectory();
         return;
       }
     }
 
     if (this.ctx.getWebSockets().length === 0) {
       await this.destroy();
+    }
+  }
+}
+
+/* ============================================================
+   Tournament: one knockout cup, eight seats, rooms made on demand
+   ============================================================ */
+
+export class Tournament {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.t = null;
+    this.ctx.blockConcurrencyWhile(async () => {
+      this.t = (await this.ctx.storage.get('t')) || null;
+    });
+  }
+
+  blank(now) {
+    const startAt = Math.ceil((now + 60000) / TOUR_GAP_MS) * TOUR_GAP_MS;
+    return {
+      id: 'cup-' + startAt, name: TOUR_NAME, mode: TOUR_MODE, size: TOUR_SIZE,
+      startAt: startAt, state: 'open', entries: [], rounds: [], roundEndsAt: 0,
+      champion: null, runnerUp: null, history: []
+    };
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    /* the room asks whether its code belongs to a live cup match */
+    if (path === '/room') {
+      if (!this.t) return json({ ok: false });
+      const hit = this.findSlot(String(url.searchParams.get('code') || '').toUpperCase());
+      if (!hit) return json({ ok: false });
+      return json({ ok: true, tour: this.t.id, round: hit.round, slot: hit.slot, mode: this.t.mode });
+    }
+
+    if (path === '/result' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      await this.ensure();
+      const hit = this.findSlot(String(body.code || '').toUpperCase());
+      if (!hit) return json({ ok: false, error: 'noslot' }, 404);
+      await this.finish(hit.round, hit.slot, String(body.winner || ''));
+      return json({ ok: true });
+    }
+
+    if (path === '/start' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      await this.ensure();
+      const t = this.t;
+      if (t.state !== 'open') return json({ ok: false, error: 'closed' }, 400);
+      if (t.entries.length < 2) return json({ ok: false, error: 'few' }, 400);
+      const tell = [];
+      this.startBracket(Date.now(), tell);
+      await this.ctx.storage.put('t', t);
+      await this.notify(tell);
+      return json({ ok: true, tour: t.id, pairs: tell.length });
+    }
+
+    if (path === '/state') {
+      await this.ensure();
+      const who = await verifyToken(this.env, url.searchParams.get('token') || '');
+      return json(Object.assign({ ok: true }, this.view(who && who.user)));
+    }
+
+    if (path === '/enter' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await verifyToken(this.env, body.token || '');
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      await this.ensure();
+      const t = this.t;
+      if (t.state !== 'open') return json({ ok: false, error: 'closed' }, 400);
+      if (t.entries.length >= t.size) return json({ ok: false, error: 'full' }, 400);
+      if (!t.entries.some((e) => e.user === who.user)) {
+        const me = await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch(
+          'https://users/me?token=' + encodeURIComponent(body.token || '')
+        ).then((r) => r.json()).catch(() => null);
+        const name = (me && me.ok && me.profile && (me.profile.displayName || me.profile.username)) || who.user;
+        t.entries.push({ user: who.user, name: String(name), at: Date.now() });
+        await this.ctx.storage.put('t', t);
+      }
+      return json(Object.assign({ ok: true }, this.view(who.user)));
+    }
+
+    if (path === '/leave' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await verifyToken(this.env, body.token || '');
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      await this.ensure();
+      const t = this.t;
+      if (t.state === 'open') {
+        t.entries = t.entries.filter((e) => e.user !== who.user);
+        await this.ctx.storage.put('t', t);
+      }
+      return json(Object.assign({ ok: true }, this.view(who.user)));
+    }
+
+    return json({ ok: false, error: 'notfound' }, 404);
+  }
+
+  findSlot(code) {
+    if (!code || !this.t) return null;
+    for (let r = 0; r < this.t.rounds.length; r++) {
+      const slots = this.t.rounds[r];
+      for (let i = 0; i < slots.length; i++) {
+        if (slots[i] && slots[i].code === code) return { round: r, slot: i };
+      }
+    }
+    return null;
+  }
+
+  view(who) {
+    const t = this.t || this.blank(Date.now());
+    const entry = who ? t.entries.find((e) => e.user === who) : null;
+    return {
+      tour: {
+        id: t.id, name: t.name, mode: t.mode, size: t.size, state: t.state,
+        startAt: t.startAt, roundEndsAt: t.roundEndsAt || 0,
+        entries: t.entries.map((e) => ({ user: e.user, name: e.name })),
+        rounds: t.rounds, champion: t.champion, runnerUp: t.runnerUp,
+        prizes: TOUR_PRIZES, history: (t.history || []).slice(0, 5)
+      },
+      me: !!entry
+    };
+  }
+
+  /* the clock does the work: a cup starts on its own, a round that runs out of
+     time still advances, and the next cup is posted before this one ends */
+  async ensure() {
+    const now = Date.now();
+    if (!this.t) this.t = this.blank(now);
+    /* a cup that is over makes room for the next one on the clock */
+    if (this.t.state === 'done' && now > (this.t.doneAt || 0) + TOUR_GAP_MS) this.t = this.blank(now);
+    const t = this.t;
+    let changed = false;
+    const tell = [];
+
+    if (t.state === 'open' && now >= t.startAt) {
+      if (t.entries.length >= 2) {
+        this.startBracket(now, tell);
+        changed = true;
+      } else {
+        t.startAt = Math.ceil((now + 60000) / TOUR_GAP_MS) * TOUR_GAP_MS;
+        changed = true;
+      }
+    }
+
+    if (t.state === 'running') {
+      const r = t.rounds.length - 1;
+      const slots = t.rounds[r] || [];
+      const live = slots.filter((s) => s && s.a && s.b && !s.winner);
+      if (live.length && now > (t.roundEndsAt || 0)) {
+        /* the round ran out: the player who was listed first goes through */
+        for (const s of live) { s.winner = s.a.user; s.endedAt = now; s.auto = true; }
+        changed = true;
+      }
+      if (slots.every((s) => !s || s.winner)) {
+        this.nextRound(now, tell);
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      await this.ctx.storage.put('t', t);
+      await this.notify(tell);
+    }
+    return t;
+  }
+
+  startBracket(now, tell) {
+    const t = this.t;
+    const list = t.entries.slice(0, t.size);
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    const slots = [];
+    for (let i = 0; i < list.length; i += 2) {
+      const a = list[i], b = list[i + 1] || null;
+      slots.push(this.slot(0, slots.length, a, b));
+    }
+    t.rounds = [slots];
+    t.state = 'running';
+    t.roundEndsAt = now + TOUR_ROUND_MS;
+    t.champion = null;
+    t.runnerUp = null;
+    for (const s of slots) if (s.b) tell.push(...this.pairMsg(s));
+  }
+
+  slot(round, index, a, b) {
+    return {
+      a: a ? { user: a.user, name: a.name } : null,
+      b: b ? { user: b.user, name: b.name } : null,
+      code: 'T' + (round + 1) + (index + 1) + String(Math.floor(Math.random() * 90) + 10),
+      winner: b ? '' : (a ? a.user : ''),
+      endedAt: 0
+    };
+  }
+
+  /* each player hears their own opponent's name, not the whole pair */
+  pairMsg(s) {
+    const out = [];
+    if (s.a) out.push({ to: [s.a.user], msg: { t: 'tourMatch', code: s.code, opp: s.b ? s.b.name : '', tour: this.t.id } });
+    if (s.b) out.push({ to: [s.b.user], msg: { t: 'tourMatch', code: s.code, opp: s.a ? s.a.name : '', tour: this.t.id } });
+    return out;
+  }
+
+  nextRound(now, tell) {
+    const t = this.t;
+    const r = t.rounds.length - 1;
+    const slots = t.rounds[r];
+    const winners = slots.map((s) => {
+      if (!s) return null;
+      const who = s.winner === (s.a && s.a.user) ? s.a : (s.winner === (s.b && s.b.user) ? s.b : (s.a || s.b));
+      return who || null;
+    }).filter(Boolean);
+    if (winners.length <= 1) {
+      t.state = 'done';
+      t.doneAt = now;
+      t.champion = winners[0] || null;
+      const loser = slots.map((s) => (s && s.winner === (s.a && s.a.user) ? s.b : s.a)).filter(Boolean)[0] || null;
+      t.runnerUp = t.champion ? loser : null;
+      t.history = [{ id: t.id, at: now, champion: t.champion, runnerUp: t.runnerUp }].concat(t.history || []).slice(0, 10);
+      if (t.champion) tell.push({ to: [t.champion.user], msg: { t: 'tourWon', name: t.name, tour: t.id } });
+      return;
+    }
+    const next = [];
+    for (let i = 0; i < winners.length; i += 2) {
+      next.push(this.slot(r + 1, next.length, winners[i], winners[i + 1] || null));
+    }
+    t.rounds.push(next);
+    t.roundEndsAt = now + TOUR_ROUND_MS;
+    for (const s of next) if (s.b) tell.push(...this.pairMsg(s));
+  }
+
+  async finish(round, slotIndex, winner) {
+    const t = this.t;
+    const s = t.rounds[round] && t.rounds[round][slotIndex];
+    if (!s || s.winner) return;
+    const ok = winner && ((s.a && s.a.user === winner) || (s.b && s.b.user === winner));
+    s.winner = ok ? winner : (s.a ? s.a.user : (s.b ? s.b.user : ''));
+    s.endedAt = Date.now();
+    await this.ctx.storage.put('t', t);
+    await this.ensure();
+    if (t.state === 'done' && t.champion) {
+      try {
+        await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/cup', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: JSON.stringify({ user: t.champion.user, name: t.name, at: Date.now() })
+        });
+      } catch (e) { /* the cup still counts in the tournament record */ }
+    }
+  }
+
+  async notify(list) {
+    if (!list || !list.length) return;
+    for (const item of list) {
+      try {
+        await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/notice', {
+          method: 'POST', headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: JSON.stringify(item)
+        });
+      } catch (e) { /* a missing socket is not an error */ }
     }
   }
 }

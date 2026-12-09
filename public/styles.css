@@ -3230,3 +3230,46 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
 
 /* a hand that is not yours to play yet reads as off-turn, not as broken */
 #hand .tile.off { opacity: .5; }
+
+/* ---- the cup ---- */
+.tour-head { padding: 14px 16px; }
+.tour-name { font-weight: 800; font-size: 20px; color: var(--gold, #e0b352); }
+.tour-line { display: flex; gap: 14px; margin-top: 6px; font-size: 13px; opacity: .85; }
+.tour-champ { padding: 14px 16px; text-align: center; }
+.tour-champ .tc-lbl { font-size: 12px; opacity: .7; }
+.tour-champ .tc-name { font-weight: 800; font-size: 18px; color: var(--gold, #e0b352); }
+.tour-prizes, .tour-bracket { padding: 14px 16px; }
+.prize-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.07); }
+.prize-row:first-of-type { border-top: 0; }
+.prize-place { min-width: 28px; font-weight: 800; color: var(--gold, #e0b352); }
+.prize-lbl { font-weight: 700; }
+.prize-note { font-size: 12px; opacity: .7; }
+.br-round { font-size: 12px; opacity: .7; margin: 12px 0 6px; }
+.br-slot { display: flex; gap: 8px; align-items: center; padding: 7px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 14px; }
+.br-a, .br-b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-b { text-align: right; }
+.br-a.win, .br-b.win { font-weight: 800; color: var(--gold, #e0b352); }
+.br-v { opacity: .45; }
+.br-code { font-size: 11px; opacity: .6; letter-spacing: 1px; }
+
+/* ---- a dead seat ---- */
+.away-tag {
+  font-size: 9.5px; font-weight: 700; padding: 1px 5px; border-radius: 6px;
+  background: rgba(226,110,96,.18); color: #f0a79e; margin-inline-start: 4px;
+}
+.room-kick {
+  margin-inline-start: 2px; width: 20px; height: 20px; line-height: 1;
+  border-radius: 50%; font-size: 14px;
+}
+
+/* ---- stat footnote ---- */
+.stat-note { font-size: 11.5px; opacity: .7; margin-top: 6px; }
+
+/* ---- admin: errors and stuck rooms ---- */
+.admin-logs { margin: 10px 0 16px; }
+.log-row { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.07); font-size: 12px; }
+.log-time { opacity: .6; min-width: 40px; }
+.log-kind { color: #f0a79e; min-width: 46px; }
+.log-msg { flex: 1; word-break: break-word; }
+.log-n { color: #f0c46a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.astuck { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(226,110,96,.22); color: #f0a79e; }
