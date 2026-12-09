@@ -94,7 +94,8 @@ async function main() {
 
   const login = await api('/api/login', { username: name, password: pass1 });
   ok('تسجيل الدخول', login.data && login.data.ok === true, JSON.stringify(login.data));
-  const tok = login.data && login.data.token;
+  let tok = login.data && login.data.token;
+  const tokBefore = tok;
 
   const me = await api('/api/me?token=' + encodeURIComponent(tok));
   ok('/api/me بيرجّع نفس الاسم', !!(me.data && me.data.ok && me.data.profile && me.data.profile.username === name),
@@ -103,20 +104,26 @@ async function main() {
   const noTok = await api('/api/me?token=bogus');
   ok('توكن غلط مرفوض', noTok.data && noTok.data.ok === false);
 
-  console.log('استرجاع كلمة السر');
-  const st = await api('/api/reset/status');
-  ok('/api/reset/status بيرد', st.data && st.data.ok === true && typeof st.data.ready === 'boolean', JSON.stringify(st.data));
-  const a1 = await api('/api/reset/ask', { email: 'nobody-' + Math.random().toString(36).slice(2) + '@example.com', origin: BASE });
-  const a2 = await api('/api/reset/ask', { email: 'also-nobody@example.com', origin: BASE });
-  ok('الرد واحد للإيميل المجهول (مفيش تسريب حسابات)', a1.status === a2.status && JSON.stringify(a1.data) === JSON.stringify(a2.data),
-    a1.status + '/' + a2.status + ' ' + JSON.stringify(a1.data) + ' ' + JSON.stringify(a2.data));
-  if (st.data && st.data.ready === false) {
-    ok('لو مفيش مرسل إيميل بيقولها بصراحة', a1.data && a1.data.error === 'no-mailer', JSON.stringify(a1.data));
-  } else {
-    ok('لو المرسل متظبط الطلب بيتبعت', a1.status === 200, JSON.stringify(a1.data));
-  }
-  const badToken = await api('/api/reset/check?token=deadbeef');
-  ok('توكن استرجاع غلط مرفوض', badToken.data && badToken.data.ok === false);
+  console.log('كود الاسترجاع');
+  const rc = signup.data && signup.data.newCode;
+  ok('التسجيل بيرجّع كود استرجاع', typeof rc === 'string' && /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(rc), String(rc));
+  const wrong = await api('/api/recover', { username: name, code: 'ZZZZ-ZZZZ-ZZZZ', password: 'newpass' + pass1 });
+  ok('كود غلط مرفوض', wrong.data && wrong.data.error === 'badcode', JSON.stringify(wrong.data));
+  const shortNew = await api('/api/recover', { username: name, code: rc, password: '12' });
+  ok('كلمة سر جديدة قصيرة مرفوضة', shortNew.data && shortNew.data.error === 'shortpass', JSON.stringify(shortNew.data));
+  const newPass = 'domino' + Math.floor(Math.random() * 900 + 100);
+  const done = await api('/api/recover', { username: name, code: rc, password: newPass });
+  ok('الكود بيغيّر كلمة السر', done.data && done.data.ok === true, JSON.stringify(done.data));
+  ok('بعد التغيير بيطلع كود جديد', !!(done.data && done.data.newCode) && done.data.newCode !== rc, String(done.data && done.data.newCode));
+  const reuse = await api('/api/recover', { username: name, code: rc, password: 'other' + newPass });
+  ok('الكود القديم بطّل يشتغل', reuse.data && reuse.data.error === 'badcode', JSON.stringify(reuse.data));
+  const oldLogin = await api('/api/login', { username: name, password: pass1 });
+  ok('كلمة السر القديمة مرفوضة', oldLogin.data && oldLogin.data.error === 'badlogin', JSON.stringify(oldLogin.data));
+  const newLogin = await api('/api/login', { username: name, password: newPass });
+  ok('كلمة السر الجديدة بتسجل دخول', newLogin.data && newLogin.data.ok === true, JSON.stringify(newLogin.data));
+  const stale = await api('/api/me?token=' + encodeURIComponent(tokBefore));
+  ok('الاسترجاع بيقفل الجلسات القديمة', stale.data && stale.data.ok === false, JSON.stringify(stale.data && stale.data.ok));
+  tok = (newLogin.data && newLogin.data.token) || tok;
 
   console.log('الغرفة واللعب');
   const code = 'S' + Math.random().toString(36).slice(2, 6).toUpperCase();

@@ -169,6 +169,26 @@ function randomCode() {
   return out;
 }
 
+/* a recovery code is the only way back into an account when the password is
+   gone, so it is long, easy to read out, and stored only as a hash */
+const CODE_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const CODE_LEN = 12;
+
+function newRecoveryCode() {
+  const buf = new Uint8Array(CODE_LEN);
+  crypto.getRandomValues(buf);
+  let out = '';
+  for (let i = 0; i < CODE_LEN; i++) {
+    if (i > 0 && i % 4 === 0) out += '-';
+    out += CODE_ALPHA[buf[i] % CODE_ALPHA.length];
+  }
+  return out;
+}
+
+function normCode(v) {
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
 function randomToken() {
   const b = crypto.getRandomValues(new Uint8Array(24));
   let s = '';
@@ -204,7 +224,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '31';
+const BUILD = '31.1';
 
 /* ---------------- worker entry ---------------- */
 
@@ -345,27 +365,6 @@ async function logErr(env, kind, msg, extra) {
   } catch (e) { /* logging must never be the reason something fails */ }
 }
 
-/* the only thing that needs a key and a verified domain: password mail */
-async function sendMail(env, to, subject, text, html) {
-  const key = env.RESEND_KEY;
-  if (!key) return { ok: false, error: 'no-mailer' };
-  const from = env.MAIL_FROM || 'Domino <onboarding@resend.dev>';
-  let res;
-  try {
-    /* RESEND_URL only exists so a test can point the sender at a local double */
-    res = await fetch((env.RESEND_URL || 'https://api.resend.com') + '/emails', {
-      method: 'POST',
-      headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: from, to: [to], subject: subject, text: text, html: html })
-    });
-  } catch (e) {
-    return { ok: false, error: 'send-failed', detail: 'network' };
-  }
-  const data = await res.json().catch(() => null);
-  if (!res.ok) return { ok: false, error: 'send-failed', detail: (data && data.message) || String(res.status) };
-  return { ok: true, id: (data && data.id) || '' };
-}
-
 async function verifyToken(env, token) {
   if (!token) return null;
   const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
@@ -460,13 +459,10 @@ export class Users {
         if (existing) return json({ ok: false, error: 'taken' }, 409);
         const salt = crypto.getRandomValues(new Uint8Array(16));
         const hash = await derive(password, salt, PBKDF2_ITERATIONS);
-        const email = String(body.email || '').trim().toLowerCase();
-        if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
         await this.ctx.storage.put(key, {
           username: username, salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS,
-          createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false, email: email || ''
+          createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false
         });
-        if (email) await this.ctx.storage.put('em:' + email, username);
       } else {
         if (!existing || !existing.salt) return json({ ok: false, error: 'badlogin' }, 401);
         const iter = Number(existing.iter) || PBKDF2_LEGACY;
@@ -482,12 +478,19 @@ export class Users {
         }
       }
 
-      const account = await this.ctx.storage.get(key);
+      let account = await this.ctx.storage.get(key);
+      /* an account from before recovery codes existed gets one now, shown once */
+      let newCode = '';
+      if (!account.guest && !account.rcHash && !account.mustChange) {
+        const made = await this.mintCode(account);
+        account = made.acc;
+        newCode = made.code;
+      }
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
       await this.ctx.storage.put(key, Object.assign({}, account, { lastSeenAt: Date.now() }));
       return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin,
-        mustChange: !!account.mustChange });
+        mustChange: !!account.mustChange, newCode: newCode });
     }
 
     /* a player who opened a room link gets a throwaway account and can play
@@ -545,9 +548,10 @@ export class Users {
       await this.ctx.storage.delete('u:' + who.toLowerCase());
       await this.ctx.storage.delete('h:' + who.toLowerCase());
       await this.ctx.storage.delete('fr:' + who.toLowerCase());
+      const made = await this.mintCode(next);
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: username, exp: Date.now() + SESSION_MS });
-      return json({ ok: true, token: token, username: username });
+      return json({ ok: true, token: token, username: username, newCode: made.code });
     }
 
     if (path === '/verify') {
@@ -560,7 +564,12 @@ export class Users {
       if (acc && Date.now() - (acc.lastSeenAt || 0) > 60000) {
         await this.ctx.storage.put(key, Object.assign({}, acc, { lastSeenAt: Date.now() }));
       }
-      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin),
+      let newCode = '';
+      if (acc && !acc.guest && !acc.rcHash && !acc.mustChange) {
+        const made = await this.mintCode(acc);
+        newCode = made.code;
+      }
+      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin), newCode: newCode,
         guest: !!(acc && acc.guest), mustChange: !!(acc && acc.mustChange) });
     }
 
@@ -594,93 +603,44 @@ export class Users {
       }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const hash = await derive(password, salt, PBKDF2_ITERATIONS);
-      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, {
+      const after = Object.assign({}, acc, {
         salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS, passSet: true, mustChange: false
-      }));
-      return json({ ok: true });
+      });
+      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), after);
+      const made = after.rcHash ? { acc: after, code: '' } : await this.mintCode(after);
+      return json({ ok: true, newCode: made.code });
     }
 
-    if (path === '/email' && request.method === 'POST') {
+    /* username + recovery code sets a new password; the code is single use and
+       a fresh one comes back with the answer */
+    if (path === '/recover' && request.method === 'POST') {
       let body = {};
       try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
-      const who = await this.sessionOf(url, body.token);
-      if (!who) return json({ ok: false, error: 'auth' }, 401);
-      const acc = await this.account(who);
-      if (!acc) return json({ ok: false, error: 'auth' }, 401);
-      const email = String(body.email || '').trim().toLowerCase();
-      if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
-      if (acc.email && acc.email !== email) await this.ctx.storage.delete('em:' + acc.email);
-      if (email) await this.ctx.storage.put('em:' + email, acc.username);
-      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { email: email }));
-      return json({ ok: true, email: email });
-    }
-
-    /* password recovery: one address, one single-use link, thirty minutes */
-    if (path === '/reset/status') {
-      return json({ ok: true, ready: !!this.env.RESEND_KEY, from: this.env.MAIL_FROM || '' });
-    }
-
-    if (path === '/reset/ask' && request.method === 'POST') {
-      let body = {};
-      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
-      /* without a key and a verified domain there is nothing to send, and the
-         player is told that instead of waiting for a mail that never comes */
-      if (!this.env.RESEND_KEY) return json({ ok: false, error: 'no-mailer' }, 503);
-      const email = String(body.email || '').trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'bademail' }, 400);
-      const lim = await this.rate('reset:' + ip, 5, 60 * 60 * 1000);
+      const lim = await this.rate('recover:' + ip, 20, 10 * 60 * 1000);
       if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
-      const owner = await this.ctx.storage.get('em:' + email);
-      if (!owner) return json({ ok: true, sent: true });
-      const token = randomToken();
-      await this.ctx.storage.put('rst:' + token, { user: String(owner), exp: Date.now() + 30 * 60 * 1000 });
-      const origin = String(body.origin || '').replace(/\/$/, '') || 'https://domino.amrtawfik67.workers.dev';
-      const link = origin + '/?reset=' + token;
-      const text = 'لتعمل كلمة سر جديدة لدومينو، افتح اللينك ده خلال ٣٠ دقيقة:\n' + link + '\n\nلو مش انت اللي طلبت ده، متعملش حاجة.';
-      const html = '<div dir="rtl" style="font-family:system-ui,sans-serif;line-height:1.7">' +
-        '<p>لتعمل كلمة سر جديدة لدومينو، افتح اللينك ده خلال ٣٠ دقيقة:</p>' +
-        '<p><a href="' + link + '">' + link + '</a></p>' +
-        '<p style="opacity:.7">لو مش انت اللي طلبت ده، متعملش حاجة.</p></div>';
-      const sent = await sendMail(this.env, email, 'كلمة سر دومينو الجديدة', text, html);
-      if (!sent.ok) {
-        await this.ctx.storage.delete('rst:' + token);
-        logErr(this.env, 'mail', 'reset mail failed: ' + (sent.detail || ''), { user: '' });
-        return json({ ok: false, error: 'send-failed', detail: sent.detail || '' }, 502);
-      }
-      return json({ ok: true, sent: true });
-    }
-
-    if (path === '/reset/check') {
-      const token = url.searchParams.get('token') || '';
-      const rec = token ? await this.ctx.storage.get('rst:' + token) : null;
-      const ok = !!(rec && rec.exp > Date.now());
-      return json({ ok: ok, user: ok ? rec.user : '' });
-    }
-
-    if (path === '/reset/set' && request.method === 'POST') {
-      let body = {};
-      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
-      const token = String(body.token || '');
-      const rec = token ? await this.ctx.storage.get('rst:' + token) : null;
-      if (!rec || rec.exp <= Date.now()) return json({ ok: false, error: 'expired' }, 400);
+      const uname = String(body.username || '').trim().toLowerCase();
+      const ul = await this.rate('rcode:' + uname, 10, 15 * 60 * 1000);
+      if (!ul.ok) return json({ ok: false, error: 'slowdown', retry: ul.retry }, 429);
+      const acc = await this.account(uname);
       const password = String(body.password || '');
+      if (!acc || acc.guest || !acc.rcHash || !acc.rcSalt) return json({ ok: false, error: 'badcode' }, 401);
+      const iter = Number(acc.rcIter) || PBKDF2_ITERATIONS;
+      const got = await derive(normCode(body.code), unb64(acc.rcSalt), iter);
+      if (got !== acc.rcHash) return json({ ok: false, error: 'badcode' }, 401);
       if (password.length < PASS_MIN || password.length > PASS_MAX || !PASS_RE.test(password)) {
         return json({ ok: false, error: 'shortpass' }, 400);
       }
-      const acc = await this.account(rec.user);
-      if (!acc) return json({ ok: false, error: 'auth' }, 401);
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const hash = await derive(password, salt, PBKDF2_ITERATIONS);
-      await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, {
-        salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS, passSet: true, mustChange: false
-      }));
-      await this.ctx.storage.delete('rst:' + token);
       const sessions = await this.ctx.storage.list({ prefix: 's:' });
       for (const pair of sessions) {
         const v = pair[1];
         if (v && String(v.user).toLowerCase() === acc.username.toLowerCase()) await this.ctx.storage.delete(pair[0]);
       }
-      return json({ ok: true, username: acc.username });
+      const made = await this.mintCode(Object.assign({}, acc, {
+        salt: b64(salt), hash: hash, iter: PBKDF2_ITERATIONS, passSet: true, mustChange: false
+      }));
+      return json({ ok: true, username: acc.username, newCode: made.code });
     }
 
     if (path === '/log' && request.method === 'POST') {
@@ -774,7 +734,6 @@ export class Users {
       await this.ctx.storage.delete('h:' + low);
       await this.ctx.storage.delete('fr:' + low);
       await this.ctx.storage.delete('blk:' + low);
-      if (acc.email) await this.ctx.storage.delete('em:' + acc.email);
       /* take the name out of everyone else's lists */
       const rels = await this.ctx.storage.list({ prefix: 'fr:' });
       for (const pair of rels) {
@@ -1152,6 +1111,18 @@ export class Users {
 
   /* ---------- accounts, friends and presence: helpers ---------- */
 
+  /* store a fresh code as a hash and hand the readable one back once */
+  async mintCode(acc) {
+    const code = newRecoveryCode();
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const hash = await derive(normCode(code), salt, PBKDF2_ITERATIONS);
+    const next = Object.assign({}, acc, {
+      rcSalt: b64(salt), rcHash: hash, rcIter: PBKDF2_ITERATIONS, rcAt: Date.now()
+    });
+    await this.ctx.storage.put('u:' + String(next.username).toLowerCase(), next);
+    return { acc: next, code: code };
+  }
+
   async account(name) {
     if (!name) return null;
     return (await this.ctx.storage.get('u:' + String(name).toLowerCase())) || null;
@@ -1189,8 +1160,7 @@ export class Users {
         matchesWon: st.matchesWon || 0, streak: st.streak || 0, best: st.best || 0,
         hGames: st.hGames || 0, hWins: st.hWins || 0
       },
-      cups: Array.isArray(acc.cups) ? acc.cups.slice(0, 12) : [],
-      email: acc.email || ''
+      cups: Array.isArray(acc.cups) ? acc.cups.slice(0, 12) : []
     };
   }
 

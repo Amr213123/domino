@@ -3273,3 +3273,19 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
 .log-msg { flex: 1; word-break: break-word; }
 .log-n { color: #f0c46a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .astuck { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: rgba(226,110,96,.22); color: #f0a79e; }
+
+/* the recovery code is read aloud or copied by hand, so it gets its own line */
+.code-box {
+  margin: 10px 0 12px;
+  padding: 14px 10px;
+  border: 1px solid rgba(240, 196, 106, .45);
+  border-radius: 12px;
+  background: rgba(240, 196, 106, .08);
+  color: #f6d79a;
+  font: 600 20px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 2px;
+  text-align: center;
+  direction: ltr;
+  user-select: all;
+  -webkit-user-select: all;
+}

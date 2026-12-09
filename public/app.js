@@ -96,19 +96,18 @@
     stuckTag:     ['واقفة', 'stuck'],
     forgot:       ['نسيت كلمة السر؟', 'Forgot your password?'],
     forgotTitle:  ['استرجاع كلمة السر', 'Reset your password'],
-    forgotSub:    ['اكتب إيميلك وهنبعتلك لينك تعمل بيه كلمة سر جديدة', 'Type your email and we will send you a link to set a new one'],
-    forgotNoMail: ['استرجاع كلمة السر مش متفعّل لسه — الإيميلات مش متظبطة على السيرفر. كلّم اللي مشغّل اللعبة.', 'Password recovery is not set up yet - the mail sender is not configured. Ask whoever runs the game.'],
-    forgotSent:   ['بعتنالك لينك على الإيميل، شوفه', 'We sent a link to your email'],
-    forgotBad:    ['الإيميل ده مش صح', 'That email does not look right'],
-    forgotFail:   ['الإيميل مخرجش. جرّب تاني بعد شوية', 'The mail did not go out. Try again shortly'],
-    resetTitle:   ['كلمة سر جديدة', 'New password'],
-    resetSub:     ['اختار كلمة سر جديدة لحسابك', 'Pick a new password for your account'],
-    resetOk:      ['كلمة السر اتغيرت، سجّل دخول', 'Password changed, sign in'],
-    resetExpired: ['اللينك ده خلص. اطلب واحد جديد', 'This link has expired. Ask for a new one'],
-    emailOpt:     ['إيميل (اختياري — لاسترجاع كلمة السر)', 'Email (optional - for password recovery)'],
-    emailPh:      ['you@example.com', 'you@example.com'],
-    emailSave:    ['حفظ الإيميل', 'Save email'],
-    emailOk:      ['الإيميل اتحفظ', 'Email saved'],
+    recTitle:     ['استرجاع الحساب', 'Recover your account'],
+    recSub:       ['اكتب اسم المستخدم وكود الاسترجاع، واختار كلمة سر جديدة', 'Type your username and recovery code, then pick a new password'],
+    recUser:      ['اسم المستخدم', 'Username'],
+    recCode:      ['كود الاسترجاع', 'Recovery code'],
+    recPass:      ['كلمة السر الجديدة', 'New password'],
+    recDo:        ['غيّر كلمة السر', 'Change the password'],
+    recBad:       ['الاسم أو الكود مش مظبوط', 'That username or code is not right'],
+    recDone:      ['كلمة السر اتغيرت. سجّل دخول بكلمة السر الجديدة', 'Password changed. Sign in with the new one'],
+    codeTitle:    ['كود الاسترجاع بتاعك', 'Your recovery code'],
+    codeOnce:     ['ده كودك الوحيد للرجوع لحسابك لو نسيت كلمة السر. احفظه في مكان آمن — مش هيتعرض تاني.', 'This is the only way back into your account if you forget the password. Keep it somewhere safe - it will not be shown again.'],
+    codeNewOne:   ['الكود القديم بطّل يشتغل. ده كودك الجديد:', 'The old code no longer works. Here is your new one:'],
+    codeSaved:    ['حفظت الكود', 'I saved it'],
     signOutAll:   ['خروج من كل الأجهزة', 'Sign out everywhere'],
     signOutAllOk: ['خرجت من كل الأجهزة التانية', 'Signed out on every other device'],
     roundEnd:     ['الجولة خلصت', 'Round over'],
@@ -839,7 +838,7 @@
     });
   }
 
-  function signedIn(token, user, admin, mustChange) {
+  function signedIn(token, user, admin, mustChange, newCode) {
     state.token = token;
     state.user = user;
     state.admin = !!admin;
@@ -855,14 +854,13 @@
     setAuthMsg('');
     connectLobby();
     socialStart();
-    var rst = new URLSearchParams(location.search).get('reset');
-    if (rst) setTimeout(function () { openReset(rst); }, 900);
     var deep = new URLSearchParams(location.search).get('room');
     if (deep) state.pendingRoom = deep.trim().toUpperCase();
     show('modes');
     paintOfflineNote();
     /* the password that ships in the repo is good for one sign-in only */
     if (mustChange) setTimeout(openAdminPass, 700);
+    else if (newCode) setTimeout(function () { showCode(newCode); }, 900);
   }
 
   function passOk(p) {
@@ -882,7 +880,7 @@
     authBusy(true);
     api('/login', { username: user, password: pass }).then(function (r) {
       authBusy(false);
-      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange);
+      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange, r.newCode);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -894,10 +892,9 @@
     if (!passOk(pass)) { setAuthMsg(t('errShortPass')); return; }
     setAuthMsg('');
     authBusy(true);
-    var eml = $('signup-email') ? String($('signup-email').value || '').trim() : '';
-    api('/signup', { username: user, password: pass, email: eml }).then(function (r) {
+    api('/signup', { username: user, password: pass }).then(function (r) {
       authBusy(false);
-      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange);
+      if (r.ok) signedIn(r.token, r.username, r.admin, r.mustChange, r.newCode);
       else setAuthMsg(errText(r.error));
     });
   }
@@ -925,58 +922,61 @@
     });
   }
 
-  /* ---------------- password recovery ---------------- */
+  /* ---------------- recovery code ---------------- */
 
-  function openForgot() {
-    api('/reset/status').then(function (st) {
-      /* no mail sender means no address is accepted at all: an honest "not yet"
-         beats a player waiting for a mail that was never sent */
-      if (!st || !st.ok || !st.ready) {
-        openInfo(t('forgotTitle'), function (body) {
-          body.appendChild(el('div', 'fld-sub', t('forgotNoMail')));
+  /* shown once, right after sign-up or a reset: there is no second chance to
+     read it, and the screen says so plainly */
+  function showCode(code, note) {
+    if (!code) return;
+    openInfo(t('codeTitle'), function (body) {
+      if (note) body.appendChild(el('div', 'fld-sub', note));
+      var box = el('div', 'code-box');
+      box.textContent = code;
+      body.appendChild(box);
+      body.appendChild(el('div', 'fld-sub', t('codeOnce')));
+      body.appendChild(btn(t('codeSaved'), 'btn gold block', function () { closeInfo(); }));
+    });
+  }
+
+  function openRecover() {
+    openInfo(t('recTitle'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('recSub')));
+      var usr = el('input', 'inp');
+      usr.type = 'text';
+      usr.autocomplete = 'username';
+      usr.placeholder = t('recUser');
+      body.appendChild(usr);
+      var cd = el('input', 'inp');
+      cd.type = 'text';
+      cd.autocomplete = 'off';
+      cd.spellcheck = false;
+      cd.placeholder = t('recCode');
+      body.appendChild(cd);
+      var pw = el('input', 'inp');
+      pw.type = 'password';
+      pw.autocomplete = 'new-password';
+      pw.placeholder = t('recPass');
+      body.appendChild(pw);
+      body.appendChild(btn(t('recDo'), 'btn gold block', function () {
+        var name = String(usr.value || '').trim();
+        var code = String(cd.value || '').trim();
+        var pass = String(pw.value || '');
+        if (!name || !code) { toast(t('recBad'), true); return; }
+        if (!passOk(pass)) { toast(t('errShortPass'), true); return; }
+        api('/recover', { username: name, code: code, password: pass }).then(function (r) {
+          if (r && r.ok) {
+            closeInfo();
+            showCode(r.newCode, t('codeNewOne'));
+            return;
+          }
+          if (r && r.error === 'shortpass') { toast(t('errShortPass'), true); return; }
+          if (r && r.error === 'slowdown') { toast(t('errSlow'), true); return; }
+          toast(t('recBad'), true);
         });
-        return;
-      }
-      openInfo(t('forgotTitle'), function (body) {
-        body.appendChild(el('div', 'fld-sub', t('forgotSub')));
-        var em = el('input', 'inp');
-        em.type = 'email';
-        em.autocomplete = 'email';
-        em.placeholder = t('emailPh');
-        body.appendChild(em);
-        body.appendChild(btn(t('send'), 'btn gold block', function () {
-          api('/reset/ask', { email: String(em.value || '').trim(), origin: location.origin }).then(function (r) {
-            if (r && r.ok) { closeInfo(); toast(t('forgotSent')); return; }
-            if (r && r.error === 'no-mailer') { closeInfo(); toast(t('forgotNoMail'), true); return; }
-            if (r && r.error === 'bademail') { toast(t('forgotBad'), true); return; }
-            toast(t('forgotFail'), true);
-          });
-        }));
-      });
+      }));
     });
   }
 
-  function openReset(token) {
-    api('/reset/check?token=' + encodeURIComponent(token)).then(function (r) {
-      if (!r || !r.ok) {
-        openInfo(t('resetTitle'), function (body) { body.appendChild(el('div', 'fld-sub', t('resetExpired'))); });
-        return;
-      }
-      openInfo(t('resetTitle'), function (body) {
-        body.appendChild(el('div', 'fld-sub', t('resetSub')));
-        var pw = el('input', 'inp');
-        pw.type = 'password';
-        pw.autocomplete = 'new-password';
-        body.appendChild(pw);
-        body.appendChild(btn(t('save'), 'btn gold block', function () {
-          api('/reset/set', { token: token, password: String(pw.value || '') }).then(function (r2) {
-            if (r2 && r2.ok) { closeInfo(); toast(t('resetOk')); return; }
-            toast(errText(r2 && r2.error), true);
-          });
-        }));
-      });
-    });
-  }
 
   function openClaim() {
     openInfo(t('claimTitle'), function (body) {
@@ -4864,21 +4864,6 @@
       box.appendChild(cupBox);
     }
 
-    var emBox = el('div', 'panel soc-empty');
-    emBox.appendChild(el('div', 'se-title', t('emailOpt')));
-    var emIn = el('input', 'inp');
-    emIn.type = 'email';
-    emIn.value = p.email || '';
-    emIn.placeholder = t('emailPh');
-    emBox.appendChild(emIn);
-    emBox.appendChild(btn(t('emailSave'), 'btn ghost small', function () {
-      api('/email', { token: state.token, email: String(emIn.value || '').trim() }).then(function (r) {
-        if (r && r.ok) { toast(t('emailOk')); socialLoad(); return; }
-        toast(errText(r && r.error), true);
-      });
-    }));
-    box.appendChild(emBox);
-
     var pv = el('div', 'panel soc-empty');
     pv.appendChild(el('div', 'se-title', t('privacy')));
     pv.appendChild(el('div', 'fld-sub', t('privacyNote')));
@@ -5234,7 +5219,7 @@
     if ($('btn-friends')) $('btn-friends').addEventListener('click', openFriends);
     if ($('btn-board')) $('btn-board').addEventListener('click', openBoard);
     if ($('btn-tour')) $('btn-tour').addEventListener('click', openTour);
-    if ($('btn-forgot')) $('btn-forgot').addEventListener('click', openForgot);
+    if ($('btn-forgot')) $('btn-forgot').addEventListener('click', openRecover);
     if ($('btn-quickplay')) $('btn-quickplay').addEventListener('click', quickPlay);
     if ($('ib-join')) $('ib-join').addEventListener('click', acceptInvite);
     if ($('ib-x')) $('ib-x').addEventListener('click', hideInvite);
