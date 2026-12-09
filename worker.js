@@ -80,6 +80,20 @@ const REACTIONS = ['👍', '❤️', '😂', '😮', '😢'];
 /* quick-chat phrases: only the key travels, each client renders it in its own language */
 const QUICK_KEYS = ['attack', 'retreat', 'group', 'wait', 'nice', 'safe', 'bravo', 'start', 'sorry', 'thanks'];
 
+/* ---------------- profile, friends, stats ----------------
+   The social layer lives in the same Users Durable Object as the accounts,
+   so a stat, a friendship and a match result all survive a redeploy and a
+   restart of every room. No new bindings, no new secrets. */
+
+const AVATARS = [
+  'lion', 'tiger', 'eagle', 'wolf', 'fox', 'panda',
+  'koala', 'shark', 'dragon', 'cards', 'dice', 'crown'
+];
+const DISPLAY_RE = /^[\p{L}\p{N} _.-]{2,20}$/u;
+const HISTORY_KEEP = 20;                 /* matches kept per player */
+const PRESENCE_PING_MS = 90000;          /* a socket that stops pinging reads offline */
+const FRIENDS_MAX = 200;
+
 /* ---------------- helpers ---------------- */
 
 function json(data, status) {
@@ -155,6 +169,7 @@ async function derive(password, salt, iterations) {
 }
 
 const NAME_RE = /^[\p{L}\p{N}_]{3,18}$/u;
+const GUEST_PREFIX = 'ضيف';
 
 /* ---------------- worker entry ---------------- */
 
@@ -186,6 +201,10 @@ export default {
       return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
     }
 
+    /* the room server reports a finished match here; a browser must not be
+       able to write stats straight into the account store */
+    if (path === '/api/match') return json({ ok: false, error: 'notfound' }, 404);
+
     if (path.indexOf('/api/') === 0) {
       const body = request.method === 'POST' ? await request.text() : undefined;
       const res = await env.USERS.get(env.USERS.idFromName('users')).fetch(
@@ -206,6 +225,11 @@ export default {
       headers.set('x-user', encodeURIComponent(who.user));
       headers.set('x-admin', who.admin ? '1' : '0');
       const forwarded = new Request(request, { headers: headers });
+      /* the social socket: presence, friend requests and room invites. It is
+         its own connection so it stays up while the player moves between rooms. */
+      if (url.searchParams.get('social')) {
+        return env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/social', forwarded);
+      }
       const code = (url.searchParams.get('room') || '').trim().toUpperCase();
       if (code) return env.ROOMS.get(env.ROOMS.idFromName('room:' + code)).fetch(forwarded);
       return env.LOBBY.get(env.LOBBY.idFromName('lobby')).fetch(forwarded);
@@ -282,7 +306,7 @@ export class Users {
           createdAt: Date.now(), lastSeenAt: Date.now(), isAdmin: false
         });
       } else {
-        if (!existing) return json({ ok: false, error: 'badlogin' }, 401);
+        if (!existing || !existing.salt) return json({ ok: false, error: 'badlogin' }, 401);
         const hash = await derive(password, unb64(existing.salt), PBKDF2_ITERATIONS);
         if (hash !== existing.hash) return json({ ok: false, error: 'badlogin' }, 401);
       }
@@ -292,6 +316,63 @@ export class Users {
       await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
       await this.ctx.storage.put(key, Object.assign({}, account, { lastSeenAt: Date.now() }));
       return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin });
+    }
+
+    /* a player who opened a room link gets a throwaway account and can play
+       right away; nothing here needs a password, and the account is flagged so
+       it stays out of the leaderboard until it is claimed */
+    if (path === '/guest' && request.method === 'POST') {
+      let made = null;
+      for (let i = 0; i < 8; i++) {
+        const num = 1000 + Math.floor(Math.random() * 9000);
+        const uname = GUEST_PREFIX + num;
+        const key = 'u:' + uname.toLowerCase();
+        if (await this.ctx.storage.get(key)) continue;
+        const acc = { username: uname, guest: true, createdAt: Date.now(), lastSeenAt: Date.now() };
+        await this.ctx.storage.put(key, acc);
+        made = acc;
+        break;
+      }
+      if (!made) return json({ ok: false, error: 'busy' }, 503);
+      const token = randomToken();
+      await this.ctx.storage.put('s:' + token, { user: made.username, exp: Date.now() + SESSION_MS });
+      return json({ ok: true, token: token, username: made.username, guest: true });
+    }
+
+    /* turning a guest into a real account keeps the stats and the history */
+    if (path === '/claim' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const guest = await this.account(who);
+      if (!guest) return json({ ok: false, error: 'auth' }, 401);
+      if (!guest.guest) return json({ ok: false, error: 'claimed' }, 409);
+      const username = String(body.username || '').trim();
+      const password = String(body.password || '');
+      if (!NAME_RE.test(username)) return json({ ok: false, error: 'badname' }, 400);
+      if (password.length < PASS_MIN || password.length > PASS_MAX || !PASS_RE.test(password)) {
+        return json({ ok: false, error: 'shortpass' }, 400);
+      }
+      const key = 'u:' + username.toLowerCase();
+      if (await this.ctx.storage.get(key)) return json({ ok: false, error: 'taken' }, 409);
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const hash = await derive(password, salt, PBKDF2_ITERATIONS);
+      const next = Object.assign({}, guest, {
+        username: username, guest: false, salt: b64(salt), hash: hash, createdAt: Date.now()
+      });
+      delete next.guest;
+      await this.ctx.storage.put(key, next);
+      const hist = await this.ctx.storage.get('h:' + who.toLowerCase());
+      if (hist) await this.ctx.storage.put('h:' + username.toLowerCase(), hist);
+      const rel = await this.ctx.storage.get('fr:' + who.toLowerCase());
+      if (rel) await this.ctx.storage.put('fr:' + username.toLowerCase(), rel);
+      await this.ctx.storage.delete('u:' + who.toLowerCase());
+      await this.ctx.storage.delete('h:' + who.toLowerCase());
+      await this.ctx.storage.delete('fr:' + who.toLowerCase());
+      const token = randomToken();
+      await this.ctx.storage.put('s:' + token, { user: username, exp: Date.now() + SESSION_MS });
+      return json({ ok: true, token: token, username: username });
     }
 
     if (path === '/verify') {
@@ -304,7 +385,7 @@ export class Users {
       if (acc && Date.now() - (acc.lastSeenAt || 0) > 60000) {
         await this.ctx.storage.put(key, Object.assign({}, acc, { lastSeenAt: Date.now() }));
       }
-      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin) });
+      return json({ ok: true, username: session.user, admin: !!(acc && acc.isAdmin), guest: !!(acc && acc.guest) });
     }
 
     if (path === '/admin/users') {
@@ -329,8 +410,411 @@ export class Users {
       return json({ ok: true });
     }
 
+    /* ---------- the social socket ---------- */
+
+    if (path === '/social') {
+      if (request.headers.get('Upgrade') !== 'websocket') return new Response('websocket only', { status: 426 });
+      const user = userFrom(request);
+      if (!user) return new Response('unauthorized', { status: 401 });
+      const pair = new WebSocketPair();
+      const server = pair[1];
+      server.serializeAttachment({ user: user });
+      this.ctx.acceptWebSocket(server);
+      this.markOn(user);
+      wsSend(server, Object.assign({ t: 'social' }, await this.snapshot(user)));
+      await this.pushPresence();
+      return new Response(null, { status: 101, webSocket: pair[0] });
+    }
+
+    /* ---------- profile ---------- */
+
+    if (path === '/me') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      const hist = (await this.ctx.storage.get('h:' + who.toLowerCase())) || [];
+      return json({ ok: true, profile: this.profileOf(acc), history: hist.slice(0, HISTORY_KEEP) });
+    }
+
+    if (path === '/profile' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      const name = String(body.displayName || '').trim().replace(/\s+/g, ' ');
+      const avatar = String(body.avatar || '').trim();
+      if (name && !DISPLAY_RE.test(name)) return json({ ok: false, error: 'badname' }, 400);
+      if (avatar && AVATARS.indexOf(avatar) < 0) return json({ ok: false, error: 'badavatar' }, 400);
+      const next = Object.assign({}, acc, {
+        displayName: name || acc.username,
+        avatar: avatar || acc.avatar || ''
+      });
+      await this.ctx.storage.put('u:' + who.toLowerCase(), next);
+      return json({ ok: true, profile: this.profileOf(next) });
+    }
+
+    /* ---------- friends ---------- */
+
+    if (path === '/friends') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      return json(Object.assign({ ok: true }, await this.snapshot(who)));
+    }
+
+    if (path === '/friend/add' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const target = String(body.name || '').trim().replace(/^@/, '');
+      if (!NAME_RE.test(target)) return json({ ok: false, error: 'badname' }, 400);
+      const me = await this.account(who);
+      const them = await this.account(target);
+      if (!them) return json({ ok: false, error: 'nouser' }, 404);
+      const ml = who.toLowerCase(), tl = them.username.toLowerCase();
+      if (ml === tl) return json({ ok: false, error: 'self' }, 400);
+      const mine = await this.rel(who);
+      const theirs = await this.rel(them.username);
+      if (mine.friends.indexOf(tl) >= 0) return json({ ok: false, error: 'already' }, 409);
+      if (mine.friends.length >= FRIENDS_MAX) return json({ ok: false, error: 'too-many' }, 400);
+      /* they already asked me: this add accepts their request instead of
+         stacking a second one that both sides would have to clear */
+      if (mine.in.indexOf(tl) >= 0) {
+        mine.in = mine.in.filter((x) => x !== tl);
+        theirs.out = theirs.out.filter((x) => x !== ml);
+        if (mine.friends.indexOf(tl) < 0) mine.friends.push(tl);
+        if (theirs.friends.indexOf(ml) < 0) theirs.friends.push(ml);
+        await this.saveRel(who, mine);
+        await this.saveRel(them.username, theirs);
+        this.notify(them.username, { t: 'friendOk', name: me.username, displayName: this.dname(me), avatar: me.avatar || '' });
+        this.notify(me.username, { t: 'friendOk', name: them.username, displayName: this.dname(them), avatar: them.avatar || '' });
+        return json({ ok: true, friends: true });
+      }
+      if (mine.out.indexOf(tl) < 0) mine.out.push(tl);
+      if (theirs.in.indexOf(ml) < 0) theirs.in.push(ml);
+      await this.saveRel(who, mine);
+      await this.saveRel(them.username, theirs);
+      this.notify(them.username, {
+        t: 'friendReq', name: me.username, displayName: this.dname(me), avatar: me.avatar || ''
+      });
+      return json({ ok: true, pending: true });
+    }
+
+    if ((path === '/friend/accept' || path === '/friend/decline' || path === '/friend/remove') && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const target = String(body.name || '').trim();
+      const them = await this.account(target);
+      if (!them) return json({ ok: false, error: 'nouser' }, 404);
+      const ml = who.toLowerCase(), tl = them.username.toLowerCase();
+      const mine = await this.rel(who);
+      const theirs = await this.rel(them.username);
+      if (path === '/friend/accept') {
+        mine.in = mine.in.filter((x) => x !== tl);
+        if (mine.friends.indexOf(tl) < 0) mine.friends.push(tl);
+        theirs.out = theirs.out.filter((x) => x !== ml);
+        if (theirs.friends.indexOf(ml) < 0) theirs.friends.push(ml);
+        await this.saveRel(who, mine);
+        await this.saveRel(them.username, theirs);
+        this.notify(them.username, { t: 'friendOk', name: who, displayName: this.dname(await this.account(who)), avatar: '' });
+      } else if (path === '/friend/decline') {
+        mine.in = mine.in.filter((x) => x !== tl);
+        theirs.out = theirs.out.filter((x) => x !== ml);
+        await this.saveRel(who, mine);
+        await this.saveRel(them.username, theirs);
+      } else {
+        mine.friends = mine.friends.filter((x) => x !== tl);
+        mine.in = mine.in.filter((x) => x !== tl);
+        mine.out = mine.out.filter((x) => x !== tl);
+        theirs.friends = theirs.friends.filter((x) => x !== ml);
+        theirs.in = theirs.in.filter((x) => x !== ml);
+        theirs.out = theirs.out.filter((x) => x !== ml);
+        await this.saveRel(who, mine);
+        await this.saveRel(them.username, theirs);
+        this.notify(them.username, { t: 'friendGone', name: who });
+      }
+      return json(Object.assign({ ok: true }, await this.snapshot(who)));
+    }
+
+    /* ---------- leaderboard ---------- */
+
+    if (path === '/leaderboard') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const limit = Math.max(1, Math.min(50, Number(url.searchParams.get('limit')) || 20));
+      const rows = [];
+      const all = await this.ctx.storage.list({ prefix: 'u:' });
+      for (const pair of all) {
+        const v = pair[1];
+        if (!v || !v.username || v.guest) continue;
+        const st = v.stats || {};
+        rows.push({
+          name: v.username, displayName: this.dname(v), avatar: v.avatar || '',
+          matchesWon: st.matchesWon || 0, games: st.games || 0,
+          roundsWon: st.roundsWon || 0, best: st.best || 0, admin: !!v.isAdmin
+        });
+      }
+      rows.sort((a, b) => (b.matchesWon - a.matchesWon) || (b.games - a.games) || a.name.localeCompare(b.name));
+      const top = rows.slice(0, limit).map((r, i) => Object.assign({ rank: i + 1 }, r));
+      let rank = 0;
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].name.toLowerCase() === who.toLowerCase()) { rank = i + 1; break; }
+      }
+      const me = rank ? Object.assign({ rank: rank }, rows[rank - 1]) : null;
+      return json({ ok: true, top: top, me: me, total: rows.length });
+    }
+
+    if (path === '/history') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const hist = (await this.ctx.storage.get('h:' + who.toLowerCase())) || [];
+      return json({ ok: true, history: hist.slice(0, HISTORY_KEEP) });
+    }
+
+    /* ---------- a finished match, from the room server ---------- */
+
+    if (path === '/match' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const mode = String(body.mode || '');
+      const game = String(body.game || '');
+      const names = Array.isArray(body.names) ? body.names.map(String) : [];
+      const humans = Array.isArray(body.humans) ? body.humans.map(String) : [];
+      const botNames = Array.isArray(body.botNames) ? body.botNames.map(String) : [];
+      const seats = (body.seats && typeof body.seats === 'object') ? body.seats : {};
+      const teams = !!body.teams;
+      const teamOf = Array.isArray(body.teamOf) ? body.teamOf : [];
+      const scores = Array.isArray(body.scores) ? body.scores : [];
+      const rounds = (body.rounds && typeof body.rounds === 'object') ? body.rounds : {};
+      const target = Number(body.target) || 0;
+      const w = (body.winnerSeat === null || body.winnerSeat === undefined) ? -1 : Number(body.winnerSeat);
+      if (!mode || !humans.length) return json({ ok: true, skipped: true });
+
+      for (const h of humans) {
+        const acc = await this.account(h);
+        if (!acc) continue;
+        const seat = Number(seats[h]);
+        const won = w >= 0 && (teams ? teamOf[seat] === w : seat === w);
+        const st = Object.assign({ games: 0, roundsWon: 0, matchesWon: 0, streak: 0, best: 0 }, acc.stats || {});
+        st.games += 1;
+        if (won) {
+          st.matchesWon += 1;
+          st.streak += 1;
+          if (st.streak > st.best) st.best = st.streak;
+        } else {
+          st.streak = 0;
+        }
+        st.roundsWon += Number(rounds[h]) || 0;
+        await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { stats: st }));
+
+        const opp = [];
+        names.forEach((nm, i) => {
+          if (nm === h) return;
+          opp.push({
+            name: nm,
+            score: teams ? (scores[teamOf[i]] || 0) : (scores[i] || 0),
+            bot: botNames.indexOf(nm) >= 0
+          });
+        });
+        const hk = 'h:' + acc.username.toLowerCase();
+        const hist = (await this.ctx.storage.get(hk)) || [];
+        hist.unshift({
+          at: Date.now(), mode: mode, game: game, won: !!won,
+          score: teams ? (scores[teamOf[seat]] || 0) : (scores[seat] || 0),
+          target: target, opp: opp, rounds: Number(rounds[h]) || 0, bots: botNames.length
+        });
+        await this.ctx.storage.put(hk, hist.slice(0, HISTORY_KEEP));
+      }
+      return json({ ok: true });
+    }
+
     return json({ ok: false, error: 'notfound' }, 404);
   }
+
+  /* ---------- accounts, friends and presence: helpers ---------- */
+
+  async account(name) {
+    if (!name) return null;
+    return (await this.ctx.storage.get('u:' + String(name).toLowerCase())) || null;
+  }
+
+  dname(acc) {
+    if (!acc) return '';
+    return acc.displayName || acc.username;
+  }
+
+  async sessionOf(url, fallback) {
+    const token = url.searchParams.get('token') || fallback || '';
+    if (!token) return '';
+    const s = await this.ctx.storage.get('s:' + token);
+    if (!s || s.exp < Date.now()) return '';
+    return s.user;
+  }
+
+  profileOf(acc) {
+    if (!acc) return null;
+    const st = acc.stats || {};
+    return {
+      username: acc.username,
+      displayName: this.dname(acc),
+      avatar: acc.avatar || '',
+      since: acc.createdAt || 0,
+      guest: !!acc.guest,
+      stats: {
+        games: st.games || 0, roundsWon: st.roundsWon || 0,
+        matchesWon: st.matchesWon || 0, streak: st.streak || 0, best: st.best || 0
+      }
+    };
+  }
+
+  relKey(name) { return 'fr:' + String(name).toLowerCase(); }
+
+  async rel(name) {
+    const v = (await this.ctx.storage.get(this.relKey(name))) || {};
+    return {
+      friends: Array.isArray(v.friends) ? v.friends.slice() : [],
+      in: Array.isArray(v.in) ? v.in.slice() : [],
+      out: Array.isArray(v.out) ? v.out.slice() : []
+    };
+  }
+
+  async saveRel(name, r) { await this.ctx.storage.put(this.relKey(name), r); }
+
+  card(acc, online) {
+    if (!acc) return null;
+    const st = acc.stats || {};
+    return {
+      name: acc.username, displayName: this.dname(acc), avatar: acc.avatar || '',
+      matchesWon: st.matchesWon || 0, games: st.games || 0, online: !!online
+    };
+  }
+
+  async snapshot(name) {
+    const acc = await this.account(name);
+    const r = await this.rel(name);
+    const friends = [];
+    for (const f of r.friends) {
+      const fa = await this.account(f);
+      const c = this.card(fa, fa && this.isOn(fa.username));
+      if (c) friends.push(c);
+    }
+    friends.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || (b.matchesWon - a.matchesWon) || a.name.localeCompare(b.name));
+    const inReq = [];
+    for (const f of r.in) {
+      const fa = await this.account(f);
+      const c = this.card(fa, false);
+      if (c) inReq.push(c);
+    }
+    const outReq = [];
+    for (const f of r.out) {
+      const fa = await this.account(f);
+      const c = this.card(fa, false);
+      if (c) outReq.push(c);
+    }
+    return { profile: this.profileOf(acc), friends: friends, in: inReq, out: outReq };
+  }
+
+  /* ---------- presence ---------- */
+
+  socketsOf(name) {
+    const out = [];
+    const want = String(name).toLowerCase();
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      if (a.user && a.user.toLowerCase() === want) out.push(ws);
+    }
+    return out;
+  }
+
+  markOn(name) {
+    if (!this.pings) this.pings = {};
+    this.pings[name] = Date.now();
+  }
+
+  /* online = a live social socket that is still answering. A closed tab fires
+     webSocketClose, and a socket that goes quiet reads offline after 90s, so
+     the dot never lies for long. */
+  isOn(name) {
+    if (!name) return false;
+    if (!this.socketsOf(name).length) return false;
+    const at = (this.pings && this.pings[name]) || 0;
+    return !at || Date.now() - at < PRESENCE_PING_MS;
+  }
+
+  notify(name, msg) {
+    const list = this.socketsOf(name);
+    for (const ws of list) wsSend(ws, msg);
+    return list.length;
+  }
+
+  async pushPresence() {
+    const cache = {};
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() || {};
+      const me = a.user;
+      if (!me) continue;
+      let r = cache[me];
+      if (!r) { r = await this.rel(me); cache[me] = r; }
+      const on = {};
+      for (const f of r.friends) {
+        const fa = await this.account(f);
+        if (fa) on[fa.username] = this.isOn(fa.username);
+      }
+      wsSend(ws, { t: 'presence', on: on });
+    }
+  }
+
+  async webSocketMessage(ws, raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch (e) { return; }
+    if (!msg || typeof msg.t !== 'string') return;
+    const a = ws.deserializeAttachment() || {};
+    const me = a.user || '';
+    if (!me) { wsError(ws, 'auth'); return; }
+    this.markOn(me);
+
+    if (msg.t === 'ping') { wsSend(ws, { t: 'pong' }); return; }
+
+    if (msg.t === 'hi') {
+      wsSend(ws, Object.assign({ t: 'social' }, await this.snapshot(me)));
+      await this.pushPresence();
+      return;
+    }
+
+    if (msg.t === 'invite') {
+      const to = String(msg.to || '').trim();
+      const code = String(msg.code || '').trim().toUpperCase();
+      if (!to || !code) return;
+      const them = await this.account(to);
+      if (!them) { wsSend(ws, { t: 'inviteFail', reason: 'nouser', name: to }); return; }
+      const mine = await this.rel(me);
+      if (mine.friends.indexOf(them.username.toLowerCase()) < 0) {
+        wsSend(ws, { t: 'inviteFail', reason: 'not-friend', name: them.username });
+        return;
+      }
+      const acc = await this.account(me);
+      const sent = this.notify(them.username, {
+        t: 'invited', from: me, fromName: this.dname(acc), avatar: (acc && acc.avatar) || '',
+        code: code, mode: String(msg.mode || '')
+      });
+      wsSend(ws, { t: 'inviteSent', name: them.username, online: sent > 0 });
+      return;
+    }
+  }
+
+  async webSocketClose(ws) {
+    const a = (ws.deserializeAttachment && ws.deserializeAttachment()) || {};
+    if (a.user) { delete (this.pings || {})[a.user]; }
+    await this.pushPresence();
+  }
+
+  async webSocketError(ws) { await this.webSocketClose(ws); }
 }
 
 /* ============================================================
@@ -496,6 +980,37 @@ export class Lobby {
       return;
     }
 
+    /* one tap: drop the player into the next open public room for this mode,
+       and open a fresh one when nothing is waiting */
+    if (msg.t === 'quick') {
+      const mode = MODES[msg.mode] ? msg.mode : '2p';
+      await this.prune();
+      let pick = '';
+      let best = -1;
+      for (const code of Object.keys(this.rooms)) {
+        const r = this.rooms[code];
+        if (!r || r.isPrivate || r.mode !== mode) continue;
+        if (r.phase !== 'lobby') continue;
+        if (r.count >= r.capacity) continue;
+        if (r.count > best) { best = r.count; pick = code; }
+      }
+      if (pick) { wsSend(ws, { t: 'room', code: pick, quick: true }); return; }
+      const m = MODES[mode];
+      let code = randomCode();
+      let guard = 0;
+      while (this.rooms[code] && guard++ < 20) code = randomCode();
+      this.rooms[code] = {
+        code: code, mode: mode, host: user, names: [user],
+        online: [{ name: user, on: true }],
+        count: 1, capacity: m.players, isPrivate: false,
+        phase: 'lobby', at: Date.now()
+      };
+      await this.ctx.storage.put('rooms', this.rooms);
+      this.broadcast();
+      wsSend(ws, { t: 'room', code: code, create: { code: code, mode: mode, private: false }, quick: true });
+      return;
+    }
+
     if (msg.t === 'join') {
       const code = String(msg.code || '').trim().toUpperCase();
       const r = this.rooms[code];
@@ -591,6 +1106,75 @@ export class Room {
     if (!this.room) { await this.ctx.storage.deleteAll(); return; }
     this.room.touchedAt = Date.now();
     await this.ctx.storage.put('room', this.room);
+    /* a match that has just ended is written to every human's stats once */
+    if (this.room.needReport) {
+      this.room.needReport = false;
+      await this.ctx.storage.put('room', this.room);
+      await this.reportMatch();
+    }
+  }
+
+  /* every round that ends is counted for the player who took it, so the
+     profile can show rounds won and not only the match result */
+  noteRound() {
+    const m = this.room && this.room.match;
+    if (!m) return;
+    if (m.phase !== 'roundEnd' && m.phase !== 'matchEnd') return;
+    const g = gameOf(m.mode);
+    const no = g === 'tawla' ? (m.gameNo || 0) : (g === 'skru' ? (m.roundNo || 0) : (m.round || 0));
+    if (!this.room.roundWins) this.room.roundWins = {};
+    if (!this.room.countedRound) this.room.countedRound = 0;
+    if (no <= this.room.countedRound) return;
+    this.room.countedRound = no;
+    let w = null;
+    if (g === 'domino') w = (m.roundResult && m.roundResult.winner !== undefined) ? m.roundResult.winner : null;
+    else if (g === 'tawla') w = (m.lastGame && m.lastGame.winner !== undefined) ? m.lastGame.winner : m.winner;
+    else if (g === 'skru') w = (m.lastRound && m.lastRound.winner !== undefined) ? m.lastRound.winner : null;
+    else w = (m.roundResult && m.roundResult.winner !== undefined) ? m.roundResult.winner : null;
+    if (w === null || w === undefined || w < 0) return;
+    const teams = g === 'domino' && !!m.teams;
+    const names = (g === 'tawla' || g === 'skru') ? (m.names || []) : (m.seats || []).map((s) => s.name);
+    const teamOf = teams ? (m.teamOf || []) : names.map((_, i) => i);
+    names.forEach((nm, i) => {
+      if (teamOf[i] !== w) return;
+      this.room.roundWins[nm] = (this.room.roundWins[nm] || 0) + 1;
+    });
+  }
+
+  /* one finished match -> one line of stats per human player. Bot seats are
+     named in the record so a history row can say who the opponent was. */
+  async reportMatch() {
+    const m = this.room && this.room.match;
+    if (!m) return;
+    const g = gameOf(m.mode);
+    const names = (g === 'tawla' || g === 'skru') ? (m.names || []) : (m.seats || []).map((s) => s.name);
+    if (!names.length) return;
+    const humans = [], botNames = [], seats = {};
+    (this.room.players || []).forEach((p, i) => {
+      if (p.isBot) botNames.push(p.name);
+      else { humans.push(p.name); seats[p.name] = i; }
+    });
+    if (!humans.length) return;
+    const teams = g === 'domino' && !!m.teams;
+    const teamOf = teams ? (m.teamOf || []) : names.map((_, i) => i);
+    const scores = g === 'domino' ? (m.scores || [])
+      : g === 'tawla' ? (m.score || [])
+        : g === 'skru' ? (m.totals || [])
+          : (m.seats || []).map((s) => s.total || 0);
+    const raw = g === 'domino' ? m.matchWinner : (g === 'tawla' ? m.winner : (g === 'skru' ? m.winner : m.matchWinner));
+    const winnerSeat = (raw === null || raw === undefined) ? -1 : raw;
+    try {
+      await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/match', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-internal': '1' },
+        body: JSON.stringify({
+          mode: m.mode, game: g, names: names, humans: humans, seats: seats,
+          botNames: botNames, bots: botNames.length, teams: teams, teamOf: teamOf,
+          scores: scores, winnerSeat: winnerSeat, rounds: this.room.roundWins || {},
+          target: m.target || m.rounds || 0
+        })
+      });
+    } catch (e) { /* the table is already cleared; a lost stat line is not worth an error */ }
   }
 
   /* keep the chat short and drop the audio of clips that fall out of it */
@@ -1303,6 +1887,8 @@ export class Room {
     if (!this.room.match) return;
     const p = this.room.match.phase;
     this.room.phase = p === 'matchEnd' ? 'matchEnd' : (p === 'roundEnd' ? 'roundEnd' : 'playing');
+    this.noteRound();
+    if (p === 'matchEnd') this.room.needReport = true;
   }
 
   /* ---------- bots ---------- */

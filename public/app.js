@@ -257,6 +257,81 @@
     return state.lang === 'en' ? row[1] : row[0];
   }
 
+  /* the social layer's words, kept in one block so the Arabic on screen is
+     exactly what the spec quotes */
+  Object.assign(T, {
+    profileTitle: ['بروفايلي', 'My profile'],
+    profileSub:   ['حسابك وإحصائياتك', 'Your account and your numbers'],
+    friendsTitle: ['أصحابي', 'Friends'],
+    friendsSub:   ['ضيف أصحابك وادعوهم لغرفة', 'Add friends and pull them into a room'],
+    boardTitle:   ['المتصدرين', 'Leaderboard'],
+    boardSub:     ['أكتر اللاعبين كسبوا ماتشات', 'Most matches won'],
+    editProfile:  ['تعديل البروفايل', 'Edit profile'],
+    avatarLbl:    ['الصورة', 'Avatar'],
+    displayName:  ['الاسم اللي يظهر', 'Display name'],
+    saveLbl:      ['حفظ', 'Save'],
+    savedOk:      ['اتحفظ', 'Saved'],
+    memberSince:  ['معانا من', 'Member since'],
+    stGames:      ['ماتشات', 'Matches'],
+    stMatches:    ['ماتشات مكسوبة', 'Matches won'],
+    stRounds:     ['جولات مكسوبة', 'Rounds won'],
+    stBest:       ['أطول سلسلة', 'Best streak'],
+    lastMatches:  ['آخر الماتشات', 'Recent matches'],
+    noMatches:    ['لسه ملعبتش ماتش كامل', 'No finished match yet'],
+    wonLbl:       ['كسبت', 'Won'],
+    lostLbl:      ['خسرت', 'Lost'],
+    vsLbl:        ['ضد', 'vs'],
+    botWord:      ['بوت', 'bot'],
+    friendPh:     ['اسم المستخدم بتاع صاحبك', 'Your friend’s username'],
+    addLbl:       ['أضف', 'Add'],
+    reqIn:        ['طلبات صداقة', 'Friend requests'],
+    acceptLbl:    ['قبول', 'Accept'],
+    declineLbl:   ['رفض', 'Decline'],
+    myFriends:    ['أصحابك', 'Your friends'],
+    noFriends:    ['لسه معندكش أصحاب — اكتب اسم حد فوق وأضفه', 'No friends yet. Add someone by username above.'],
+    pendingOut:   ['طلبات مبعوتة', 'Sent requests'],
+    onLbl:        ['متصل', 'Online'],
+    offLbl:       ['مش متصل', 'Offline'],
+    inviteLbl:    ['دعوة', 'Invite'],
+    inviteRoom:   ['دعوة للغرفة', 'Invite to my room'],
+    inviteNeedRoom: ['انت مش في غرفة دلوقتي', 'You are not in a room'],
+    invitedYou:   ['بيدعوك لغرفة', 'invites you to room'],
+    joinNow:      ['دخول', 'Join'],
+    laterLbl:     ['بعدين', 'Later'],
+    inviteSent:   ['الدعوة اتبعتت', 'Invite sent'],
+    inviteOffline:['الدعوة اتبعتت، بس هو مش متصل دلوقتي', 'Invite sent, but they are offline right now'],
+    quickPlay:    ['لعب سريع', 'Quick play'],
+    quickSub:     ['أول غرفة فاضية — أو نعمل واحدة', 'First open room, or a fresh one'],
+    quickFinding: ['بندور على غرفة...', 'Finding a room...'],
+    boardNone:    ['لسه محدش خلص ماتش — العب ماتش كامل وانت تبقى الأول', 'Nobody has finished a match yet. Finish one and you are first.'],
+    yourRank:     ['ترتيبك', 'Your rank'],
+    notRanked:    ['لسه مش على اللوحة', 'Not on the board yet'],
+    winsShort:    ['كسب', 'won'],
+    removeLbl:    ['شيل', 'Remove'],
+    friendReqSent:['الطلب اتبعت', 'Request sent'],
+    errNoUser:    ['مفيش حد بالاسم ده', 'No player with that username'],
+    errSelf:      ['ده اسمك انت', 'That is your own username'],
+    errAlready:   ['انتم أصحاب خلاص', 'You are already friends'],
+    errFriendBad: ['الاسم مش مظبوط', 'That name is not valid'],
+    needNetSoc:   ['الحاجة دي محتاجة نت', 'That needs a connection'],
+    todayLbl:     ['النهاردة', 'Today'],
+    yestLbl:      ['امبارح', 'Yesterday'],
+    agoDays:      ['من {} يوم', '{} days ago'],
+    pointsWeek2:  ['نقاط الأسبوع على الجهاز', 'This week on this device'],
+    guestHi:      ['دخلت كضيف — العب على طول', 'You are in as a guest - play right away'],
+    guestFail:    ['مش عارفين نفتحلك حساب ضيف دلوقتي، جرّب تاني', 'Could not open a guest account, try again'],
+    guestTag:     ['ضيف', 'Guest'],
+    guestNote:    ['انت بتلعب كضيف. سجّل حسابك عشان إحصائياتك تتحفظ', 'You are playing as a guest. Save your account to keep your stats'],
+    saveAccount:  ['احفظ حسابك', 'Save your account'],
+    claimTitle:   ['احفظ حسابك', 'Save your account'],
+    claimSub:     ['اسم المستخدم وكلمة سر — والإحصائيات اللي عملتها بتفضل معاك', 'A username and a password - the stats you already earned come with you'],
+    claimUser:    ['اسم المستخدم', 'Username'],
+    claimPass:    ['كلمة السر', 'Password'],
+    claimDone:    ['حسابك اتحفظ', 'Account saved'],
+    claimTaken:   ['الاسم ده محجوز، جرّب غيره', 'That name is taken, pick another'],
+    claimPh:      ['مثال: ahmed_99', 'e.g. ahmed_99']
+  });
+
   var AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
   function n(v) {
     var s = String(v);
@@ -582,8 +657,11 @@
   function paintMe() {
     var nm = state.user || '';
     var initial = (nm || '?').slice(0, 1).toUpperCase();
-    if ($('me-av')) $('me-av').textContent = initial;
-    if ($('me-av-2')) $('me-av-2').textContent = initial;
+    var av = Social.profile && Social.profile.avatar ? avatarEmoji(Social.profile.avatar) : '';
+    if ($('me-av')) $('me-av').textContent = av || initial;
+    if ($('me-av-2')) $('me-av-2').textContent = av || initial;
+    if ($('me-av')) $('me-av').classList.toggle('av-emoji', !!av);
+    if ($('me-av-2')) $('me-av-2').classList.toggle('av-emoji', !!av);
     if ($('user-name')) $('user-name').textContent = nm;
     var chip = $('btn-me');
     if (chip) chip.classList.toggle('hidden', !nm || state.screen === 'login');
@@ -625,13 +703,21 @@
     renderBubble();
     if (state.screen === 'room') renderChat();
     if (state.screen === 'admin') loadAdmin();
+    renderProfile();
+    renderFriends();
+    renderBoard();
+    paintSocialBadges();
   }
 
   /* ---------------- screens ---------------- */
 
   function show(name) {
     state.screen = name;
-    var map = { login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby', room: 'screen-room', admin: 'screen-admin' };
+    var map = {
+      login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby',
+      room: 'screen-room', admin: 'screen-admin',
+      profile: 'screen-profile', friends: 'screen-friends', board: 'screen-board'
+    };
     Object.keys(map).forEach(function (k) {
       var node = $(map[k]);
       if (node) node.classList.toggle('hidden', k !== name);
@@ -686,6 +772,7 @@
     paintMe();
     setAuthMsg('');
     connectLobby();
+    socialStart();
     var deep = new URLSearchParams(location.search).get('room');
     if (deep) state.pendingRoom = deep.trim().toUpperCase();
     show('modes');
@@ -731,6 +818,7 @@
   function doLogout() {
     var token = state.token;
     openMe(false);
+    socialStop();
     closeSocket();
     state.token = ''; state.user = ''; state.room = null; state.game = null; state.chat = [];
     try { localStorage.removeItem('domino.token'); localStorage.removeItem('domino.user'); } catch (e) {}
@@ -740,6 +828,62 @@
     if (token) api('/logout', { token: token });
   }
 
+  function guestStart(roomCode) {
+    api('/guest', { guest: true }).then(function (r) {
+      if (!r || !r.ok || !r.token) { show('login'); if (r && r.error) toast(t('guestFail'), true); return; }
+      state.guest = true;
+      if (roomCode) state.pendingRoom = roomCode;
+      signedIn(r.token, r.username, false);
+      toast(t('guestHi'));
+    });
+  }
+
+  function openClaim() {
+    openInfo(t('claimTitle'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('claimSub')));
+      body.appendChild(el('div', 'fld-label', t('claimUser')));
+      var u = el('input', 'inp');
+      u.id = 'claim-user';
+      u.type = 'text';
+      u.autocomplete = 'username';
+      u.value = '';
+      u.placeholder = t('claimPh');
+      body.appendChild(u);
+      body.appendChild(el('div', 'fld-label', t('claimPass')));
+      var pw = el('input', 'inp');
+      pw.id = 'claim-pass';
+      pw.type = 'password';
+      pw.autocomplete = 'new-password';
+      body.appendChild(pw);
+      var go = btn(t('saveAccount'), 'btn gold block', function () {
+        go.disabled = true;
+        api('/claim', {
+          token: state.token,
+          username: String(u.value || '').trim(),
+          password: String(pw.value || '')
+        }).then(function (r) {
+          go.disabled = false;
+          if (r && r.ok) {
+            state.guest = false;
+            try {
+              localStorage.setItem('domino.token', r.token);
+              localStorage.setItem('domino.user', r.username);
+            } catch (e) {}
+            state.token = r.token;
+            state.user = r.username;
+            if ($('user-name')) $('user-name').textContent = r.username;
+            closeInfo();
+            toast(t('claimDone'));
+            socialLoad();
+            return;
+          }
+          toast(r && r.error === 'taken' ? t('claimTaken') : t('errAuth'), true);
+        });
+      });
+      body.appendChild(go);
+    });
+  }
+
   function restoreSession() {
     var token = '', user = '';
     try {
@@ -747,6 +891,11 @@
       user = localStorage.getItem('domino.user') || '';
     } catch (e) {}
     if (!navigator.onLine) { goOffline(); return; }
+    /* a room link opened from WhatsApp on a phone: no session, no signup, just
+       a throwaway guest so the friend lands in the room */
+    var deepRoom = '';
+    try { deepRoom = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase(); } catch (e) {}
+    if (!token && deepRoom) { guestStart(deepRoom); return; }
     if (!token) { show('login'); return; }
     api('/verify?token=' + encodeURIComponent(token)).then(function (r) {
       if (r && r.ok) signedIn(token, r.username, r.admin);
@@ -1164,6 +1313,27 @@
         toast(t('copiedOk'), false);
       }));
       body.appendChild(row);
+
+      /* one tap from here: a friend who is on right now gets a banner with
+         this room's code, no copy and paste */
+      if (!Social.friends.length) return;
+      body.appendChild(el('div', 'sh-fh', t('inviteRoom')));
+      var list = el('div', 'sh-flist');
+      Social.friends.forEach(function (f) {
+        var on = isFriendOn(f);
+        var r = el('div', 'sh-frow');
+        r.appendChild(avatarEl(f.avatar, f.displayName, 'sm'));
+        var nm = el('div', 'sh-fname');
+        nm.appendChild(el('div', null, f.displayName));
+        nm.appendChild(el('div', 'sh-fstate' + (on ? ' live' : ''), on ? t('onLbl') : t('offLbl')));
+        r.appendChild(nm);
+        var b = el('button', 'btn gold tiny', t('inviteLbl'));
+        b.type = 'button';
+        b.addEventListener('click', function () { sendInvite(f.name); b.disabled = true; });
+        r.appendChild(b);
+        list.appendChild(r);
+      });
+      body.appendChild(list);
     });
   }
 
@@ -1386,6 +1556,7 @@
     clear(grid);
     var g = gameDef(gameSel);
     if ($('mh-name')) $('mh-name').textContent = state.lang === 'en' ? g.en : g.ar;
+    if ($('hq-game')) $('hq-game').textContent = state.lang === 'en' ? g.en : g.ar;
     if ($('mh-pill')) { $('mh-pill').textContent = ''; $('mh-pill').classList.add('hidden'); }
     g.modes.forEach(function (id) {
       var meta = modeMeta(id);
@@ -1504,6 +1675,8 @@
     if (g.phase === 'matchEnd' && prev.phase !== 'matchEnd') {
       var won = g.matchWinner !== null && g.matchWinner !== undefined && g.matchWinner === (g.teams ? g.teamOf[state.you] : state.you);
       Sound.play(won ? 'win' : 'round');
+      /* the room writes the result to the account; read it back once it lands */
+      setTimeout(function () { if (state.token) socialLoad(); }, 900);
     }
   }
 
@@ -3925,9 +4098,655 @@
     }
   }
 
+  /* ============================================================
+     the social layer: profile, stats, friends, leaderboard,
+     match history, room invites and quick play
+     ============================================================ */
+
+  var AVATARS = [
+    { id: 'lion', e: '🦁' }, { id: 'tiger', e: '🐯' }, { id: 'eagle', e: '🦅' },
+    { id: 'wolf', e: '🐺' }, { id: 'fox', e: '🦊' }, { id: 'panda', e: '🐼' },
+    { id: 'koala', e: '🐨' }, { id: 'shark', e: '🦈' }, { id: 'dragon', e: '🐉' },
+    { id: 'cards', e: '🃏' }, { id: 'dice', e: '🎲' }, { id: 'crown', e: '👑' }
+  ];
+
+  function avatarIndex(id) {
+    for (var i = 0; i < AVATARS.length; i++) { if (AVATARS[i].id === id) return i; }
+    return -1;
+  }
+  function avatarEmoji(id) {
+    var i = avatarIndex(id);
+    return i < 0 ? '' : AVATARS[i].e;
+  }
+  function avatarEl(id, name, cls) {
+    var d = el('span', 'soc-av' + (cls ? ' ' + cls : ''));
+    var i = avatarIndex(id);
+    if (i >= 0) { d.classList.add('av-' + (i % 6 + 1), 'av-emoji'); d.textContent = AVATARS[i].e; }
+    else { d.classList.add('av-plain'); d.textContent = (name || '?').slice(0, 1).toUpperCase(); }
+    return d;
+  }
+
+  var Social = {
+    ws: null, live: false, tries: 0, pingTimer: 0,
+    profile: null, history: [], friends: [], inReq: [], outReq: [], online: {},
+    board: null, boardMe: null, boardTotal: 0,
+    invited: null, loaded: false, loading: false
+  };
+
+  function socGet(path) {
+    var sep = path.indexOf('?') >= 0 ? '&' : '?';
+    return api(path + sep + 'token=' + encodeURIComponent(state.token));
+  }
+  function socPost(path, body) {
+    var b = body || {};
+    b.token = state.token;
+    return api(path, b);
+  }
+  function socErr(code) {
+    var map = {
+      nouser: 'errNoUser', self: 'errSelf', already: 'errAlready',
+      badname: 'errFriendBad', badavatar: 'errFriendBad', auth: 'errAuth',
+      offline: 'errOffline', 'too-many': 'errFriendBad'
+    };
+    return t(map[code] || 'errGeneric');
+  }
+
+  /* ---- the social socket: presence, requests, invites ---- */
+
+  function socialStart() {
+    if (!state.token) return;
+    socialOpen();
+    socialLoad();
+  }
+
+  function socialStop() {
+    if (Social.pingTimer) { clearInterval(Social.pingTimer); Social.pingTimer = 0; }
+    if (Social.ws) {
+      try { Social.ws.onclose = null; Social.ws.onmessage = null; Social.ws.close(); } catch (e) {}
+    }
+    Social.ws = null;
+    Social.live = false;
+    Social.tries = 0;
+    Social.profile = null;
+    Social.history = [];
+    Social.friends = [];
+    Social.inReq = [];
+    Social.outReq = [];
+    Social.online = {};
+    Social.board = null;
+    Social.boardMe = null;
+    Social.invited = null;
+    hideInvite();
+  }
+
+  function socialOpen() {
+    if (!state.token) return;
+    var proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    var ws;
+    try {
+      ws = new WebSocket(proto + location.host + '/ws?social=1&token=' + encodeURIComponent(state.token));
+    } catch (e) { return; }
+    Social.ws = ws;
+    ws.onopen = function () {
+      Social.live = true;
+      Social.tries = 0;
+      socSend({ t: 'hi' });
+      if (Social.pingTimer) clearInterval(Social.pingTimer);
+      Social.pingTimer = setInterval(function () {
+        if (!Social.ws || Social.ws.readyState !== 1) return;
+        socSend({ t: 'ping' });
+      }, 20000);
+    };
+    ws.onmessage = function (ev) {
+      var m;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      onSocial(m);
+    };
+    ws.onclose = function () {
+      if (Social.ws !== ws) return;
+      Social.ws = null;
+      Social.live = false;
+      if (Social.pingTimer) { clearInterval(Social.pingTimer); Social.pingTimer = 0; }
+      if (!state.token) return;
+      Social.tries += 1;
+      var wait = Math.min(30000, 1500 * Social.tries);
+      setTimeout(function () { if (state.token && !Social.live) socialOpen(); }, wait);
+    };
+    ws.onerror = function () { /* onclose carries the retry */ };
+  }
+
+  function socSend(msg) {
+    if (Social.ws && Social.ws.readyState === 1) {
+      Social.ws.send(JSON.stringify(msg));
+      return true;
+    }
+    return false;
+  }
+
+  function onSocial(m) {
+    if (m.t === 'social') {
+      Social.profile = m.profile || null;
+      Social.friends = m.friends || [];
+      Social.inReq = m.in || [];
+      Social.outReq = m.out || [];
+      Social.loaded = true;
+      paintMe();
+      paintSocialBadges();
+      renderProfile();
+      renderFriends();
+      return;
+    }
+    if (m.t === 'presence') {
+      Social.online = m.on || {};
+      if (state.screen === 'friends') renderFriends();
+      return;
+    }
+    if (m.t === 'friendReq') {
+      toast(m.displayName + ' ' + t('reqIn'));
+      socialLoad();
+      return;
+    }
+    if (m.t === 'friendOk') {
+      toast(t('friendAdded'));
+      socialLoad();
+      return;
+    }
+    if (m.t === 'friendGone') { socialLoad(); return; }
+    if (m.t === 'invited') { showInvite(m); return; }
+    if (m.t === 'inviteSent') {
+      toast(m.online ? t('inviteSent') : t('inviteOffline'));
+      return;
+    }
+    if (m.t === 'inviteFail') {
+      toast(m.reason === 'not-friend' ? t('errFriendBad') : t('errNoUser'), true);
+      return;
+    }
+  }
+
+  /* ---- reading the account ---- */
+
+  function socialLoad() {
+    if (!state.token || state.offline) return;
+    socGet('/me').then(function (r) {
+      if (!r || !r.ok) return;
+      Social.profile = r.profile || null;
+      Social.history = r.history || [];
+      Social.loaded = true;
+      paintMe();
+      paintSocialBadges();
+      renderProfile();
+      if (state.screen === 'friends') loadFriends();
+    });
+  }
+
+  function loadFriends() {
+    if (!state.token) return;
+    socGet('/friends').then(function (r) {
+      if (!r || !r.ok) return;
+      Social.profile = r.profile || Social.profile;
+      Social.friends = r.friends || [];
+      Social.inReq = r.in || [];
+      Social.outReq = r.out || [];
+      paintSocialBadges();
+      renderFriends();
+      paintMe();
+    });
+  }
+
+  function loadBoard() {
+    if (!state.token) return;
+    socGet('/leaderboard?limit=20').then(function (r) {
+      if (!r || !r.ok) { Social.board = []; renderBoard(); return; }
+      Social.board = r.top || [];
+      Social.boardMe = r.me || null;
+      Social.boardTotal = r.total || 0;
+      renderBoard();
+    });
+  }
+
+  /* ---- who is on right now ---- */
+
+  function isFriendOn(f) {
+    if (!f) return false;
+    if (Social.online[f.name] !== undefined) return !!Social.online[f.name];
+    return !!f.online;
+  }
+
+  function whenLabel(ts) {
+    if (!ts) return '';
+    var d = new Date(ts);
+    var now = new Date();
+    var a = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var b = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var days = Math.round((b - a) / 86400000);
+    if (days <= 0) return t('todayLbl');
+    if (days === 1) return t('yestLbl');
+    if (days < 7) return t('agoDays').replace('{}', n(days));
+    var mm = d.getMonth() + 1;
+    return n(d.getDate() + '/' + mm + '/' + d.getFullYear());
+  }
+
+  function monthYear(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    var months = state.lang === 'en'
+      ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    return months[d.getMonth()] + ' ' + n(d.getFullYear());
+  }
+
+  /* ---- the three screens ---- */
+
+  function openProfile() {
+    if (!state.token) return;
+    openMe(false);
+    show('profile');
+    renderProfile();
+    socialLoad();
+  }
+  function openFriends() {
+    if (!state.token) return;
+    openMe(false);
+    show('friends');
+    renderFriends();
+    loadFriends();
+  }
+  function openBoard() {
+    if (!state.token) return;
+    openMe(false);
+    show('board');
+    renderBoard();
+    loadBoard();
+  }
+
+  function socLoading(box) {
+    var w = el('div', 'soc-loading');
+    for (var i = 0; i < 3; i++) w.appendChild(el('div', 'sk-row'));
+    box.appendChild(w);
+  }
+
+  function statTile(label, value) {
+    var d = el('div', 'stat-tile');
+    /* plain digits here on purpose: the Arabic-Indic zero is a single dot, and
+       a lone dot in a big tile reads as a broken card, not as "0 matches" */
+    d.appendChild(el('b', 'st-num', String(value || 0)));
+    d.appendChild(el('span', 'st-lbl', label));
+    return d;
+  }
+
+  function renderProfile() {
+    var box = $('profile-body');
+    if (!box) return;
+    clear(box);
+    var p = Social.profile;
+    if (!p) { socLoading(box); return; }
+
+    var hero = el('div', 'soc-hero panel');
+    hero.appendChild(avatarEl(p.avatar, p.displayName, 'xl'));
+    var idb = el('div', 'soc-id');
+    idb.appendChild(el('div', 'soc-name', p.displayName));
+    idb.appendChild(el('div', 'soc-handle', '@' + p.username));
+    idb.appendChild(el('div', 'soc-since', t('memberSince') + ' ' + monthYear(p.since)));
+    hero.appendChild(idb);
+    var ed = el('button', 'btn ghost tiny soc-edit', t('editProfile'));
+    ed.type = 'button';
+    ed.addEventListener('click', openProfileEdit);
+    hero.appendChild(ed);
+    box.appendChild(hero);
+
+    if (p.guest) {
+      var gn = el('div', 'panel soc-guest');
+      gn.appendChild(el('div', 'sg-title', t('guestTag')));
+      gn.appendChild(el('div', 'sg-sub', t('guestNote')));
+      var sv = btn(t('saveAccount'), 'btn gold block', openClaim);
+      gn.appendChild(sv);
+      box.appendChild(gn);
+    }
+
+    var stats = el('div', 'soc-stats');
+    stats.appendChild(statTile(t('stGames'), p.stats.games));
+    stats.appendChild(statTile(t('stMatches'), p.stats.matchesWon));
+    stats.appendChild(statTile(t('stRounds'), p.stats.roundsWon));
+    stats.appendChild(statTile(t('stBest'), p.stats.best));
+    box.appendChild(stats);
+
+    box.appendChild(el('h2', 'soc-sec', t('lastMatches')));
+    if (!Social.history.length) {
+      var empty = el('div', 'panel soc-empty');
+      empty.appendChild(el('div', 'se-title', t('noMatches')));
+      var go = el('button', 'btn ghost tiny', t('back'));
+      go.type = 'button';
+      go.addEventListener('click', function () { show('modes'); });
+      empty.appendChild(go);
+      box.appendChild(empty);
+      return;
+    }
+    var list = el('div', 'hist-list');
+    Social.history.forEach(function (h) { list.appendChild(histRow(h)); });
+    box.appendChild(list);
+  }
+
+  function histRow(h) {
+    var g = gameDef(h.game || gameOfMode(h.mode));
+    var row = el('div', 'panel hist-row' + (h.won ? ' won' : ''));
+    var ic = el('span', 'hist-ic');
+    ic.innerHTML = '<svg class="i"><use href="' + g.icon + '"/></svg>';
+    row.appendChild(ic);
+    var body = el('div', 'hist-body');
+    var top = el('div', 'hist-top');
+    top.appendChild(el('span', 'hist-game', (state.lang === 'en' ? g.en : g.ar) + ' · ' + modeNameOf(h.mode, state.lang)));
+    body.appendChild(top);
+    var opps = (h.opp || []).map(function (o) {
+      return o.bot ? (t('botWord') + ' ' + o.name.replace(/^بوت\s*/, '')) : o.name;
+    });
+    var best = 0;
+    (h.opp || []).forEach(function (o) { if ((o.score || 0) > best) best = o.score || 0; });
+    var line = el('div', 'hist-sub');
+    line.appendChild(el('span', null, t('vsLbl') + ' ' + (opps.length ? opps.join(' · ') : '—')));
+    line.appendChild(el('span', 'hist-score', n(h.score || 0) + ' : ' + n(best)));
+    body.appendChild(line);
+    row.appendChild(body);
+    var right = el('div', 'hist-right');
+    right.appendChild(el('span', 'hist-res' + (h.won ? ' win' : ''), h.won ? t('wonLbl') : t('lostLbl')));
+    right.appendChild(el('span', 'hist-when', whenLabel(h.at)));
+    row.appendChild(right);
+    return row;
+  }
+
+  function renderFriends() {
+    var box = $('friends-body');
+    if (!box) return;
+    clear(box);
+
+    var add = el('div', 'panel soc-add');
+    var inp = el('input', 'inp');
+    inp.id = 'friend-name';
+    inp.maxLength = 18;
+    inp.setAttribute('autocomplete', 'off');
+    inp.setAttribute('placeholder', t('friendPh'));
+    var go = el('button', 'btn gold', t('addLbl'));
+    go.type = 'button';
+    go.addEventListener('click', function () { addFriend(inp.value); });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') addFriend(inp.value); });
+    add.appendChild(inp);
+    add.appendChild(go);
+    box.appendChild(add);
+
+    if (Social.inReq.length) {
+      box.appendChild(el('h2', 'soc-sec', t('reqIn')));
+      var rl = el('div', 'friend-list');
+      Social.inReq.forEach(function (f) {
+        var r = el('div', 'panel friend-row');
+        r.appendChild(avatarEl(f.avatar, f.displayName, 'md'));
+        var nm = el('div', 'fr-name');
+        nm.appendChild(el('div', 'fr-dn', f.displayName));
+        nm.appendChild(el('div', 'fr-un', '@' + f.name));
+        r.appendChild(nm);
+        var ok = el('button', 'btn green tiny', t('acceptLbl'));
+        ok.type = 'button';
+        ok.addEventListener('click', function () { friendAct('/friend/accept', f.name); });
+        var no = el('button', 'btn ghost tiny', t('declineLbl'));
+        no.type = 'button';
+        no.addEventListener('click', function () { friendAct('/friend/decline', f.name); });
+        r.appendChild(ok);
+        r.appendChild(no);
+        rl.appendChild(r);
+      });
+      box.appendChild(rl);
+    }
+
+    box.appendChild(el('h2', 'soc-sec', t('myFriends')));
+    if (!Social.friends.length) {
+      var empty = el('div', 'panel soc-empty');
+      empty.appendChild(el('div', 'se-title', t('noFriends')));
+      box.appendChild(empty);
+    } else {
+      var fl = el('div', 'friend-list');
+      Social.friends.forEach(function (f) {
+        var on = isFriendOn(f);
+        var r = el('div', 'panel friend-row' + (on ? ' live' : ''));
+        r.appendChild(avatarEl(f.avatar, f.displayName, 'md'));
+        var nm = el('div', 'fr-name');
+        var dn = el('div', 'fr-dn');
+        dn.appendChild(el('span', null, f.displayName));
+        dn.appendChild(el('i', 'podot' + (on ? ' live' : '')));
+        nm.appendChild(dn);
+        nm.appendChild(el('div', 'fr-un', (on ? t('onLbl') : t('offLbl')) + ' · ' + n(f.matchesWon || 0) + ' ' + t('winsShort')));
+        r.appendChild(nm);
+        if (state.roomCode) {
+          var iv = el('button', 'btn gold tiny', t('inviteLbl'));
+          iv.type = 'button';
+          iv.addEventListener('click', function () { sendInvite(f.name); });
+          r.appendChild(iv);
+        }
+        var rm = el('button', 'btn ghost tiny', t('removeLbl'));
+        rm.type = 'button';
+        rm.addEventListener('click', function () { friendAct('/friend/remove', f.name); });
+        r.appendChild(rm);
+        fl.appendChild(r);
+      });
+      box.appendChild(fl);
+    }
+
+    if (Social.outReq.length) {
+      box.appendChild(el('h2', 'soc-sec', t('pendingOut')));
+      var ol = el('div', 'soc-out');
+      Social.outReq.forEach(function (f) { ol.appendChild(el('span', 'out-chip', f.displayName)); });
+      box.appendChild(ol);
+    }
+  }
+
+  function renderBoard() {
+    var box = $('board-body');
+    if (!box) return;
+    clear(box);
+    if (!Social.board) { socLoading(box); return; }
+    if (!Social.board.length) {
+      var empty = el('div', 'panel soc-empty');
+      empty.appendChild(el('div', 'se-title', t('boardNone')));
+      box.appendChild(empty);
+      return;
+    }
+    var list = el('div', 'lb-list panel');
+    Social.board.forEach(function (r) {
+      list.appendChild(lbRow(r, state.user && r.name.toLowerCase() === state.user.toLowerCase()));
+    });
+    box.appendChild(list);
+
+    var me = Social.boardMe;
+    var inTop = false;
+    Social.board.forEach(function (r) { if (state.user && r.name.toLowerCase() === state.user.toLowerCase()) inTop = true; });
+    if (me && !inTop) {
+      var mine = el('div', 'lb-mine');
+      mine.appendChild(el('div', 'lb-mine-h', t('yourRank')));
+      var wrap = el('div', 'lb-list panel');
+      wrap.appendChild(lbRow(me, true));
+      mine.appendChild(wrap);
+      box.appendChild(mine);
+    } else if (!me) {
+      box.appendChild(el('div', 'soc-note', t('notRanked')));
+    }
+  }
+
+  function lbRow(r, mine) {
+    var row = el('div', 'lb-row' + (mine ? ' mine' : '') + (r.rank <= 3 ? ' top' + r.rank : ''));
+    row.appendChild(el('span', 'lb-rank', r.rank <= 3 ? '' : n(r.rank)));
+    if (r.rank <= 3) row.lastChild.innerHTML = '<svg class="i"><use href="#i-crown"/></svg>';
+    row.appendChild(avatarEl(r.avatar, r.displayName, 'md'));
+    var nm = el('div', 'lb-name');
+    nm.appendChild(el('div', 'lb-dn', r.displayName));
+    nm.appendChild(el('div', 'lb-un', '@' + r.name));
+    row.appendChild(nm);
+    var sc = el('div', 'lb-score');
+    sc.appendChild(el('b', null, n(r.matchesWon || 0)));
+    sc.appendChild(el('span', null, t('winsShort')));
+    row.appendChild(sc);
+    return row;
+  }
+
+  function friendAct(path, name) {
+    socPost(path, { name: name }).then(function (r) {
+      if (!r || !r.ok) { toast(socErr(r && r.error), true); return; }
+      if (path === '/friend/remove') { toast(t('savedOk')); }
+      if (r.friends) {
+        Social.profile = r.profile || Social.profile;
+        Social.friends = r.friends || [];
+        Social.inReq = r.in || [];
+        Social.outReq = r.out || [];
+        paintSocialBadges();
+        renderFriends();
+      } else {
+        loadFriends();
+      }
+    });
+  }
+
+  function addFriend(name) {
+    var v = String(name || '').trim().replace(/^@/, '');
+    if (!v) return;
+    socPost('/friend/add', { name: v }).then(function (r) {
+      if (!r || !r.ok) { toast(socErr(r && r.error), true); return; }
+      toast(r.friends ? t('friendAdded') : t('friendReqSent'));
+      var inp = $('friend-name');
+      if (inp) inp.value = '';
+      loadFriends();
+    });
+  }
+
+  function sendInvite(name) {
+    if (!state.roomCode) { toast(t('inviteNeedRoom'), true); return; }
+    var mode = (state.room && state.room.mode) || state.mode;
+    if (!socSend({ t: 'invite', to: name, code: state.roomCode, mode: mode })) {
+      toast(t('errConn'), true);
+      return;
+    }
+    toast(t('inviteSent'));
+  }
+
+  function paintSocialBadges() {
+    var fb = $('friends-badge');
+    if (fb) {
+      var nreq = Social.inReq.length;
+      fb.textContent = nreq ? n(nreq) : '';
+      fb.classList.toggle('hidden', !nreq);
+    }
+    var bd = $('board-badge');
+    if (bd) {
+      bd.textContent = Social.boardMe ? '#' + n(Social.boardMe.rank) : '';
+      bd.classList.toggle('hidden', !Social.boardMe);
+    }
+    var pb = $('profile-badge');
+    if (pb && Social.profile) {
+      pb.textContent = n(Social.profile.stats.matchesWon || 0);
+      pb.classList.toggle('zero', !Social.profile.stats.matchesWon);
+    }
+  }
+
+  /* ---- editing the profile ---- */
+
+  function openProfileEdit() {
+    var p = Social.profile;
+    if (!p) return;
+    var picked = p.avatar || '';
+    openInfo(t('editProfile'), function (body) {
+      body.appendChild(el('div', 'fld-label', t('avatarLbl')));
+      var grid = el('div', 'av-grid');
+      var nodes = [];
+      AVATARS.forEach(function (a) {
+        var b = el('button', 'av-pick' + (picked === a.id ? ' on' : ''), a.e);
+        b.type = 'button';
+        b.addEventListener('click', function () {
+          picked = (picked === a.id ? '' : a.id);
+          nodes.forEach(function (x) { x.classList.toggle('on', x === b && !!picked); });
+        });
+        nodes.push(b);
+        grid.appendChild(b);
+      });
+      body.appendChild(grid);
+      body.appendChild(el('label', 'fld-label', t('displayName')));
+      var inp = el('input', 'inp');
+      inp.id = 'pf-name';
+      inp.maxLength = 20;
+      inp.value = p.displayName || p.username;
+      body.appendChild(inp);
+      var save = el('button', 'btn gold block', t('saveLbl'));
+      save.type = 'button';
+      save.addEventListener('click', function () {
+        socPost('/profile', { displayName: String(inp.value || '').trim(), avatar: picked }).then(function (r) {
+          if (!r || !r.ok) { toast(socErr(r && r.error), true); return; }
+          Social.profile = r.profile || Social.profile;
+          paintMe();
+          paintSocialBadges();
+          renderProfile();
+          closeInfo();
+          toast(t('savedOk'));
+          loadFriends();
+        });
+      });
+      body.appendChild(save);
+    });
+  }
+
+  /* ---- an invite that arrives while you are doing something else ---- */
+
+  function showInvite(inv) {
+    Social.invited = inv;
+    var b = $('invite-banner');
+    if (!b) return;
+    var av = $('ib-av');
+    if (av) {
+      var d = avatarEl(inv.avatar, inv.fromName, 'sm');
+      av.className = d.className;
+      av.textContent = d.textContent;
+    }
+    if ($('ib-name')) $('ib-name').textContent = inv.fromName || inv.from;
+    var mode = inv.mode ? modeNameOf(inv.mode, state.lang) : '';
+    if ($('ib-sub')) $('ib-sub').textContent = t('invitedYou') + ' ' + (inv.code || '') + (mode ? ' · ' + mode : '');
+    b.classList.remove('hidden');
+  }
+
+  function hideInvite() {
+    Social.invited = null;
+    var b = $('invite-banner');
+    if (b) b.classList.add('hidden');
+  }
+
+  function acceptInvite() {
+    var inv = Social.invited;
+    if (!inv || !inv.code) return;
+    hideInvite();
+    if (state.screen === 'room') leaveRoom();
+    joinRoom(String(inv.code).toUpperCase(), null);
+    show('room');
+  }
+
+  /* ---- quick play: one tap into the next open table ---- */
+
+  function quickPlay() {
+    var g = gameDef(gameSel);
+    var mode = g.modes[0];
+    if (state.wsKind !== 'lobby' || !state.ws || state.ws.readyState !== 1) {
+      connectLobby();
+      setTimeout(function () { send({ t: 'quick', mode: mode }); }, 700);
+    } else {
+      send({ t: 'quick', mode: mode });
+    }
+    toast(t('quickFinding'));
+  }
+
   /* ---------------- wiring ---------------- */
 
   function wire() {
+    if ($('btn-profile')) $('btn-profile').addEventListener('click', openProfile);
+    if ($('btn-friends')) $('btn-friends').addEventListener('click', openFriends);
+    if ($('btn-board')) $('btn-board').addEventListener('click', openBoard);
+    if ($('btn-quickplay')) $('btn-quickplay').addEventListener('click', quickPlay);
+    if ($('ib-join')) $('ib-join').addEventListener('click', acceptInvite);
+    if ($('ib-x')) $('ib-x').addEventListener('click', hideInvite);
+    var backs = document.querySelectorAll('[data-back]');
+    for (var bi = 0; bi < backs.length; bi++) {
+      backs[bi].addEventListener('click', function () { show(this.getAttribute('data-back')); });
+    }
     $('btn-theme').addEventListener('click', function () {
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       applyTheme();
@@ -4199,6 +5018,7 @@
   /* ---------------- boot ---------------- */
 
   function boot() {
+    try { window.__dom = state; } catch (e) {}
     try {
       var th = localStorage.getItem('domino.theme.v2');
       if (th === 'light' || th === 'dark') state.theme = th;

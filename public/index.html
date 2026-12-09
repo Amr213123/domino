@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-180.png">
 <link rel="preload" href="/fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/plex-arabic-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/styles.css?v=33">
+<link rel="stylesheet" href="/styles.css?v=34">
 </head>
 <body>
 
@@ -96,10 +96,20 @@
       </div>
       <button id="btn-me-close" class="icon-btn" type="button" aria-label="close"><svg class="i"><use href="#i-close"/></svg></button>
     </div>
-    <button id="btn-points" class="sc-row" type="button">
+    <button id="btn-profile" class="sc-row" type="button">
+      <svg class="i"><use href="#i-user"/></svg>
+      <span data-i18n="profileTitle">بروفايلي</span>
+      <b id="profile-badge" class="pts-badge zero">٠</b>
+    </button>
+    <button id="btn-friends" class="sc-row" type="button">
+      <svg class="i"><use href="#i-users2"/></svg>
+      <span data-i18n="friendsTitle">أصحابي</span>
+      <b id="friends-badge" class="pts-badge hidden"></b>
+    </button>
+    <button id="btn-board" class="sc-row" type="button">
       <svg class="i"><use href="#i-trophy"/></svg>
-      <span data-i18n="pointsTitle">نقاطي</span>
-      <b id="points-badge" class="pts-badge zero">٠</b>
+      <span data-i18n="boardTitle">المتصدرين</span>
+      <b id="board-badge" class="pts-badge hidden"></b>
     </button>
     <button id="btn-theme" class="sc-row" type="button"></button>
     <button id="btn-sound" class="sc-row" type="button"></button>
@@ -107,6 +117,13 @@
     <button id="btn-admin" class="sc-row hidden" type="button"><svg class="i"><use href="#i-user"/></svg><span data-i18n="admin">الإدارة</span></button>
     <button id="btn-logout" class="sc-row danger hidden" type="button"><svg class="i"><use href="#i-exit"/></svg><span data-i18n="logout">خروج</span></button>
   </div>
+</div>
+
+<div id="invite-banner" class="invite-banner hidden">
+  <span id="ib-av" class="soc-av sm av-plain">?</span>
+  <div class="ib-txt"><b id="ib-name"></b><span id="ib-sub"></span></div>
+  <button id="ib-join" class="btn gold tiny" type="button" data-i18n="joinNow">دخول</button>
+  <button id="ib-x" class="icon-btn" type="button" aria-label="close"><svg class="i"><use href="#i-close"/></svg></button>
 </div>
 
 <main class="app">
@@ -142,6 +159,12 @@
     <div class="hub-head">
       <h1 class="page-title" data-i18n="chooseMode">اختار اللعبة وطريقة اللعب</h1>
       <p class="page-sub" data-i18n="chooseModeSub">دومينو، طاولة ٣١، سكرو، وكونكان — أونلاين مع صحابك أو ضد البوت</p>
+    </div>
+    <div class="hub-quick">
+      <button id="btn-quickplay" class="btn gold" type="button">
+        <svg class="i"><use href="#i-bolt"/></svg><span data-i18n="quickPlay">لعب سريع</span>
+      </button>
+      <div class="hq-sub"><span data-i18n="quickSub">أول غرفة فاضية — أو نعمل واحدة</span> · <b id="hq-game">دومينو</b></div>
     </div>
     <div id="game-tabs" class="game-tabs" role="tablist"></div>
     <div class="modes-head">
@@ -334,6 +357,51 @@
   </div>
 </section>
 
+<!-- ================= PROFILE ================= -->
+<section id="screen-profile" class="screen hidden">
+  <div class="app soc-app">
+    <div class="soc-head">
+      <button class="btn ghost small" type="button" data-back="modes">
+        <svg class="i"><use href="#i-back"/></svg><span data-i18n="back">رجوع</span>
+      </button>
+      <h1 class="page-title" data-i18n="profileTitle">بروفايلي</h1>
+      <span class="soc-head-pad"></span>
+    </div>
+    <p class="page-sub" data-i18n="profileSub">حسابك وإحصائياتك</p>
+    <div id="profile-body"></div>
+  </div>
+</section>
+
+<!-- ================= FRIENDS ================= -->
+<section id="screen-friends" class="screen hidden">
+  <div class="app soc-app">
+    <div class="soc-head">
+      <button class="btn ghost small" type="button" data-back="modes">
+        <svg class="i"><use href="#i-back"/></svg><span data-i18n="back">رجوع</span>
+      </button>
+      <h1 class="page-title" data-i18n="friendsTitle">أصحابي</h1>
+      <span class="soc-head-pad"></span>
+    </div>
+    <p class="page-sub" data-i18n="friendsSub">ضيف أصحابك وادعوهم لغرفة</p>
+    <div id="friends-body"></div>
+  </div>
+</section>
+
+<!-- ================= LEADERBOARD ================= -->
+<section id="screen-board" class="screen hidden">
+  <div class="app soc-app">
+    <div class="soc-head">
+      <button class="btn ghost small" type="button" data-back="modes">
+        <svg class="i"><use href="#i-back"/></svg><span data-i18n="back">رجوع</span>
+      </button>
+      <h1 class="page-title" data-i18n="boardTitle">المتصدرين</h1>
+      <span class="soc-head-pad"></span>
+    </div>
+    <p class="page-sub" data-i18n="boardSub">أكتر اللاعبين كسبوا ماتشات</p>
+    <div id="board-body"></div>
+  </div>
+</section>
+
 <div id="toast" class="toast hidden"></div>
 <div id="info-modal" class="info-modal hidden">
   <div class="info-card">
@@ -343,13 +411,13 @@
 </div>
 <div id="overlay" class="overlay hidden"><div id="sheet" class="sheet"></div></div>
 
-<script src="/game.js?v=33"></script>
-<script src="/tawla.js?v=33"></script>
-<script src="/skru.js?v=33"></script>
-<script src="/konkan.js?v=33"></script>
-<script src="/app.js?v=33"></script>
-<script src="/tawla-ui.js?v=33"></script>
-<script src="/skru-ui.js?v=33"></script>
-<script src="/konkan-ui.js?v=33"></script>
+<script src="/game.js?v=34"></script>
+<script src="/tawla.js?v=34"></script>
+<script src="/skru.js?v=34"></script>
+<script src="/konkan.js?v=34"></script>
+<script src="/app.js?v=34"></script>
+<script src="/tawla-ui.js?v=34"></script>
+<script src="/skru-ui.js?v=34"></script>
+<script src="/konkan-ui.js?v=34"></script>
 </body>
 </html>

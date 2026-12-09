@@ -1,17 +1,17 @@
 /* دومينو وطاولة — service worker: التطبيق يفتح من غير نت ويلعب لوحده */
-const V = 'domino-v33';
+const V = 'domino-v36';
 const SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=22',
-  '/game.js?v=22',
-  '/tawla.js?v=22',
-  '/skru.js?v=22',
-  '/konkan.js?v=22',
-  '/app.js?v=22',
-  '/tawla-ui.js?v=22',
-  '/skru-ui.js?v=22',
-  '/konkan-ui.js?v=22',
+  '/styles.css?v=34',
+  '/game.js?v=34',
+  '/tawla.js?v=34',
+  '/skru.js?v=34',
+  '/konkan.js?v=34',
+  '/app.js?v=34',
+  '/tawla-ui.js?v=34',
+  '/skru-ui.js?v=34',
+  '/konkan-ui.js?v=34',
   '/cards/back.webp',
   '/cards/joker.webp',
   '/fonts/plex-arabic-400.woff2',
