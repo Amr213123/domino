@@ -2339,6 +2339,12 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
   color: var(--gold); background: var(--gold-soft); border: 1px solid var(--gold-line);
 }
 #screen-room .room-head .btn.tiny { min-height: 30px; }
+/* the sound switch lives on the table: one tap, and it stays off next time */
+#screen-room .room-head .rh-snd .i { width: 15px; height: 15px; }
+#screen-room .room-head .rh-snd.off {
+  color: #fff; background: var(--red); border-color: var(--red);
+}
+#screen-room .room-head .rh-snd.off .i { color: #fff; }
 
 /* players: one chip each, the turn is the only loud one */
 #screen-room .players-row { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 var(--sp-2); scrollbar-width: none; }

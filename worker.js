@@ -320,7 +320,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '35';
+const BUILD = '36';
 
 /* ---------------- worker entry ---------------- */
 

@@ -520,6 +520,8 @@
     unread: 0,
     unreadCh: { all: 0, team: 0 },
     chCount: { all: 0, team: 0 },
+    chatSeq: 0,         /* newest chat line already accounted for */
+    chatBase: true,     /* true until the room's history has been taken as read */
     channel: 'all',
     chatMode: 'open',
     muted: {},
@@ -660,10 +662,19 @@
   var ICON_TICK1 = '<svg ' + SVG + '><path d="M4.5 12.6l4.8 4.8L20 6.6"/></svg>';
   var ICON_TICK2 = '<svg ' + SVG + '><path d="M2.4 12.7l4.5 4.5L15 8.2"/><path d="M9.2 15.6l1.7 1.6L19.6 8.2"/></svg>';
 
-  /* ---------------- sound (WebAudio, no files) ---------------- */
+  /* ---------------- sound (WebAudio, no files) ----------------
+
+     one gate decides whether anything is allowed out of the speaker:
+     the room's mute switch (state.sound), the tab actually being on screen,
+     and a short cooldown per voice so a run of socket updates can never
+     machine-gun the ear. A player sitting at a table on a phone wants a cue,
+     not a rattle. */
 
   var Sound = (function () {
-    var ctx = null, noiseBuf = null;
+    var ctx = null, noiseBuf = null, lastAt = {};
+
+    /* the shortest gap, in ms, between two of the same cue */
+    var GAP = { place: 110, draw: 160, pass: 160, turn: 350, round: 700, chat: 1200, quick: 400, rec: 0, win: 1200 };
 
     function ac() {
       if (ctx) return ctx;
@@ -673,9 +684,28 @@
       return ctx;
     }
 
+    /* called from a real tap: this is the gesture iOS needs before it will
+       let a context make any sound at all */
     function resume() {
       var c = ac();
       if (c && c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    }
+
+    /* the phone in a pocket is not a player: nothing plays while the app is
+       off screen, and the audio session is dropped so the OS stops holding it.
+       Neither of these may create a context just because the tab blinked. */
+    function hush() {
+      if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} }
+    }
+
+    function wake() {
+      if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    }
+
+    function audible() {
+      if (!state.sound) return false;
+      if (typeof document !== 'undefined' && document.hidden) return false;
+      return true;
     }
 
     function noise(c) {
@@ -687,19 +717,31 @@
       return noiseBuf;
     }
 
+    /* a soft lid on the top end: a phone speaker turns a 2 kHz click into a
+       hiss, which is the part that actually hurts */
+    function lid(c, at) {
+      var f = c.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.value = at || 3200;
+      f.Q.value = 0.4;
+      return f;
+    }
+
     function tone(freq, at, dur, peak, type) {
       var c = ac(); if (!c) return;
       var t0 = c.currentTime + at;
-      var o = c.createOscillator(), g = c.createGain();
+      var o = c.createOscillator(), g = c.createGain(), f = lid(c);
       o.type = type || 'sine';
       o.frequency.setValueAtTime(freq, t0);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(c.destination);
+      o.connect(g); g.connect(f); f.connect(c.destination);
       o.start(t0); o.stop(t0 + dur + 0.03);
     }
 
+    /* a noise tick used to start at full peak on sample zero, which is a
+       step in the waveform: that step is the click you hear */
     function tick(at, dur, peak, freq, q) {
       var c = ac(); if (!c) return;
       var t0 = c.currentTime + at;
@@ -709,37 +751,44 @@
       f.type = 'bandpass';
       f.frequency.value = freq || 1600;
       f.Q.value = q || 1.2;
-      var g = c.createGain();
-      g.gain.setValueAtTime(peak, t0);
+      var g = c.createGain(), l = lid(c, 2600);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + 0.005);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      s.connect(f); f.connect(g); g.connect(c.destination);
+      s.connect(f); f.connect(g); g.connect(l); l.connect(c.destination);
       s.start(t0); s.stop(t0 + dur + 0.02);
     }
 
     var lib = {
-      place: function () { tick(0, 0.055, 0.24, 1900, 1.5); tone(300, 0.004, 0.07, 0.09, 'triangle'); },
-      draw: function () { tick(0, 0.13, 0.11, 850, 0.8); tone(430, 0.02, 0.1, 0.05, 'sine'); },
-      pass: function () { tone(240, 0, 0.1, 0.07, 'triangle'); tone(185, 0.09, 0.13, 0.06, 'triangle'); },
-      turn: function () { tone(659, 0, 0.1, 0.07, 'sine'); tone(880, 0.1, 0.14, 0.06, 'sine'); },
-      round: function () { tone(523.25, 0, 0.14, 0.08); tone(659.25, 0.12, 0.14, 0.08); tone(783.99, 0.24, 0.3, 0.09); },
-      chat: function () { tone(740, 0, 0.07, 0.05, 'sine'); tone(988, 0.07, 0.1, 0.045, 'sine'); },
-      quick: function () { tick(0, 0.05, 0.16, 2400, 2.4); tone(1046, 0.02, 0.1, 0.07, 'triangle'); tone(1318, 0.1, 0.12, 0.06, 'triangle'); },
-      rec: function () { tone(560, 0, 0.07, 0.06, 'square'); },
+      place: function () { tick(0, 0.05, 0.10, 1500, 0.9); tone(210, 0.004, 0.075, 0.05, 'sine'); },
+      draw: function () { tick(0, 0.11, 0.055, 820, 0.7); tone(330, 0.02, 0.09, 0.032, 'sine'); },
+      pass: function () { tone(240, 0, 0.09, 0.045, 'sine'); tone(185, 0.08, 0.11, 0.04, 'sine'); },
+      turn: function () { tone(659, 0, 0.09, 0.055, 'sine'); tone(880, 0.09, 0.12, 0.045, 'sine'); },
+      round: function () { tone(523.25, 0, 0.12, 0.05); tone(659.25, 0.11, 0.12, 0.05); tone(783.99, 0.22, 0.24, 0.055); },
+      chat: function () { tone(587, 0, 0.075, 0.032, 'sine'); tone(784, 0.065, 0.085, 0.026, 'sine'); },
+      quick: function () { tick(0, 0.045, 0.07, 2000, 1.6); tone(880, 0.02, 0.09, 0.045, 'sine'); },
+      rec: function () { tone(520, 0, 0.06, 0.035, 'sine'); },
       win: function () {
-        tone(523.25, 0, 0.14, 0.09); tone(659.25, 0.13, 0.14, 0.09);
-        tone(783.99, 0.26, 0.16, 0.09); tone(1046.5, 0.42, 0.4, 0.1);
+        tone(523.25, 0, 0.13, 0.055); tone(659.25, 0.12, 0.13, 0.055);
+        tone(783.99, 0.24, 0.15, 0.055); tone(1046.5, 0.4, 0.34, 0.06);
       }
     };
 
     return {
       resume: resume,
+      hush: hush,
+      wake: wake,
       play: function (kind) {
-        if (!state.sound) return;
+        if (!audible()) return;
+        var fn = lib[kind];
+        if (!fn) return;
+        var now = Date.now();
+        var gap = GAP[kind] || 90;
+        if (gap && lastAt[kind] && now - lastAt[kind] < gap) return;
+        lastAt[kind] = now;
         var c = ac();
         if (!c) return;
         if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
-        var fn = lib[kind];
-        if (!fn) return;
         try { fn(); } catch (e) {}
       }
     };
@@ -815,13 +864,38 @@
     try { localStorage.setItem('domino.theme.v2', state.theme); } catch (e) {}
   }
 
+  /* the account sheet row and the switch on the table are the same setting:
+     one function paints both so they can never disagree */
   function paintSound() {
     rowFill('btn-sound', state.sound ? '#i-vol' : '#i-vol-off', t('soundLbl'),
       state.sound ? t('soundOn') : t('soundOff'), state.sound ? '' : 'off');
     var b = $('btn-sound');
-    if (!b) return;
-    b.title = state.sound ? t('soundOn') : t('soundOff');
-    b.setAttribute('aria-label', state.sound ? t('soundOn') : t('soundOff'));
+    if (b) {
+      b.title = state.sound ? t('soundOn') : t('soundOff');
+      b.setAttribute('aria-label', state.sound ? t('soundOn') : t('soundOff'));
+    }
+    var r = $('room-mute');
+    if (!r) return;
+    r.innerHTML = '<svg class="i"><use href="' + (state.sound ? '#i-vol' : '#i-vol-off') + '"/></svg>' +
+      '<span>' + t('soundLbl') + '</span>';
+    r.classList.toggle('off', !state.sound);
+    r.setAttribute('aria-pressed', state.sound ? 'false' : 'true');
+    r.setAttribute('aria-label', state.sound ? t('soundOn') : t('soundOff'));
+    r.title = state.sound ? t('soundOn') : t('soundOff');
+  }
+
+  /* one way in and out of the setting, from either switch, remembered on the phone */
+  function setSound(on, quiet) {
+    state.sound = !!on;
+    try { localStorage.setItem('domino.sound', state.sound ? '1' : '0'); } catch (e) {}
+    paintSound();
+    if (state.sound) {
+      Sound.resume();
+      if (!quiet) Sound.play('turn');
+    } else {
+      Sound.hush();
+    }
+    return state.sound;
   }
 
   function paintMe() {
@@ -1843,7 +1917,8 @@
     stopTyping();
     closeActPop();
     state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = { all: [], team: [] };
-    state.unreadCh = { all: 0, team: 0 }; state.chCount = { all: 0, team: 0 }; state.channel = 'all';
+    state.unreadCh = { all: 0, team: 0 }; state.chCount = { all: 0, team: 0 };
+    state.chatSeq = 0; state.chatBase = true; state.channel = 'all';
     Voice.leave();
     stopRejoin();
     state.room = null; state.game = null; state.chat = []; state.prevGame = null;
@@ -2093,7 +2168,9 @@
       else if (k === 'draw') Sound.play('draw');
       else if (k === 'pass') Sound.play('pass');
     }
-    if ((g.phase === 'roundEnd' || g.phase === 'matchEnd') && prev.phase === 'playing') {
+    /* a round that ends the whole match is the win fanfare's moment: playing
+       the round triad there as well stacked two melodies on one beat */
+    if (g.phase === 'roundEnd' && prev.phase === 'playing') {
       Sound.play('round');
     }
     if (g.phase === 'playing' && g.turn === state.you && prev.turn !== state.you) {
@@ -4812,29 +4889,53 @@
 
   var freshIds = {};
 
-  function countNew(atBottom) {
-    var got = 0;
-    ['all', 'team'].forEach(function (ch) {
-      var arr = chanMsgs(ch);
-      var prev = state.chCount[ch] || 0;
-      if (arr.length > prev) {
-        var added = arr.slice(prev);
-        var nn = 0;
-        added.forEach(function (m) {
-          if (m.name === state.user || isMuted(m.name)) return;
-          nn++;
-          freshIds[m.id] = 1;
-        });
-        if (nn) {
-          got += nn;
-          var reading = ch === state.channel && atBottom && state.chatMode === 'open';
-          if (!reading) state.unreadCh[ch] = (state.unreadCh[ch] || 0) + nn;
-        }
-      }
-      state.chCount[ch] = arr.length;
+  /* Which lines are actually new. This used to compare list lengths, which
+     drifts the moment the room trims its 80-line window: a new line that
+     pushes an old one out keeps the count the same, so the cue never fires,
+     and a window that slides back over a line already on screen counts it a
+     second time. The room numbers every line, so follow the numbers. */
+  function newestSeq() {
+    var top = 0;
+    (state.chat || []).forEach(function (m) {
+      var q = Number(m.seq) || 0;
+      if (q > top) top = q;
     });
+    return top;
+  }
+
+  /* walking into a room is not a notification: take the history as already read */
+  function adoptChat() {
+    state.chatBase = false;
+    state.chatSeq = newestSeq();
+    state.chCount.all = chanMsgs('all').length;
+    state.chCount.team = chanMsgs('team').length;
+  }
+
+  function countNew(atBottom) {
+    if (state.chatBase) { adoptChat(); return 0; }
+    var got = 0, here = 0, top = state.chatSeq || 0;
+    /* the chat is only "being read" when it is open and pinned to the bottom */
+    var open = state.chatMode === 'open' && !!atBottom;
+    (state.chat || []).forEach(function (m) {
+      var q = Number(m.seq) || 0;
+      if (q <= (state.chatSeq || 0)) return;
+      if (q > top) top = q;
+      if (m.sys || m.name === state.user || isMuted(m.name)) return;
+      freshIds[m.id] = 1;
+      got++;
+      var ch = chanOf(m);
+      if (ch === state.channel) here++;
+      if (!(open && ch === state.channel)) state.unreadCh[ch] = (state.unreadCh[ch] || 0) + 1;
+    });
+    state.chatSeq = top;
+    state.chCount.all = chanMsgs('all').length;
+    state.chCount.team = chanMsgs('team').length;
     state.unread = state.unreadCh[state.channel] || 0;
-    if (got && state.sound) Sound.play('chat');
+    /* the cue is for a line you are not already looking at. Silent for: your
+       own message, a line landing under your eyes, and a line posted on the
+       other tab (its own badge carries that, and a team line interrupting
+       الكل is the exact complaint this started from). */
+    if (got && here && !open) Sound.play('chat');
     return got;
   }
 
@@ -5033,6 +5134,7 @@
     stopTyping();
     state.unread = 0; state.chatAct = ''; state.replyTo = null; state.typing = { all: [], team: [] };
     state.unreadCh = { all: 0, team: 0 }; state.chCount = { all: 0, team: 0 };
+    state.chatSeq = 0; state.chatBase = true;
     state.channel = 'all'; state.quickOpen = false; state.membersOpen = false; state.sysOpen = false;
     closeActPop();
     Voice.leave();
@@ -6380,11 +6482,10 @@
       try { localStorage.setItem('domino.lang', state.lang); } catch (e) {}
       applyLang();
     });
-    $('btn-sound').addEventListener('click', function () {
-      state.sound = !state.sound;
-      try { localStorage.setItem('domino.sound', state.sound ? '1' : '0'); } catch (e) {}
-      paintSound();
-      if (state.sound) { Sound.resume(); Sound.play('turn'); }
+    $('btn-sound').addEventListener('click', function () { setSound(!state.sound); });
+    if ($('room-mute')) $('room-mute').addEventListener('click', function () {
+      var on = setSound(!state.sound);
+      toast(on ? t('soundOn') : t('soundOff'));
     });
     ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
       window.addEventListener(ev, function () { Sound.resume(); }, { once: true, passive: true });
@@ -6629,7 +6730,8 @@
       });
     }
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'visible') markSeen();
+      if (document.visibilityState === 'visible') { Sound.wake(); markSeen(); }
+      else Sound.hush();
     });
     if ($('btn-admin')) $('btn-admin').addEventListener('click', openAdmin);
     if ($('lg-open')) $('lg-open').addEventListener('click', openLeagueBoard);
