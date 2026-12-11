@@ -8,6 +8,7 @@
     "deploy": "wrangler deploy",
     "start": "node server.js",
     "test": "node tests/smoke.mjs",
+    "test:rating": "node tests/rating.mjs",
     "deploy:staging": "wrangler deploy --env staging"
   },
   "engines": {

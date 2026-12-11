@@ -3289,3 +3289,338 @@ html[dir="ltr"] .me-chip { padding: 0 4px 0 10px; }
   user-select: all;
   -webkit-user-select: all;
 }
+
+/* ---- clans ---- */
+.clantag {
+  font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: var(--r-pill);
+  background: rgba(236, 194, 87, .16); color: var(--gold); border: 1px solid rgba(236, 194, 87, .3);
+  flex: 0 0 auto; margin-inline-start: 6px; white-space: nowrap;
+}
+.clan-card { padding: var(--sp-4); margin-bottom: var(--sp-3); }
+.clan-card-h { font-size: var(--fs-13); font-weight: 800; margin-bottom: var(--sp-3); }
+.clan-card .inp { margin-bottom: var(--sp-3); }
+.clan-code-in { letter-spacing: 4px; text-align: center; font-weight: 800; text-transform: uppercase; }
+.clan-top { display: flex; align-items: center; gap: var(--sp-3); }
+.clan-mark {
+  width: 44px; height: 44px; border-radius: 14px; flex: 0 0 auto;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--gold-soft); color: var(--gold); font-size: 20px; font-weight: 800;
+}
+.clan-top-txt { min-width: 0; flex: 1 1 auto; }
+.clan-name {
+  font-size: var(--fs-15, 15px); font-weight: 800;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.clan-sub { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.clan-sub-l { font-size: var(--fs-11); color: var(--muted); }
+.clan-code {
+  font-family: inherit; font-size: var(--fs-12); font-weight: 800; letter-spacing: 2px;
+  padding: 2px 10px; border-radius: var(--r-pill); cursor: pointer;
+  background: var(--panel2); border: 1px dashed var(--line); color: var(--gold);
+}
+.clan-score {
+  display: flex; align-items: baseline; gap: 6px; margin-top: var(--sp-3);
+  padding: var(--sp-3); border-radius: var(--r-md, 12px); background: var(--gold-soft);
+}
+.clan-score b { font-size: 26px; font-weight: 800; color: var(--gold); }
+.clan-score span { font-size: var(--fs-11); color: var(--muted); }
+.clan-cap { font-size: var(--fs-11); color: var(--muted); margin-top: 6px; }
+.clan-sec-h {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--fs-12); font-weight: 800; color: var(--muted);
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+.clan-sec-h.clan-board-h { margin-top: var(--sp-5); }
+.clan-count { font-weight: 700; }
+.clan-mem {
+  display: flex; align-items: center; gap: var(--sp-3);
+  padding: 8px 0; border-bottom: 1px solid var(--line-soft);
+}
+.clan-mem:last-of-type { border-bottom: 0; }
+.cm-name { flex: 1 1 auto; min-width: 0; }
+.cm-dn { font-size: var(--fs-13); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-un { font-size: var(--fs-11); color: var(--muted); }
+.cm-crown {
+  font-size: 10.5px; font-weight: 800; padding: 1px 8px; border-radius: var(--r-pill);
+  background: var(--gold-soft); color: var(--gold); flex: 0 0 auto;
+}
+.cm-pts { display: flex; align-items: baseline; gap: 3px; flex: 0 0 auto; }
+.cm-pts b { font-size: var(--fs-13); font-weight: 800; }
+.cm-pts span { font-size: 10.5px; color: var(--muted); }
+.clan-acts { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-4); }
+.clan-acts .btn { flex: 1 1 auto; }
+
+/* the clan name in the seat strip sits on its own line under the player */
+.clanline {
+  font-size: 10px; line-height: 1.4; font-weight: 700; color: var(--gold);
+  max-width: 118px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ---- rating ---- */
+.rating-card { padding: var(--sp-4); margin-top: var(--sp-3); }
+.rating-card-h {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: var(--fs-12); font-weight: 800; color: var(--muted); margin-bottom: var(--sp-3);
+}
+.rc-season { font-weight: 700; color: var(--gold); }
+.rating-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.rating-chip {
+  flex: 1 1 0; min-width: 70px; padding: 8px 6px; border-radius: 10px; text-align: center;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.rc-game { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+.rc-num { font-size: var(--fs-15, 15px); font-weight: 800; color: var(--gold); }
+.rating-last {
+  display: flex; align-items: center; gap: 6px; margin-top: var(--sp-3);
+  font-size: var(--fs-11); color: var(--gold);
+}
+.rating-last.none { color: var(--muted); }
+.rating-last .i { width: 14px; height: 14px; flex: 0 0 auto; }
+.rating-season { padding: var(--sp-4); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rs-lbl { font-size: var(--fs-11); color: var(--muted); }
+.rs-name { font-size: var(--fs-15, 15px); font-weight: 800; color: var(--gold); }
+.rs-note { font-size: var(--fs-11); color: var(--muted); margin-inline-start: auto; }
+.rating-mine { padding: var(--sp-4); margin-top: var(--sp-3); }
+.rm-lbl { font-size: var(--fs-12); color: var(--muted); }
+.rm-num { font-size: 40px; font-weight: 800; color: var(--gold); line-height: 1.1; margin: 4px 0; }
+.rm-rank { font-size: var(--fs-12); font-weight: 700; }
+.rm-rank.none { color: var(--muted); font-weight: 600; }
+.rm-note { font-size: var(--fs-11); color: var(--muted); margin-top: 6px; }
+.rm-last { font-size: var(--fs-11); color: var(--gold); margin-top: 8px; }
+.rm-last.none { color: var(--muted); }
+
+/* ============================================================
+   v34 — the room on a phone, and a chain laid like a real table
+   ============================================================ */
+
+/* the strip wrapper is invisible on a desktop: the seat row and the turn line
+   stay two blocks in the column exactly as they were */
+.room-strip { display: contents; }
+.chat-scrim { display: none; }
+
+/* ---- the chain is placed by the script, tile by tile, as one path ---- */
+#screen-room .chain {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: center;
+  gap: 0; padding: 12px 8px; height: auto; max-height: 100%;
+  overflow: hidden; align-content: center;
+}
+#screen-room .chain.chain-pan {
+  overflow: auto; justify-content: flex-start; align-items: flex-start;
+  -webkit-overflow-scrolling: touch;
+}
+.chain-path { position: relative; flex: 0 0 auto; }
+#screen-room .chain-path .tile { position: absolute; transform-origin: 50% 50%; }
+#screen-room .chain-path .tile.chnew { animation: chIn .26s ease-out; }
+@keyframes chIn { from { opacity: 0; } to { opacity: 1; } }
+/* the end values and the two end pickers ride on the chain's real ends */
+#screen-room .ends .end-badge,
+#screen-room .ends .endpick { transform: translate(-50%, -50%); }
+#screen-room .ends .endpick.l, #screen-room .ends .endpick.r { left: auto; right: auto; }
+
+/* ---- phone: the table owns the screen, the chat is a sheet over it ---- */
+@media (max-width: 760px) {
+  html, body { height: 100%; }
+  /* the page itself never scrolls on a phone: the room is pinned under the bar */
+  body { overflow: hidden; }
+  main.app { padding: 6px 8px 6px; }
+  #screen-room:not(.hidden) {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  #screen-room .room-head { flex: 0 0 auto; padding: 0 2px 4px; margin-bottom: 2px; min-height: 30px; }
+  #screen-room .room-grid { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; gap: 5px; }
+  /* three fixed rows: the strip, the table, the hand. The table gets exactly
+     what is left, so nothing below it can ever be pushed off the screen */
+  #screen-room .play-col {
+    display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+    flex: 1 1 auto; min-height: 0; gap: 5px; align-content: stretch;
+  }
+  #screen-room .room-strip { grid-row: 1; }
+  /* the hand hugs its row: it is the tiles plus their padding, never a box of
+     empty space, so the felt keeps every spare pixel */
+  /* the hand is the control: it takes every pixel the capped table does not
+     need, and its row sits in the middle of that space */
+  #screen-room .hand-panel { align-self: start; min-height: 0; display: flex; flex-direction: column; }
+  #screen-room .hand { flex: 0 0 auto; align-content: center; align-items: center; }
+  /* a hand tile stands up on a phone, thumb sized */
+  #screen-room .hand .tile {
+    flex-direction: column;
+    width: var(--hand-tw, 44px); height: var(--hand-th, 84px);
+    border-radius: 8px;
+  }
+  #screen-room .hand .tile .half + .half { border-left: 0; border-top: 1px solid rgba(0, 0, 0, .16); }
+  /* the tile counter is desktop chrome: on a phone the table speaks for itself
+     and the pill would sit on the tiles */
+  #screen-room .board-meta { display: none; }
+  #screen-room #board, #screen-room #game-table { grid-row: 2; }
+  #screen-room .hand-panel, #screen-room .reveal-panel { grid-row: 3; }
+
+  /* one strip, two tight lines inside a single panel: the seats and the turn
+     state on the first, the score rails on the second */
+  #screen-room .room-strip {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto;
+    align-items: center; gap: 1px 6px; flex: 0 0 auto; min-height: 0; overflow: hidden;
+    padding: 3px 6px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line);
+  }
+  #screen-room .room-strip #players-row { grid-area: 1 / 1; }
+  #screen-room .room-strip #status-bar { grid-area: 1 / 2; }
+  #screen-room .room-strip #score-bar {
+    grid-area: 2 / 1 / 3 / 3; display: flex; align-items: center; gap: 6px;
+    padding: 0; margin: 0; background: transparent; border: 0; min-height: 0;
+  }
+  #screen-room .room-strip #score-bar .sb-tracks { display: flex; flex: 1 1 auto; gap: 6px; min-width: 0; }
+  #screen-room .room-strip #score-bar .sb-track { display: flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; }
+  #screen-room .room-strip #score-bar .sb-name {
+    display: block; flex: 0 0 auto; max-width: 54px;
+    font-size: 9.5px; font-weight: 700; color: var(--muted);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  #screen-room .room-strip #score-bar .sb-rail { flex: 1 1 auto; height: 4px; border-radius: 999px; }
+  #screen-room .room-strip #score-bar .sb-val { font-size: 10px; white-space: nowrap; }
+  #screen-room .room-strip #score-bar .sb-rail { min-width: 24px; }
+  #screen-room .room-strip #score-bar .sb-round { font-size: 10px; }
+  #screen-room .room-strip #score-bar.hidden { display: none; }
+  #screen-room .room-strip #players-row {
+    flex: 1 1 auto; min-width: 0; min-height: 0; padding: 0; gap: 2px;
+    flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; background: transparent; border: 0;
+  }
+  #screen-room .room-strip #players-row .player { padding: 1px 5px 1px 3px; gap: 5px; flex: 0 0 auto; }
+  #screen-room .room-strip #players-row .player .av { width: 22px; height: 22px; font-size: 11px; }
+  #screen-room .room-strip #players-row .player .pname { font-size: 11.5px; max-width: 92px; }
+  #screen-room .room-strip #players-row .player .pscore { font-size: 10px; }
+  #screen-room .room-strip #players-row .clanline { display: none; }
+  #screen-room .room-strip #status-bar {
+    max-width: 100%; min-height: 26px; padding: 1px 8px; gap: 5px; margin: 0;
+    font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden;
+    background: transparent; border: 0;
+  }
+  #screen-room .room-strip #status-bar.mine { background: transparent; }
+  #screen-room .room-strip #status-bar .btn { height: 26px; padding: 0 9px; font-size: 11.5px; }
+  #screen-room .room-strip #status-bar.hidden { display: none; }
+
+  /* the table takes every pixel that is left, and never scrolls */
+  #screen-room .board { flex: 1 1 auto; min-height: 0; }
+  /* the hand takes whatever height the table did not need, and its tiles sit
+     in the middle of it rather than hugging the top */
+  #screen-room .hand-panel {
+    margin-top: 0; padding: 6px 8px 6px; min-height: 0;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  #screen-room .hand-head { font-size: 10.5px; }
+  #screen-room .hand { padding: 4px 0 3px; gap: 5px; flex-wrap: nowrap; overflow: hidden; justify-content: center; align-content: center; }
+  #screen-room .reveal-panel { margin-top: 0; max-height: 40vh; }
+
+  /* the chat is a button, and the panel is a sheet that slides over the table */
+  #screen-room .chat-col { display: contents; margin: 0; }
+  #screen-room #chat-col .chat-panel,
+  #screen-room #chat-col:not(.compact):not(.gone) .chat-panel {
+    position: fixed; inset: auto 0 0 0; z-index: 80;
+    height: min(52dvh, 460px); max-height: 56dvh; overflow: hidden;
+    display: flex; flex-direction: column;
+    border-radius: 18px 18px 0 0; padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 40px rgba(0, 0, 0, .5);
+  }
+  #screen-room #chat-col .chat-panel.hidden { display: none; }
+  #screen-room .chat-panel .chat-wrap { min-height: 0; flex: 1 1 auto; }
+  #screen-room .chat-panel .chat-list { min-height: 0; }
+  #chat-scrim { position: fixed; inset: 0; z-index: 75; display: block; background: rgba(0, 0, 0, .55); }
+  #chat-scrim.hidden { display: none; }
+  #screen-room #chat-chip {
+    position: fixed; right: 12px; bottom: calc(104px + env(safe-area-inset-bottom)); z-index: 60;
+    width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    flex-direction: row; gap: 0; justify-content: center;
+    background: var(--panel); box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+  }
+  #screen-room #chat-chip.hidden { display: none; }
+  #screen-room #chat-bubble { display: none !important; }
+}
+
+/* the two count forms that are words, not digits */
+.stat-tile .st-num.st-word { font-size: var(--fs-15, 15px); font-weight: 800; line-height: 1.3; }
+.stat-note.stat-best { color: var(--gold); font-weight: 700; }
+
+/* ---- play first, sign up later ---- */
+.play-now { margin-top: 10px; font-size: 15px; }
+.auth-note { margin: 6px 2px 0; font-size: 11.5px; line-height: 1.5; color: var(--muted); text-align: center; }
+.auth-or { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; color: var(--muted); font-size: 11.5px; }
+.auth-or::before, .auth-or::after { content: ''; flex: 1 1 auto; height: 1px; background: var(--line); }
+.guest-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin: 0 0 10px; padding: 9px 12px; border-radius: 12px;
+  background: rgba(226, 185, 79, .1); border: 1px solid rgba(226, 185, 79, .38);
+}
+.guest-bar .gb-txt { font-size: 12px; line-height: 1.5; color: var(--gold); }
+.guest-bar.hidden { display: none; }
+.guest-chip {
+  border: 1px solid rgba(226, 185, 79, .45); background: rgba(226, 185, 79, .12);
+  color: var(--gold); border-radius: 999px; padding: 4px 10px; font-family: inherit;
+  font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.guest-chip.hidden { display: none; }
+@media (max-width: 640px) {
+  .guest-chip { font-size: 10.5px; padding: 3px 8px; }
+  .guest-bar { flex-direction: column; align-items: stretch; gap: 7px; padding: 8px 10px; }
+}
+
+/* ---- the counting page in the admin screen ---- */
+.an-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.an-cell { padding: 9px 11px; border-radius: 10px; background: var(--panel2); border: 1px solid var(--line); }
+.an-n { font-size: 19px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+.an-l { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.an-days { margin-top: 10px; display: flex; flex-direction: column; gap: 3px; }
+.an-row { display: grid; grid-template-columns: 1.2fr repeat(5, 1fr); gap: 4px; font-size: 11.5px; align-items: center; }
+.an-row.an-head { color: var(--muted); font-weight: 700; border-bottom: 1px solid var(--line); padding-bottom: 3px; }
+.an-d { color: var(--muted); font-variant-numeric: tabular-nums; }
+.an-g { text-align: center; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .an-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } }
+
+/* ---------- league night (weekly points board) ---------- */
+.league-card {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(226, 178, 74, .34);
+  background: linear-gradient(180deg, rgba(226, 178, 74, .11), rgba(226, 178, 74, .03));
+}
+.lg-row { display: flex; align-items: center; gap: 10px; }
+.lg-ico {
+  width: 30px; height: 30px; flex: 0 0 auto;
+  display: grid; place-items: center; border-radius: 50%;
+  background: rgba(226, 178, 74, .18); color: #e2b24a;
+}
+.lg-ico svg { width: 16px; height: 16px; }
+.lg-body { flex: 1 1 auto; min-width: 0; }
+.lg-title { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+.lg-state {
+  font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, .08); color: #9fb0ad;
+}
+.lg-state.on { background: #2fbf71; color: #04210f; }
+.lg-sub { font-size: 11px; color: #9fb0ad; margin-top: 2px; }
+.lg-me { font-size: 11.5px; color: #e2b24a; margin-top: 6px; }
+.lg-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.lg-item {
+  display: flex; align-items: center; gap: 8px; padding: 6px 9px;
+  border-radius: 9px; background: rgba(255, 255, 255, .04); font-size: 13px;
+}
+.lg-item.me { outline: 1px solid rgba(226, 178, 74, .55); }
+.lg-rk { width: 30px; color: #9fb0ad; }
+.lg-nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-pt { color: #e2b24a; font-weight: 700; }
+
+/* a flagged account on the admin user list: trading wins, not playing */
+.abadge.susp { background: rgba(220, 80, 70, .16); border-color: rgba(220, 80, 70, .5); color: #f08a80; }
+
+/* ---------- report queue ---------- */
+.rep-row { padding: 9px 10px; border-radius: 10px; background: rgba(255, 255, 255, .04); margin-bottom: 7px; }
+.rep-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+.rep-who { font-weight: 700; }
+.rep-when { color: #9fb0ad; font-size: 11px; }
+.rep-text { font-size: 12.5px; margin-top: 4px; color: #d7e2df; word-break: break-word; }
+.rep-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.btn.danger { border-color: rgba(220, 80, 70, .5); color: #f08a80; }
+.chat-log { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow: auto; margin: 6px 0 10px; }
+.chat-log-row { display: flex; gap: 8px; font-size: 12.5px; padding: 4px 6px; border-radius: 7px; background: rgba(255, 255, 255, .03); }
+.chat-log-row.sys { opacity: .6; font-style: italic; }
+.cl-who { color: #e2b24a; flex: 0 0 auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-txt { flex: 1 1 auto; word-break: break-word; }

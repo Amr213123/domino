@@ -36,7 +36,7 @@
     login:        ['دخول', 'Log in'],
     signup:       ['حساب جديد', 'Sign up'],
     authTitle:    ['أهلا بيك في الدومينو', 'Welcome to Domino'],
-    authSub:      ['سجل حساب والعب أونلاين مع صحابك', 'Create an account and play online with friends'],
+    authSub:      ['دومينو وطاولة ٣١ وسكرو وكونكان — العب حالا مع صحابك أو ضد البوت', 'Domino, backgammon, skru and konkan - play now with friends or against the bot'],
     username:     ['اسم المستخدم', 'Username'],
     usernamePh:   ['مثال: ahmed_99', 'e.g. ahmed_99'],
     password:     ['كلمة السر (حروف وأرقام)', 'Password (letters and numbers)'],
@@ -68,6 +68,7 @@
     seatBotHint:  ['دوس تحط بوت', 'Tap to add a bot'],
     seatWaitHint: ['مستنيين حد يدخل', 'Waiting for someone'],
     waitHostStart:['مستنيين صاحب الغرفة يبدأ', 'Waiting for the host to start'],
+    roomReady:    ['الغرفة جاهزة', 'Room is ready'],
     waitShare:    ['ابعت الكود لصاحبك', 'Send the code to your friend'],
     yourTurn:     ['دورك، نزّل طوبة', 'Your turn, play a tile'],
     draw:         ['اسحب', 'Draw'],
@@ -387,6 +388,48 @@
     guestFail:    ['مش عارفين نفتحلك حساب ضيف دلوقتي، جرّب تاني', 'Could not open a guest account, try again'],
     guestTag:     ['ضيف', 'Guest'],
     guestNote:    ['انت بتلعب كضيف. سجّل حسابك عشان إحصائياتك تتحفظ', 'You are playing as a guest. Save your account to keep your stats'],
+    playNow:      ['العب على طول', 'Play right away'],
+    playNowSub:   ['من غير حساب. العب حالا وسجّل بعدين عشان إحصائياتك تتحفظ', 'No account needed. Play now, sign up later to keep your stats'],
+    orSign:       ['أو بحسابك', 'Or with your account'],
+    guestSaveChip:['ضيف · احفظ حسابك', 'Guest · Save account'],
+    close:        ['تمام', 'Close'],
+    needAcctReport:['البلاغ محتاج حساب. احفظ حسابك الأول عشان البلاغ يوصل للإدارة', 'Reporting needs an account. Save yours so the report reaches the admin'],
+    errMuted:     ['انت مكتوم مؤقتًا. الإدارة كتمتك، جرّب بعدين', 'You are muted for now. An admin muted you'],
+    errBanned:    ['الحساب ده محظور', 'This account is banned'],
+    errCupSeat:   ['الغرفة دي لماتش كأس بين لاعبين معروفين', 'That room belongs to a cup match between two named players'],
+    report:       ['بلّغ', 'Report'],
+    reportSub:    ['الرسالة دي هتوصل للإدارة مع اسم صاحبها', 'This line goes to the admin with its sender'],
+    reportWhy:    ['السبب', 'Reason'],
+    reportAbuse:  ['إساءة', 'Abuse'],
+    reportSpam:   ['سبام', 'Spam'],
+    reportCheat:  ['غش', 'Cheating'],
+    reportOk:     ['وصلت للإدارة', 'Sent to the admin'],
+    adminReports: ['البلاغات', 'Reports'],
+    adminDone:    ['تم', 'Done'],
+    adminNoReports:['مفيش بلاغات', 'No reports'],
+    adminMute:    ['كتم ٢٤ س', 'Mute 24h'],
+    adminBan:     ['حظر', 'Ban'],
+    adminDismiss: ['تجاهل', 'Dismiss'],
+    adminChat:    ['الشات', 'Chat'],
+    adminChatEmpty:['مفيش شات محفوظ للغرفة دي', 'No chat kept for this room'],
+    suspBadge:    ['مشتبه', 'Flagged'],
+    leagueTitle:  ['ليلة الدوري', 'League night'],
+    leagueBoard:  ['الترتيب', 'Standings'],
+    leagueLive:   ['شغالة دلوقتي', 'Live now'],
+    leagueFriday: ['كل جمعة ٨ م بتوقيت القاهرة', 'Every Friday, 8pm Cairo time'],
+    leagueIn:     ['باقي', 'in'],
+    leagueH:      ['س', 'h'],
+    leagueM:      ['د', 'm'],
+    leaguePts:    ['نقطتك الليلة', 'Your points tonight'],
+    leagueRank:   ['ترتيبك', 'Your rank'],
+    leagueEmpty:  ['لسه محدش لعب الليلة', 'Nobody has played tonight yet'],
+    leagueHow:    ['ماتشات لاعبين حقيقيين بس: ٣ نقط كسب، ١ نقطة لعب', 'All-human matches only: 3 points for a win, 1 for playing'],
+    leagueLast:   ['آخر ليلة', 'Last night'],
+    leagueGuest:  ['احفظ حسابك عشان تدخل ترتيب الليلة', 'Save your account to enter the standings'],
+    leaguePt:     ['نقطة', 'pts'],
+    needAcctFriend:['الصحاب محتاجين حساب. احفظ حسابك الأول والإحصائيات هتفضل معاك', 'Friends need an account. Save yours first and the stats come with you'],
+    needAcctClan: ['الكلاينز محتاجة حساب. احفظ حسابك الأول والإحصائيات هتفضل معاك', 'Clans need an account. Save yours first and the stats come with you'],
+    needAcctRating:['تقييمك بيتحفظ على حساب. احفظ حسابك عشان يدخل التقييم', 'Your rating lives on an account. Save yours to get ranked'],
     saveAccount:  ['احفظ حسابك', 'Save your account'],
     claimTitle:   ['احفظ حسابك', 'Save your account'],
     claimSub:     ['اسم المستخدم وكلمة سر — والإحصائيات اللي عملتها بتفضل معاك', 'A username and a password - the stats you already earned come with you'],
@@ -409,6 +452,50 @@
     var s = String(v);
     if (state.lang !== 'ar') return s;
     return s.replace(/[0-9]/g, function (d) { return AR_DIGITS[+d]; });
+  }
+
+  /* Arabic counts carry their noun with them: one takes the singular form, two
+     the dual, three to ten the plural, eleven and up the singular again. The
+     digit is dropped for one and two because the word already says it. */
+  var COUNT_NOUNS = {
+    match:    { one: 'ماتش واحد', two: 'ماتشتين', few: 'ماتشات', many: 'ماتش', en1: 'match', enN: 'matches' },
+    wonMatch: { one: 'ماتش مكسوب واحد', two: 'ماتشتين مكسوبين', few: 'ماتشات مكسوبة', many: 'ماتش مكسوب', en1: 'match won', enN: 'matches won' },
+    round:    { one: 'جولة واحدة', two: 'جولتين', few: 'جولات', many: 'جولة', en1: 'round', enN: 'rounds' },
+    wonRound: { one: 'جولة مكسوبة واحدة', two: 'جولتين مكسوبتين', few: 'جولات مكسوبة', many: 'جولة مكسوبة', en1: 'round won', enN: 'rounds won' },
+    player:   { one: 'لاعب واحد', two: 'لاعبين', few: 'لاعبين', many: 'لاعب', en1: 'player', enN: 'players' },
+    member:   { one: 'عضو واحد', two: 'عضوين', few: 'أعضاء', many: 'عضو', en1: 'member', enN: 'members' },
+    day:      { one: 'يوم واحد', two: 'يومين', few: 'أيام', many: 'يوم', en1: 'day', enN: 'days' },
+    tile:     { one: 'قطعة واحدة', two: 'قطعتين', few: 'قطع', many: 'قطعة', en1: 'tile', enN: 'tiles' },
+    point:    { one: 'نقطة واحدة', two: 'نقطتين', few: 'نقاط', many: 'نقطة', en1: 'point', enN: 'points' },
+    seat:     { one: 'كرسي واحد', two: 'كرسيين', few: 'كراسي', many: 'كرسي', en1: 'seat', enN: 'seats' }
+  };
+
+  /* the whole phrase: "3 ماتشات" / "ماتشتين" / "11 ماتش" */
+  function arCount(v, k) {
+    var f = COUNT_NOUNS[k] || COUNT_NOUNS.match;
+    var num = Math.abs(Math.round(Number(v) || 0));
+    if (state.lang === 'en') return num + ' ' + (num === 1 ? f.en1 : f.enN);
+    if (num === 1) return f.one;
+    if (num === 2) return f.two;
+    var w = num % 100;
+    return n(num) + ' ' + ((w >= 3 && w <= 10) ? f.few : f.many);
+  }
+
+  /* just the noun, for a label that already shows the digit above it */
+  function arNoun(v, k) {
+    var f = COUNT_NOUNS[k] || COUNT_NOUNS.match;
+    var num = Math.abs(Math.round(Number(v) || 0));
+    if (state.lang === 'en') return num === 1 ? f.en1 : f.enN;
+    if (num === 1) return f.one;
+    if (num === 2) return f.two;
+    var w = num % 100;
+    return (w >= 3 && w <= 10) ? f.few : f.many;
+  }
+
+  /* true when the count reads better without the digit next to it */
+  function arWordOnly(v) {
+    var num = Math.abs(Math.round(Number(v) || 0));
+    return state.lang === 'ar' && num > 0 && num <= 2;
   }
 
   /* ---------------- state ---------------- */
@@ -455,6 +542,7 @@
     rejoinTimer: 0,
     rejoinTries: 0,
     pendingSolo: '',
+    pendingAutoSolo: false,
     pendingRoom: '',
     local: null,
     offline: false,
@@ -520,10 +608,10 @@
   }
 
   function modeMeta(id) {
-    if (E.MODES[id]) return { name: E.modeName(id, state.lang), desc: E.modeDesc(id, state.lang), badge: n(E.MODES[id].target) + ' ' + t('points'), icon: ICONS[id] || '' };
-    if (TW.MODES[id]) return { name: TW.modeName(id, state.lang), desc: TW.modeDesc(id, state.lang), badge: n(TW.MODES[id].target) + ' ' + t('points'), icon: '<svg class="i"><use href="#i-tawla"/></svg>' };
+    if (E.MODES[id]) return { name: E.modeName(id, state.lang), desc: E.modeDesc(id, state.lang), badge: arCount(E.MODES[id].target, 'point'), icon: ICONS[id] || '' };
+    if (TW.MODES[id]) return { name: TW.modeName(id, state.lang), desc: TW.modeDesc(id, state.lang), badge: arCount(TW.MODES[id].target, 'point'), icon: '<svg class="i"><use href="#i-tawla"/></svg>' };
     if (SK.MODES[id]) return { name: SK.modeName(id, state.lang), desc: SK.modeDesc(id, state.lang), badge: n(SK.MODES[id].rounds) + ' ' + t('rounds'), icon: '<svg class="i"><use href="#i-skru"/></svg>' };
-    if (KON.MODES[id]) return { name: KON.modeName(id, state.lang), desc: KON.modeDesc(id, state.lang), badge: n(KON.MODES[id].target) + ' ' + t('points'), icon: '<svg class="i"><use href="#i-konkan"/></svg>' };
+    if (KON.MODES[id]) return { name: KON.modeName(id, state.lang), desc: KON.modeDesc(id, state.lang), badge: arCount(KON.MODES[id].target, 'point'), icon: '<svg class="i"><use href="#i-konkan"/></svg>' };
     return null;
   }
 
@@ -678,6 +766,15 @@
     var box = $('toast');
     box.textContent = msg;
     box.className = 'toast' + (isErr ? ' err' : '');
+    /* in the room on a phone the toast rides above the hand, never over it */
+    if (state.screen === 'room' && window.innerWidth <= 760) {
+      var hp = document.querySelector('.hand-panel');
+      var top = hp ? hp.getBoundingClientRect().top : 0;
+      if (top > 60) box.style.bottom = Math.round(window.innerHeight - top + 8) + 'px';
+      else box.style.removeProperty('bottom');
+    } else {
+      box.style.removeProperty('bottom');
+    }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { box.className = 'toast hidden'; }, 2600);
   }
@@ -688,7 +785,7 @@
       badlogin: 'errBadLogin', offline: 'errOffline', 'no-room': 'errNoRoom',
       'room-started': 'errStarted', 'room-full': 'errFull', auth: 'errAuth',
       'not-host': 'errNotHost', 'not-enough': 'errNotEnough', 'only-lobby': 'onlyLobby',
-      slowdown: 'errSlow',
+      slowdown: 'errSlow', muted: 'errMuted', banned: 'errBanned', 'cup-seat': 'errCupSeat',
       forbidden: 'adminOnly', kicked: 'errKicked'
     };
     if (map[code]) return t(map[code]);
@@ -792,12 +889,19 @@
       location.reload();
       return;
     }
+    var was = state.screen;
     state.screen = name;
+    /* on a phone the room opens with the table bare: the chat is a sheet the
+       player pulls up, not a column that eats the board */
+    if (name === 'room' && was !== 'room' && window.innerWidth <= 760 && state.chatMode === 'open') {
+      state.chatMode = 'hidden';
+      applyChatMode();
+    }
     var map = {
       login: 'screen-login', modes: 'screen-modes', lobby: 'screen-lobby',
       room: 'screen-room', admin: 'screen-admin',
       profile: 'screen-profile', friends: 'screen-friends', board: 'screen-board',
-      tour: 'screen-tour'
+      clan: 'screen-clan', rating: 'screen-rating', tour: 'screen-tour'
     };
     Object.keys(map).forEach(function (k) {
       var node = $(map[k]);
@@ -805,6 +909,7 @@
     });
     $('btn-logout').classList.toggle('hidden', name === 'login');
     $('user-chip').classList.toggle('hidden', name === 'login');
+    paintGuest();
     if ($('btn-admin')) $('btn-admin').classList.toggle('hidden', !state.admin || name === 'login');
     paintMe();
     if (name === 'login') openMe(false);
@@ -823,6 +928,16 @@
       .catch(function () { return { ok: false, error: 'offline' }; });
   }
 
+  /* events only the client can see: an invite link was opened, a match really
+     started on a table. Best effort, never in the way of play. */
+  function track(ev, extra) {
+    var body = { ev: ev };
+    if (extra) Object.keys(extra).forEach(function (k) { body[k] = extra[k]; });
+    try {
+      fetch('/api/track', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(function () {});
+    } catch (e) {}
+  }
+
   function setAuthMsg(msg, ok) {
     var box = $('auth-msg');
     box.textContent = msg || '';
@@ -838,10 +953,11 @@
     });
   }
 
-  function signedIn(token, user, admin, mustChange, newCode) {
+  function signedIn(token, user, admin, mustChange, newCode, guest) {
     state.token = token;
     state.user = user;
     state.admin = !!admin;
+    state.guest = !!guest;
     if ($('user-badge')) $('user-badge').classList.toggle('hidden', !state.admin);
     try {
       localStorage.setItem('domino.token', token);
@@ -858,6 +974,8 @@
     if (deep) state.pendingRoom = deep.trim().toUpperCase();
     show('modes');
     paintOfflineNote();
+    paintGuest();
+    loadLeague(true);
     /* the password that ships in the repo is good for one sign-in only */
     if (mustChange) setTimeout(openAdminPass, 700);
     else if (newCode) setTimeout(function () { showCode(newCode); }, 900);
@@ -912,14 +1030,35 @@
     if (token) api('/logout', { token: token });
   }
 
-  function guestStart(roomCode) {
+  /* no account, no form: one tap puts a player at the table. Everything they
+     earn is kept and moves onto the real account when they save it later. */
+  function guestStart(roomCode, autoSolo) {
+    var b = $('btn-playnow');
+    if (b) { b.disabled = true; b.classList.add('busy'); }
     api('/guest', { guest: true }).then(function (r) {
+      if (b) { b.disabled = false; b.classList.remove('busy'); }
       if (!r || !r.ok || !r.token) { show('login'); if (r && r.error) toast(t('guestFail'), true); return; }
       state.guest = true;
       if (roomCode) state.pendingRoom = roomCode;
-      signedIn(r.token, r.username, false);
+      /* cold traffic lands at a table, not on a menu: the first tap opens the
+         room and the computer sits down opposite */
+      if (autoSolo) { state.pendingAutoSolo = true; state.mode = 'domino'; }
+      signedIn(r.token, r.username, false, false, null, true);
       toast(t('guestHi'));
     });
+  }
+
+  /* the guest reminder rides on every screen until they save the account */
+  function paintGuest() {
+    var on = !!state.guest;
+    var bar = $('guest-bar'), chip = $('guest-chip');
+    if (bar) bar.classList.add('hidden');
+    if (chip) {
+      chip.classList.toggle('hidden', !on);
+      /* a 360px topbar has no room for the full nudge: keep the word, drop the tail */
+      var full = t('guestSaveChip');
+      chip.textContent = (window.innerWidth <= 380 && full.indexOf(' \u00b7 ') > 0) ? full.split(' \u00b7 ')[0] : full;
+    }
   }
 
   /* ---------------- recovery code ---------------- */
@@ -978,9 +1117,9 @@
   }
 
 
-  function openClaim() {
+  function openClaim(why) {
     openInfo(t('claimTitle'), function (body) {
-      body.appendChild(el('div', 'fld-sub', t('claimSub')));
+      body.appendChild(el('div', 'fld-sub', why ? String(why) : t('claimSub')));
       body.appendChild(el('div', 'fld-label', t('claimUser')));
       var u = el('input', 'inp');
       u.id = 'claim-user';
@@ -1012,6 +1151,7 @@
             state.token = r.token;
             state.user = r.username;
             if ($('user-name')) $('user-name').textContent = r.username;
+            paintGuest();
             closeInfo();
             toast(t('claimDone'));
             /* the seat in an open room and the social socket both follow the
@@ -1040,10 +1180,11 @@
        a throwaway guest so the friend lands in the room */
     var deepRoom = '';
     try { deepRoom = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase(); } catch (e) {}
+    if (deepRoom) track('invite');
     if (!token && deepRoom) { guestStart(deepRoom); return; }
     if (!token) { show('login'); return; }
     api('/verify?token=' + encodeURIComponent(token)).then(function (r) {
-      if (r && r.ok) signedIn(token, r.username, r.admin, r.mustChange);
+      if (r && r.ok) signedIn(token, r.username, r.admin, r.mustChange, null, r.guest);
       else {
         try { localStorage.removeItem('domino.token'); localStorage.removeItem('domino.user'); } catch (e) {}
         show('login');
@@ -1364,6 +1505,89 @@
     } catch (e2) { return false; }
   }
 
+  /* ---------------- league night ----------------
+     one night a week, a plain points board. The server decides when the night
+     is on (Cairo time), so a phone with a wrong clock cannot open it early. */
+
+  var leagueData = null, leagueAt = 0, leagueTimer = null;
+
+  function lgTime(ms) {
+    var m = Math.max(0, Math.round(ms / 60000));
+    var h = Math.floor(m / 60);
+    m = m % 60;
+    if (h > 0) return n(h) + ' ' + t('leagueH') + ' ' + n(m) + ' ' + t('leagueM');
+    return n(m) + ' ' + t('leagueM');
+  }
+
+  function paintLeague() {
+    var card = $('league-card');
+    if (!card) return;
+    var d = leagueData;
+    if (!d) { card.classList.add('hidden'); return; }
+    card.classList.remove('hidden');
+    var st = $('lg-state'), sub = $('lg-sub'), me = $('lg-me');
+    var now = Date.now();
+    if (st) {
+      st.textContent = d.on ? t('leagueLive') : '';
+      st.className = 'lg-state' + (d.on ? ' on' : '');
+      st.style.display = d.on ? '' : 'none';
+    }
+    if (sub) {
+      sub.textContent = d.on
+        ? t('leagueIn') + ' ' + lgTime(d.endsAt - now)
+        : t('leagueFriday') + ' · ' + t('leagueIn') + ' ' + lgTime(d.nextAt - now);
+    }
+    if (me) {
+      var line = '';
+      if (state.guest) line = t('leagueGuest');
+      else if (d.me && d.me.pts) line = t('leaguePts') + ': ' + n(d.me.pts) + ' · ' + t('leagueRank') + ' #' + n(d.me.rank);
+      else if (d.on) line = t('leagueEmpty');
+      else if (d.top && d.top.length) line = t('leagueLast') + ': ' + d.top[0].name + ' · ' + n(d.top[0].pts) + ' ' + t('leaguePt');
+      me.textContent = line;
+      me.classList.toggle('hidden', !line);
+    }
+  }
+
+  function loadLeague(force) {
+    if (state.offline || !state.token) return;
+    var now = Date.now();
+    if (!force && leagueAt && now - leagueAt < 45000) { paintLeague(); return; }
+    leagueAt = now;
+    api('/league?token=' + encodeURIComponent(state.token)).then(function (r) {
+      if (r && r.ok) { leagueData = r; paintLeague(); }
+    });
+    if (!leagueTimer) leagueTimer = setInterval(paintLeague, 20000);
+  }
+
+  function openLeagueBoard() {
+    openInfo(t('leagueTitle'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('leagueHow')));
+      var d = leagueData || {};
+      var top = d.top || [];
+      if (!top.length) {
+        body.appendChild(el('div', 'admin-empty', t('leagueEmpty')));
+      } else {
+        var list = el('div', 'lg-list');
+        top.forEach(function (r, i) {
+          var row = el('div', 'lg-item' + (r.name === state.user ? ' me' : ''));
+          row.appendChild(el('span', 'lg-rk', '#' + n(i + 1)));
+          row.appendChild(el('span', 'lg-nm', r.name));
+          row.appendChild(el('span', 'lg-pt', n(r.pts) + ' ' + t('leaguePt')));
+          list.appendChild(row);
+        });
+        body.appendChild(list);
+      }
+      if (d.me && d.me.rank && d.me.pts && top.every(function (r) { return r.name !== state.user; })) {
+        var mine = el('div', 'lg-item me');
+        mine.appendChild(el('span', 'lg-rk', '#' + n(d.me.rank)));
+        mine.appendChild(el('span', 'lg-nm', state.user));
+        mine.appendChild(el('span', 'lg-pt', n(d.me.pts) + ' ' + t('leaguePt')));
+        body.appendChild(mine);
+      }
+      body.appendChild(btn(t('close'), 'btn gold block', closeInfo));
+    });
+  }
+
   function openInfo(title, build) {
     var m = $('info-modal');
     var body = $('info-body');
@@ -1561,6 +1785,10 @@
         send({ t: 'hello', create: create || null });
       } else {
         send({ t: 'hello' });
+        if (state.pendingAutoSolo) {
+          state.pendingAutoSolo = false;
+          startSolo();
+        }
         if (state.pendingRoom) {
           var pr = state.pendingRoom;
           state.pendingRoom = '';
@@ -1676,7 +1904,14 @@
         state.room = msg.room;
         state.you = (typeof msg.you === 'number') ? msg.you : -1;
         state.game = msg.game || null;
+        /* the round's anchor tile comes from the room, so a reload lays the
+           same table out again instead of guessing */
+        state.seedId = msg.seedId || null;
         state.gameId = msg.gameId || state.gameId || 'domino';
+        if (state.game && state.roomCode && state.anGame !== state.roomCode + '|' + state.gameId) {
+          state.anGame = state.roomCode + '|' + state.gameId;
+          track('match-start', { user: state.user, game: state.gameId });
+        }
         state.chat = msg.chat || [];
         state.typing = normTyping(msg.typing);
         state.voiceMode = msg.voiceMode || 'p2p';
@@ -1771,6 +2006,7 @@
       });
       grid.appendChild(card);
     });
+    loadLeague(false);
   }
 
   /* ---------------- lobby ---------------- */
@@ -1866,6 +2102,14 @@
     if (g.phase === 'matchEnd' && prev.phase !== 'matchEnd') {
       var won = g.matchWinner !== null && g.matchWinner !== undefined && g.matchWinner === (g.teams ? g.teamOf[state.you] : state.you);
       Sound.play(won ? 'win' : 'round');
+      /* a round against the computer never reaches the server's match route, so
+         the client reports the finish itself: once per room and game */
+      var anyBot = !!(state.room && state.room.players && state.room.players.some(function (p) { return p.isBot; }));
+      var endTag = state.roomCode + '|' + state.gameId + '|end';
+      if (anyBot && state.roomCode && !state.offline && state.anEnd !== endTag) {
+        state.anEnd = endTag;
+        track('match-end', { user: state.user, game: state.gameId });
+      }
       /* the room writes the result to the account; read it back once it lands */
       setTimeout(function () { if (state.token) socialLoad(); }, 900);
     }
@@ -2012,7 +2256,9 @@
     panel.appendChild(seats);
 
     var foot = el('div', 'wp-foot');
-    foot.appendChild(el('span', 'wp-state', t('waiting') + ' · ' + n(have) + '/' + n(cap)));
+    foot.appendChild(el('span', 'wp-state', have >= cap
+      ? t('roomReady') + ' · ' + n(have) + '/' + n(cap)
+      : (state.lang === 'en' ? t('waiting') + ' · ' + n(have) + '/' + n(cap) : t('waiting') + ' ' + arCount(cap - have, 'player'))));
     if (have >= cap) {
       if (host) {
         var st = el('button', 'btn gold wp-start', t('start'));
@@ -2134,7 +2380,7 @@
       var card = el('div', 'rv-card' + (winSeats[i] ? ' win' : ''));
       var head = el('div', 'rv-head');
       head.appendChild(el('span', 'rv-name', s.name + (i === state.you ? ' (' + t('you') + ')' : '')));
-      head.appendChild(el('span', 'rv-pts', n(pipsOf(s.hand)) + ' ' + t('points')));
+      head.appendChild(el('span', 'rv-pts', arCount(pipsOf(s.hand), 'point')));
       card.appendChild(head);
       var tiles = el('div', 'rv-tiles');
       (s.hand || []).forEach(function (tile) { tiles.appendChild(tileEl(tile, false)); });
@@ -2215,6 +2461,9 @@
       nameRow.appendChild(el('span', 'ptxt', p.name + (i === state.you ? ' (' + t('you') + ')' : '')));
       if (p.isAdmin) nameRow.appendChild(el('span', 'abadge', t('adminBadge')));
       col.appendChild(nameRow);
+      /* the clan rides on its own line: the seat strip is too narrow to hold a
+         name and a tag side by side without cutting the name */
+      if (p.clan) col.appendChild(el('span', 'clanline', p.clan));
       var sc = 0;
       if (g && g.score) sc = g.score[i] || 0;
       else if (g && g.totals) sc = g.totals[i] || 0;
@@ -2222,7 +2471,7 @@
         var v = g.teams ? g.scores[g.teamOf[i]] : g.scores[i];
         if (v !== undefined) sc = v;
       }
-      col.appendChild(el('span', 'pscore', n(sc) + ' ' + t('points')));
+      col.appendChild(el('span', 'pscore', arCount(sc, 'point')));
       if (!p.isBot && p.connected === false) nameRow.appendChild(el('span', 'away-tag', t('kickAway')));
       item.appendChild(col);
       /* the host can free a seat: anyone before the match, a dead seat any time */
@@ -2250,7 +2499,12 @@
     if (!room) return;
 
     if (room.phase === 'lobby' || !g) {
-      bar.appendChild(el('span', null, t('waiting') + ' (' + n(room.players.length) + '/' + n(room.capacity) + ')'));
+      var full = room.players.length >= room.capacity;
+      bar.appendChild(el('span', null, full
+        ? t('roomReady') + ' (' + n(room.players.length) + '/' + n(room.capacity) + ')'
+        : (state.lang === 'en'
+            ? t('waiting') + ' (' + n(room.players.length) + '/' + n(room.capacity) + ')'
+            : t('waiting') + ' ' + arCount(room.capacity - room.players.length, 'player'))));
       if (room.host === state.user && room.players.length === room.capacity) {
         bar.appendChild(btn(t('start'), 'gold', function () { send({ t: 'start' }); }));
       }
@@ -2323,17 +2577,54 @@
 
     var has = !!(g && g.chain && g.chain.length);
     empty.classList.toggle('hidden', has);
-    if (!has) { updateBoardChrome(); return; }
+    if (!has) {
+      /* before the first tile the felt still owns the screen: without this the
+         row would shrink to the height of its own placeholder line */
+      var bEl = $('board');
+      if (bEl) {
+        /* the felt is capped, the hand gets the rest, with or without a chain */
+        if (window.innerWidth <= 760) bEl.style.height = Math.round(window.innerHeight * 0.6) + 'px';
+        else bEl.style.removeProperty('height');
+      }
+      updateBoardChrome();
+      return;
+    }
 
-    g.chain.forEach(function (tile, i) {
-      chain.appendChild(tileEl(tile, tile.a === tile.b, i === g.chain.length - 1 && g.lastMove ? 'new' : ''));
-    });
+    var geo = layoutChain();
+    if (!geo) { updateBoardChrome(); return; }
+
+    /* the two open values sit on the chain's real ends, not in the corners */
+    var place = function (node, p) {
+      var boardEl = $('board');
+      var bx = boardEl.getBoundingClientRect();
+      var pr = geo.path.getBoundingClientRect();
+      var px = pr.left - bx.left + (p.x - geo.bb.minX) * geo.k;
+      var py = pr.top - bx.top + (p.y - geo.bb.minY) * geo.k;
+      /* it rides the end of the chain, but it is never allowed to fall off the
+         felt: a badge that is half outside the board reads as broken */
+      /* a badge marks the open end: it sits on the end tile's own edge, pulled
+         just inside it, so it never straddles the edge */
+      if (node.classList.contains('end-badge') && p && p.tile) {
+        var d = p.tile.dir;
+        var u = d === 0 ? [1, 0] : d === 1 ? [0, 1] : d === 2 ? [-1, 0] : d === 3 ? [0, -1] : null;
+        if (u) { px -= u[0] * 15; py -= u[1] * 15; }
+      }
+      var rad = node.classList.contains('endpick') ? 26 : 17;
+      px = Math.min(Math.max(px, rad), boardEl.clientWidth - rad);
+      py = Math.min(Math.max(py, rad), boardEl.clientHeight - rad);
+      node.style.left = px.toFixed(1) + 'px';
+      node.style.top = py.toFixed(1) + 'px';
+      node.style.right = 'auto';
+      /* the point is the badge's centre, not its corner */
+      node.style.transform = 'translate(-50%, -50%)';
+      ends.appendChild(node);
+    };
 
     if (g.leftEnd !== null && g.leftEnd !== undefined) {
-      ends.appendChild(el('span', 'end-badge l', n(g.leftEnd)));
+      place(el('span', 'end-badge l', n(g.leftEnd)), geo.ends.a);
     }
     if (g.rightEnd !== null && g.rightEnd !== undefined) {
-      ends.appendChild(el('span', 'end-badge r', n(g.rightEnd)));
+      place(el('span', 'end-badge r', n(g.rightEnd)), geo.ends.b);
     }
 
     if (state.selected) {
@@ -2344,49 +2635,276 @@
           b.type = 'button';
           b.title = side;
           b.addEventListener('click', function () { playTile(state.selected, side); });
-          ends.appendChild(b);
+          place(b, side === 'left' ? geo.ends.a : geo.ends.b);
         });
       }
     }
-    fitChain();
     updateBoardChrome();
   }
 
-  /* the chain must always be readable end to end: the tiles wrap into rows and
-     the whole block is scaled to whatever room the table has. The old build
-     forced one endless line and shrank it until the pips were unreadable. */
-  var TILE_BASE_W = 56, TILE_BASE_H = 30, TILE_BASE_DOT = 4.6;
-  function fitChain() {
-    var box = $('chain');
-    if (!box) return;
-    box.style.removeProperty('--tile-w');
-    box.style.removeProperty('--tile-h');
-    box.style.removeProperty('--dot');
-    box.classList.remove('chain-pan');
-    if (!box.querySelector('.tile')) return;
-    /* measure the table, not the chain: the chain is as tall as its tiles, so
-       asking it for its own height would always answer "just fits" */
-    var table = $('board') || box;
-    var availH = table.clientHeight - 36;
-    if (box.clientWidth < 60 || availH < 40) return;
-    /* the chain wraps, so "does it fit" is a question about the chain's own
-       box: its padding and the felt frame must not count as overflow */
-    var fits = function (k) {
-      applyChainScale(box, k);
-      return box.scrollWidth <= box.clientWidth + 1 && box.scrollHeight <= availH + 1;
-    };
-    /* a wide table carries bigger tiles than a phone, up to a real tile's
-       proportions rather than filling the felt edge to edge */
-    var cap = table.clientWidth >= 700 ? 1.75 : 1.15;
-    var hi = Math.max(1, Math.min(cap, availH / 110));
-    var lo = 0.45, best = lo;
-    if (!fits(lo)) { applyChainScale(box, lo); return; }
-    for (var i = 0; i < 9; i++) {
-      var mid = (lo + hi) / 2;
-      if (fits(mid)) { best = mid; lo = mid; }
-      else hi = mid;
+  /* The chain is laid out as one connected path, the way a real table fills:
+     a tile lies along the line of play, a double lies across it, and that is
+     where the line turns. When a row runs out of table the path bends down and
+     carries on the other way instead of breaking into rows. The whole path is
+     then scaled to whatever room the table has, and only pans when scaling any
+     further would make the pips unreadable. */
+  var CH_L = 56, CH_T = 30, CH_GAP = 3, CH_MIN = 0.6, CH_MAX = 1.35;
+
+  function chUnit(d) { return d === 0 ? [1, 0] : d === 1 ? [0, 1] : d === 2 ? [-1, 0] : [0, -1]; }
+
+  /* one arm of the chain, walking away from the tile that started the round.
+     step +1 walks to the right of the seed, -1 to its left. A tile lies along
+     the line of play; a double lies across it, and that is where the line
+     turns. When a row runs out of table the arm bends the same way a double
+     bends it, one tile length down, so the rows never sit on top of each
+     other. Every tile is placed from the centre of the one before it, which
+     is what keeps the corners joined. */
+  function chainArm(chain, from, step, seed, maxW, maxH, occ) {
+    var base = step > 0 ? 0 : 180;
+    var lim = maxW * 0.46;          /* how far out this arm may reach */
+    /* the two arms take opposite sides of the seed row: the one growing to the
+       right fills downward, the one growing left fills upward, so they can
+       never fight for the same rows */
+    var vdown = step > 0 ? 1 : 3;
+    var vlim = maxH * 0.55;         /* and how far it may run that way */
+    var sdbl = seed.tile.a === seed.tile.b;
+    var fwd = step > 0 ? 0 : 2;
+    var rev = step > 0 ? 2 : 0;
+    var prev = { cx: 0, cy: 0, dir: fwd, hdir: fwd, along: sdbl ? CH_T : CH_L, cross: sdbl ? CH_L : CH_T };
+    var out = [];
+
+    function mk(p, ndir, cross) {
+      var u = chUnit(ndir);
+      var turned = ndir !== p.dir;
+      var along = cross ? CH_T : CH_L;
+      var gapTo = (turned ? p.cross / 2 : p.along / 2) + CH_GAP + along / 2;
+      var cx = p.cx + u[0] * gapTo, cy = p.cy + u[1] * gapTo;
+      var da = ndir === 0 ? 0 : ndir === 1 ? 90 : ndir === 2 ? 180 : 270;
+      var ang = (da + base + (cross ? 90 : 0)) % 360;
+      return {
+        ang: ang, cx: cx, cy: cy, dir: ndir, cross: cross,
+        w: (ang % 180 === 0) ? CH_L : CH_T,
+        h: (ang % 180 === 0) ? CH_T : CH_L
+      };
     }
-    applyChainScale(box, best);
+    /* a tile may never be laid on top of one that is already down */
+    function hits(b) {
+      for (var j = 0; j < occ.length; j++) {
+        var o = occ[j];
+        var ox = Math.min(b.cx + b.w / 2, o.cx + o.w / 2) - Math.max(b.cx - b.w / 2, o.cx - o.w / 2);
+        var oy = Math.min(b.cy + b.h / 2, o.cy + o.h / 2) - Math.max(b.cy - b.h / 2, o.cy - o.h / 2);
+        if (ox > 0.5 && oy > 0.5) return true;
+      }
+      return false;
+    }
+    /* and the arm has to stay on the felt it was given, and off the tile the
+       round started on */
+    function roomy(p, ndir) {
+      var u = chUnit(ndir);
+      var reach = p.along / 2 + CH_GAP + CH_L / 2;
+      if (ndir === 0 || ndir === 2) return Math.abs(p.cx + u[0] * reach) + CH_L / 2 <= lim;
+      var next = p.cy + u[1] * reach;
+      return ndir === vdown ? (vdown === 1 ? next <= vlim : next >= -vlim) : (vdown === 1 ? next >= -vlim : next <= vlim);
+    }
+    for (var i = from; step > 0 ? i < chain.length : i >= 0; i += step) {
+      var t = chain[i], dbl = t.a === t.b;
+      /* carry on in line first; if the table or another tile says no, bend
+         down, and only then try the other way */
+      /* in line first; at the edge of the table bend down, and one row lower
+         carry on the other way, the way a table really fills up */
+      var dirs = (prev.dir === 0 || prev.dir === 2)
+        ? [prev.dir, vdown, vdown === 1 ? 3 : 1]
+        : [rev, prev.dir, fwd, prev.dir === 1 ? 3 : 1];
+      var pick = null, clean = null, first = null;
+      for (var q = 0; q < dirs.length; q++) {
+        var nd = dirs[q];
+        var cross = dbl || nd !== prev.dir;
+        var b = mk(prev, nd, cross);
+        if (!first) first = b;
+        if (hits(b)) continue;
+        if (!clean) clean = b;
+        if (roomy(prev, nd)) { pick = b; break; }
+      }
+      /* a tile is never laid on top of another: if no direction is both roomy
+         and clear, take one that is at least clear */
+      if (!pick) pick = clean || first;
+      pick.i = i;
+      pick.tile = t;
+      out.push(pick);
+      occ.push(pick);
+      prev = {
+        cx: pick.cx, cy: pick.cy, dir: pick.dir,
+        hdir: (pick.dir === 0 || pick.dir === 2) ? pick.dir : prev.hdir,
+        along: pick.cross ? CH_T : CH_L, cross: pick.cross ? CH_L : CH_T
+      };
+    }
+    return out;
+  }
+
+  /* the whole chain: the tile that started the round sits in the middle and the
+     two arms run out of it, left and right, the way a table fills up */
+  function chainPath(chain, seedIdx, maxW, maxH) {
+    if (!chain.length) return [];
+    var seed = chain[seedIdx] || chain[0];
+    var sdbl = seed.a === seed.b;
+    var mid = {
+      i: seedIdx, tile: seed, ang: sdbl ? 90 : 0, cx: 0, cy: 0,
+      w: sdbl ? CH_T : CH_L, h: sdbl ? CH_L : CH_T
+    };
+    var occ = [mid];
+    var right = chainArm(chain, seedIdx + 1, 1, mid, maxW, maxH, occ);
+    var left = chainArm(chain, seedIdx - 1, -1, mid, maxW, maxH, occ);
+    return { all: [mid].concat(right).concat(left), first: left.length ? left[left.length - 1] : mid, last: right.length ? right[right.length - 1] : mid };
+  }
+
+  function chainBounds(boxes) {
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    boxes.forEach(function (b) {
+      if (b.cx - b.w / 2 < minX) minX = b.cx - b.w / 2;
+      if (b.cy - b.h / 2 < minY) minY = b.cy - b.h / 2;
+      if (b.cx + b.w / 2 > maxX) maxX = b.cx + b.w / 2;
+      if (b.cy + b.h / 2 > maxY) maxY = b.cy + b.h / 2;
+    });
+    return { minX: minX, minY: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+  }
+
+  /* a point just past the tile on its own axis, so the value badge clears it */
+  function chainEndPoint(b, sign) {
+    /* a badge marks an open end, so it sits on that end: the middle of the end
+       tile's own outer edge, straight along the line the arm was laid in. It
+       never floats off the tile and never drifts sideways. */
+    var d = (b.dir === undefined || b.dir === null) ? (sign > 0 ? 0 : 2) : b.dir;
+    var u = chUnit(d);
+    var ext = (u[0] !== 0 ? b.w : b.h) / 2;
+    return { x: b.cx + u[0] * ext, y: b.cy + u[1] * ext, tile: b };
+  }
+
+  /* which tile started the round: the first state that carries a chain carries
+     exactly one tile, and that tile is the seed the table grows out of */
+  function noteChainSeed(g) {
+    if (!g || !g.chain) { state.seedId = null; return; }
+    if (state.seedId) {
+      for (var k = 0; k < g.chain.length; k++) if (g.chain[k].id === state.seedId) return;
+    }
+    if (g.chain.length === 1) { state.seedId = g.chain[0].id; return; }
+    if (state.seedId) {
+      var found = false;
+      for (var i = 0; i < g.chain.length; i++) if (g.chain[i].id === state.seedId) { found = true; break; }
+      if (!found) state.seedId = null;
+    }
+  }
+
+  function layoutChain() {
+    var box = $('chain'), boardEl = $('board'), g = state.game;
+    if (!box || !boardEl) return null;
+    var phone0 = window.innerWidth <= 760;
+    var colEl0 = document.querySelector('#screen-room .play-col');
+    var colH0 = colEl0 && colEl0.clientHeight ? colEl0.clientHeight : 520;
+    if (!g || !g.chain || !g.chain.length) {
+      /* nothing down yet: the felt owns the screen instead of collapsing to the
+         height of its own placeholder line */
+      boardEl.style.removeProperty('height');
+      return null;
+    }
+    noteChainSeed(g);
+    /* the two open values ride just past the chain's ends, so the felt keeps
+       room for them and the table is scaled to what is actually left */
+    var phone = window.innerWidth <= 760;
+    /* on a phone the felt is cut to the chain: a little air at the top, and a
+       band at the bottom for the chat button so nothing ever lands on it */
+    /* the badge overhangs the end tile by half its own width, so the felt
+       keeps that much extra above the chain and above the chat button */
+    var topPad = phone ? 26 : 0, botPad = phone ? 74 : 0;
+    var availW = Math.max(90, boardEl.clientWidth - (phone ? 56 : 72));
+    var availH = Math.max(70, boardEl.clientHeight - 84);
+    var seedIdx = 0;
+    if (state.seedId) {
+      for (var si = 0; si < g.chain.length; si++) if (g.chain[si].id === state.seedId) { seedIdx = si; break; }
+    } else {
+      seedIdx = Math.floor(g.chain.length / 2);
+    }
+    var colEl = document.querySelector('#screen-room .play-col');
+    var colH = colEl && colEl.clientHeight ? colEl.clientHeight : 520;
+    /* the felt may grow, but never so far that the hand loses its row: the
+       ceiling leaves the hand its head and one row of tiles */
+    /* the hand hugs its row and the felt keeps everything else: no cap and no
+       stretch on either one. The felt is measured from what is actually left
+       under the hand, so a tall screen is a table with air around it. */
+    var feltH = 0;
+    if (phone) {
+      var hp = document.querySelector('#screen-room .hand-panel');
+      var top0 = boardEl.getBoundingClientRect().top;
+      var handH = hp ? hp.offsetHeight : 0;
+      feltH = Math.max(160, Math.round(window.innerHeight - top0 - handH - 10));
+      boardEl.style.height = feltH + 'px';
+    }
+    var vBudget = phone ? Math.max(120, feltH - topPad - botPad) : availH;
+    var path0 = chainPath(g.chain, seedIdx, availW, vBudget);
+    var boxes = path0.all;
+    var bb = chainBounds(boxes);
+    /* the hand hugs its row and the felt keeps everything else, so the chain
+       scales up into the room it has: a short chain reads as a real table, a
+       long one still snakes and stays readable */
+    var k = Math.min(phone ? 2 : CH_MAX, availW / bb.w, vBudget / bb.h);
+    var pan = false;
+    var floor = phone ? 0.52 : CH_MIN;
+    if (!(k >= floor)) { k = floor; pan = true; }
+    /* on a phone the felt is cut to the chain instead of the chain floating in
+       a field of green: the table takes the width, and what is left over goes
+       to the hand */
+    if (phone) {
+      box.style.paddingTop = topPad + 'px';
+      box.style.paddingBottom = botPad + 'px';
+      /* height was set above from what the hand leaves behind */
+    } else {
+      box.style.removeProperty('padding-top');
+      box.style.removeProperty('padding-bottom');
+      boardEl.style.removeProperty('height');
+    }
+    /* the chat button clears the hand: it rides the felt's bottom-right corner */
+    var chip = $('chat-chip');
+    if (chip) {
+      if (phone) {
+        var br = boardEl.getBoundingClientRect();
+        chip.style.bottom = Math.max(8, window.innerHeight - br.bottom + 10) + 'px';
+      } else {
+        chip.style.removeProperty('bottom');
+      }
+    }
+    box.classList.toggle('chain-pan', pan);
+    var path = box.querySelector('.chain-path');
+    if (!path) { path = el('div', 'chain-path'); box.appendChild(path); }
+    clear(path);
+    path.style.width = (bb.w * k).toFixed(1) + 'px';
+    path.style.height = (bb.h * k).toFixed(1) + 'px';
+    var last = boxes.indexOf(path0.last);
+    boxes.forEach(function (b, i) {
+      var d = tileEl(b.tile, false, '');
+      d.style.setProperty('--tile-w', (CH_L * k).toFixed(1) + 'px');
+      d.style.setProperty('--tile-h', (CH_T * k).toFixed(1) + 'px');
+      d.style.setProperty('--dot', (4.6 * k).toFixed(2) + 'px');
+      d.style.left = ((b.cx - bb.minX - CH_L / 2) * k).toFixed(1) + 'px';
+      d.style.top = ((b.cy - bb.minY - CH_T / 2) * k).toFixed(1) + 'px';
+      if (b.ang) d.style.transform = 'rotate(' + b.ang + 'deg)';
+      path.appendChild(d);
+    });
+    window.__chain = boxes.map(function (b) {
+      return { i: b.i, cx: b.cx, cy: b.cy, w: b.w, h: b.h, ang: b.ang, dir: b.dir };
+    });
+    window.__ends = {
+      a: chainEndPoint(path0.first, -1),
+      b: chainEndPoint(path0.last, 1),
+      k: k, bb: bb
+    };
+    return {
+      k: k, bb: bb, path: path, pan: pan,
+      ends: { a: chainEndPoint(path0.first, -1), b: chainEndPoint(path0.last, 1) }
+    };
+  }
+
+  /* a resize only changes how much table there is, so the path is rebuilt */
+  function fitChain() {
+    if (state.screen === 'room' && state.game && state.game.chain && state.game.chain.length) renderBoard();
   }
 
   /* the counter and the paging arrows on the frame, like a real table */
@@ -2416,16 +2934,10 @@
     var g = state.game;
     var total = g && g.chain ? g.chain.length : 0;
     var cntEl = $('board-count');
-    if (cntEl) cntEl.textContent = total ? (n(total) + ' ' + (document.documentElement.lang === 'en' ? 'tiles' : 'قطعة')) : '';
+    if (cntEl) cntEl.textContent = total ? arCount(total, 'tile') : '';
     var navEl = $('board-nav');
     var chainEl = $('chain');
     if (navEl) navEl.style.display = chainEl && chainEl.classList.contains('chain-pan') ? 'inline-flex' : 'none';
-  }
-
-  function applyChainScale(box, k) {
-    box.style.setProperty('--tile-w', (TILE_BASE_W * k).toFixed(1) + 'px');
-    box.style.setProperty('--tile-h', (TILE_BASE_H * k).toFixed(1) + 'px');
-    box.style.setProperty('--dot', (TILE_BASE_DOT * k).toFixed(2) + 'px');
   }
 
   /* the hand sizes its tiles from how many there are (renderHand), so there is
@@ -2440,10 +2952,16 @@
     if (!hand || !g || !g.hand || !g.hand.length) return;
     var hn = g.hand.length;
     var avail = hand.clientWidth || 320;
-    var maxTw = (window.innerWidth >= 761) ? 96 : 64;
-    var tw = Math.max(30, Math.min(maxTw, Math.floor((avail - (hn - 1) * 5 - 2) / hn)));
+    /* a phone hand wraps into two rows and sizes the tiles for that, so the
+       height the table did not need is actually used by the tiles */
+    var phone = window.innerWidth <= 760;
+    var maxTw = phone ? 52 : 96;
+    var perRow = hn;
+    var tw = Math.max(phone ? 26 : 30, Math.min(maxTw, Math.floor((avail - (perRow - 1) * 5 - 2) / perRow)));
     hand.style.setProperty('--hand-tw', tw + 'px');
-    hand.style.setProperty('--hand-th', Math.round(tw * 0.55) + 'px');
+    /* on a phone a hand tile stands up and is at least 80px tall: it is what
+       the thumb taps */
+    hand.style.setProperty('--hand-th', (phone ? Math.max(80, Math.round(tw * 2)) : Math.round(tw * 0.55)) + 'px');
     hand.style.setProperty('--hand-td', (tw * 0.098).toFixed(2) + 'px');
   }
 
@@ -3465,6 +3983,12 @@
 
   function loadAdmin() {
     var q = '?token=' + encodeURIComponent(state.token);
+    api('/admin/stats' + q).then(function (r) {
+      renderAdminStats(r && r.ok ? r : null);
+    });
+    api('/admin/reports' + q).then(function (r) {
+      renderAdminReports(r && r.ok ? (r.reports || []) : []);
+    });
     api('/admin/rooms' + q).then(function (r) {
       if (!r || r.ok === false) { toast(errText(r && r.error), true); renderAdminRooms([]); return; }
       renderAdminRooms(r.rooms || []);
@@ -3475,6 +3999,117 @@
     api('/admin/logs' + q).then(function (r) {
       renderAdminLogs(r && r.logs ? r.logs : []);
     });
+  }
+
+  /* the numbers the owner asked to read himself */
+  /* the report queue: a complaint a stranger filed, with the one thing the
+     admin needs to judge it, the room's recent chat */
+  function renderAdminReports(list) {
+    var box = $('admin-reports');
+    if (!box) return;
+    clear(box);
+    if (!list || !list.length) { box.appendChild(el('div', 'admin-empty', t('adminNoReports'))); return; }
+    list.forEach(function (r) {
+      var row = el('div', 'rep-row');
+      var head = el('div', 'rep-head');
+      head.appendChild(el('span', 'rep-who', r.from + ' → ' + r.target));
+      head.appendChild(el('span', 'rep-when', new Date(r.at).toLocaleString(state.lang === 'en' ? 'en-GB' : 'ar-EG', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })));
+      row.appendChild(head);
+      var txt = el('div', 'rep-text');
+      txt.textContent = (r.why ? '[' + r.why + '] ' : '') + (r.text || '');
+      row.appendChild(txt);
+      var acts = el('div', 'rep-acts');
+      function act(label, cls, body) {
+        acts.appendChild(btn(label, cls, function () {
+          api('/admin/report-act', Object.assign({ token: state.token, id: r.id }, body)).then(function (res) {
+            if (res && res.ok) { toast(t('adminDone')); loadAdmin(); }
+            else toast(errText(res && res.error), true);
+          });
+        }));
+      }
+      act(t('adminMute'), 'btn ghost small', { act: 'mute', hours: 24 });
+      act(t('adminBan'), 'btn ghost small danger', { act: 'ban' });
+      act(t('adminDismiss'), 'btn ghost small', { act: 'dismiss' });
+      if (r.room) {
+        acts.appendChild(btn(t('adminChat'), 'btn ghost small', function () { openRoomLog(r.room); }));
+      }
+      row.appendChild(acts);
+      box.appendChild(row);
+    });
+  }
+
+  function openRoomLog(code) {
+    api('/admin/chat?token=' + encodeURIComponent(state.token) + '&code=' + encodeURIComponent(code)).then(function (r) {
+      openInfo(t('adminChat') + ' · ' + code, function (body) {
+        var list = (r && r.ok && r.chat) || [];
+        if (!list.length) { body.appendChild(el('div', 'admin-empty', t('adminChatEmpty'))); }
+        else {
+          var wrap = el('div', 'chat-log');
+          list.forEach(function (m) {
+            var line = el('div', 'chat-log-row' + (m.sys ? ' sys' : ''));
+            line.appendChild(el('span', 'cl-who', m.name || ''));
+            line.appendChild(el('span', 'cl-txt', m.deleted ? '—' : m.text));
+            wrap.appendChild(line);
+          });
+          body.appendChild(wrap);
+        }
+        body.appendChild(btn(t('close'), 'btn gold block', closeInfo));
+      });
+    });
+  }
+
+  function renderAdminStats(d) {
+    var box = $('admin-stats');
+    if (!box) return;
+    clear(box);
+    if (!d) { box.appendChild(el('div', 'admin-empty', 'مفيش أرقام')); return; }
+    var st = d.stats || {};
+    var unfilled = Math.max(0, (st.roomsCreated || 0) - (st.roomsFilled || 0));
+    var conv = (st.guests || 0) > 0 ? Math.round(((st.claims || 0) / st.guests) * 100) : 0;
+    var cells = [
+      ['الجلسات', st.sessions || 0],
+      ['ضيف جديد', st.guests || 0],
+      ['ضيف بقى حساب', (st.claims || 0) + ' (' + conv + '%)'],
+      ['كليكات دعوة', st.inviteClicks || 0],
+      ['غرف اتفتحت', st.roomsCreated || 0],
+      ['غرف مليت', st.roomsFilled || 0],
+      ['غرف فضلت فاضية', unfilled],
+      ['أول ماتش بدأ', st.firstStarted || 0],
+      ['أول ماتش خلص', st.firstFinished || 0],
+      ['مشتبه فيهم', st.suspects || 0],
+      ['رجوع يوم ١', (d.d1.back || 0) + ' / ' + (d.d1.eligible || 0) + ' (' + d.d1.pct + '%)'],
+      ['رجوع يوم ٧', (d.d7.back || 0) + ' / ' + (d.d7.eligible || 0) + ' (' + d.d7.pct + '%)'],
+      ['حسابات', (d.accounts || 0) + ' · ضيوف ' + (d.guests || 0)]
+    ];
+    cells.forEach(function (c) {
+      var cell = el('div', 'an-cell');
+      cell.appendChild(el('div', 'an-n', String(c[1])));
+      cell.appendChild(el('div', 'an-l', c[0]));
+      box.appendChild(cell);
+    });
+    /* matches finished per day, by game */
+    var days = Object.keys(st.byDay || {}).sort().slice(-7).reverse();
+    var table = el('div', 'an-days');
+    var games = ['domino', 'tawla', 'skru', 'konkan'];
+    var head = el('div', 'an-row an-head');
+    head.appendChild(el('span', 'an-d', 'اليوم'));
+    games.forEach(function (g) { head.appendChild(el('span', 'an-g', g)); });
+    head.appendChild(el('span', 'an-g', 'بدأ'));
+    table.appendChild(head);
+    days.forEach(function (day) {
+      var row = el('div', 'an-row');
+      row.appendChild(el('span', 'an-d', day.slice(5)));
+      var o = st.byDay[day] || {};
+      var started = 0;
+      games.forEach(function (g) {
+        started += Number(o[g + ':start']) || 0;
+        row.appendChild(el('span', 'an-g', String(o[g] || 0)));
+      });
+      row.appendChild(el('span', 'an-g', String(started)));
+      table.appendChild(row);
+    });
+    if (!days.length) table.appendChild(el('div', 'admin-empty', 'لسه مفيش ماتشات'));
+    box.appendChild(table);
   }
 
   function renderAdminLogs(logs) {
@@ -3541,6 +4176,7 @@
       var row = el('div', 'urow');
       row.appendChild(el('span', 'uname', u.username));
       if (u.isAdmin) row.appendChild(el('span', 'abadge', t('adminBadge')));
+      if (u.susp) row.appendChild(el('span', 'abadge susp', t('suspBadge')));
       row.appendChild(el('span', 'umeta', t('registered') + ': ' + fmtWhen(u.createdAt)));
       row.appendChild(el('span', 'umeta', t('lastSeen') + ': ' + fmtWhen(u.lastSeenAt)));
       box.appendChild(row);
@@ -3888,7 +4524,11 @@
     var chip = $('chat-chip');
     if (chip) {
       setBadge(chip.querySelector('.cb-badge'), total);
-      chip.classList.toggle('hidden', state.chatMode !== 'hidden');
+      /* on a phone the chat is only ever a button or an open sheet, so the
+         button shows whenever the sheet is shut */
+      chip.classList.toggle('hidden', window.innerWidth <= 760
+        ? state.chatMode === 'open'
+        : state.chatMode !== 'hidden');
     }
   }
 
@@ -3905,6 +4545,8 @@
       grid.classList.toggle('chat-compact', state.chatMode === 'compact');
       grid.classList.toggle('chat-hidden', state.chatMode === 'hidden');
     }
+    var scrim = $('chat-scrim');
+    if (scrim) scrim.classList.toggle('hidden', state.chatMode !== 'open');
     if (state.chatMode !== 'open') {
       closeActPop();
       state.membersOpen = false;
@@ -4039,6 +4681,11 @@
     if (!m.deleted && (m.name === state.user || state.admin)) {
       row(t('delete'), true, function () { send({ t: 'chatDelete', id: m.id }); });
     }
+    /* anyone can report a line that is not theirs: the admin queue is the only
+       way a stranger's complaint reaches a person */
+    if (!m.deleted && !m.sys && m.name !== state.user) {
+      row(t('report'), true, function () { reportLine(m); });
+    }
     pop.appendChild(rows);
     document.body.appendChild(pop);
     actPop = pop;
@@ -4050,6 +4697,26 @@
       var list = $('chat-list');
       if (list) list.addEventListener('scroll', closeActPop, true);
     }, 0);
+  }
+
+  function reportLine(m) {
+    if (needAccount(t('needAcctReport'))) return;
+    openInfo(t('report'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('reportSub')));
+      var box = el('div', 'code-box');
+      box.textContent = m.name + ': ' + String(m.text || '').slice(0, 160);
+      body.appendChild(box);
+      var why = el('div', 'fld-sub', t('reportWhy'));
+      body.appendChild(why);
+      [['abuse', t('reportAbuse')], ['spam', t('reportSpam')], ['cheat', t('reportCheat')]].forEach(function (w) {
+        body.appendChild(btn(w[1], 'btn ghost block', function () {
+          api('/report', { token: state.token, room: state.roomCode, target: m.name, text: m.text, why: w[0] }).then(function (r) {
+            closeInfo();
+            toast(r && r.ok ? t('reportOk') : errText(r && r.error), !(r && r.ok));
+          });
+        }));
+      });
+    });
   }
 
   function actionBar(m) {
@@ -4442,6 +5109,8 @@
     ws: null, live: false, tries: 0, pingTimer: 0,
     profile: null, history: [], friends: [], inReq: [], outReq: [], online: {},
     board: null, boardMe: null, boardTotal: 0,
+    clan: null, clanBoard: null, clanErr: '', clanLoading: false, clanBusy: false,
+    rating: null, ratingGame: 'domino',
     invited: null, loaded: false, loading: false
   };
 
@@ -4674,6 +5343,8 @@
   var Tour = { data: null, busy: false };
 
   function openTour() {
+    /* the sheet has to close, or it sits over the cup screen it just opened */
+    openMe(false);
     show('tour');
     loadTour();
   }
@@ -4793,8 +5464,14 @@
     box.appendChild(w);
   }
 
-  function statTile(label, value) {
+  function statTile(label, value, phrase) {
     var d = el('div', 'stat-tile');
+    /* one and two carry their own form in Arabic, so the digit would only say
+       it twice: those two show the phrase itself instead of a number */
+    if (phrase && arWordOnly(value)) {
+      d.appendChild(el('b', 'st-num st-word', phrase));
+      return d;
+    }
     /* plain digits here on purpose: the Arabic-Indic zero is a single dot, and
        a lone dot in a big tile reads as a broken card, not as "0 matches" */
     d.appendChild(el('b', 'st-num', String(value || 0)));
@@ -4826,28 +5503,64 @@
       var gn = el('div', 'panel soc-guest');
       gn.appendChild(el('div', 'sg-title', t('guestTag')));
       gn.appendChild(el('div', 'sg-sub', t('guestNote')));
-      var sv = btn(t('saveAccount'), 'btn gold block', openClaim);
+      var sv = btn(t('saveAccount'), 'btn gold block', function () { openClaim(); });
       gn.appendChild(sv);
       box.appendChild(gn);
     }
 
     var stats = el('div', 'soc-stats');
-    stats.appendChild(statTile(t('stGames'), p.stats.games));
-    stats.appendChild(statTile(t('stMatches'), p.stats.matchesWon));
-    stats.appendChild(statTile(t('stRounds'), p.stats.roundsWon));
-    stats.appendChild(statTile(t('stBest'), p.stats.best));
+    stats.appendChild(statTile(arNoun(p.stats.games, 'match'), p.stats.games, arCount(p.stats.games, 'match')));
+    stats.appendChild(statTile(arNoun(p.stats.matchesWon, 'wonMatch'), p.stats.matchesWon, arCount(p.stats.matchesWon, 'wonMatch')));
+    stats.appendChild(statTile(arNoun(p.stats.roundsWon, 'wonRound'), p.stats.roundsWon, arCount(p.stats.roundsWon, 'wonRound')));
+    /* the best streak is a line, not a tile: "1 أطول سلسلة" reads backwards */
+    var bestRow = el('div', 'stat-note stat-best');
+    bestRow.textContent = t('stBest') + ': ' + String(p.stats.best || 0);
+    box.appendChild(bestRow);
     /* the board only counts matches against people, so the profile says it */
-    stats.appendChild(el('div', 'stat-note',
-      t('vsPlayers') + ': ' + t('winsShort') + ' ' + n(p.stats.hWins || 0) + ' ' +
-      t('ofWord') + ' ' + n(p.stats.hGames || 0) + ' ' + t('stGames')));
+    var vsLine = state.lang === 'en'
+      ? t('vsPlayers') + ': ' + t('winsShort') + ' ' + n(p.stats.hWins || 0) + ' ' +
+        t('ofWord') + ' ' + n(p.stats.hGames || 0) + ' ' + t('stGames')
+      : t('vsPlayers') + ': ' + t('winsShort') + ' ' + arCount(p.stats.hWins || 0, 'match') +
+        ' ' + t('ofWord') + ' ' + arCount(p.stats.hGames || 0, 'match');
+    stats.appendChild(el('div', 'stat-note', vsLine));
     box.appendChild(stats);
+
+    /* the rating: a number per game, and last month's badge once there is one */
+    if (p.rating && p.rating.games) {
+      var rp = el('div', 'panel rating-card');
+      var rph = el('div', 'rating-card-h');
+      rph.appendChild(el('span', null, t('ratingTitle')));
+      rph.appendChild(el('span', 'rc-season', seasonLabel(p.rating.season)));
+      rp.appendChild(rph);
+      var chips = el('div', 'rating-chips');
+      GAMES.forEach(function (g) {
+        var chip = el('div', 'rating-chip');
+        chip.appendChild(el('span', 'rc-game', state.lang === 'en' ? g.en : g.ar));
+        chip.appendChild(el('b', 'rc-num', String(Number(p.rating.games[g.id]) || 1000)));
+        chips.appendChild(chip);
+      });
+      rp.appendChild(chips);
+      if (p.rating.last && p.rating.last.games) {
+        var bestL = bestRating(p.rating.last.games);
+        var badge = el('div', 'rating-last');
+        badge.innerHTML = '<svg class="i"><use href="#i-crown"/></svg>';
+        badge.appendChild(el('span', null, t('ratingLastLine')
+          .replace('{}', seasonLabel(p.rating.last.season))
+          .replace('{}', state.lang === 'en' ? bestL.g.en : bestL.g.ar)
+          .replace('{}', String(bestL.v))));
+        rp.appendChild(badge);
+      } else {
+        rp.appendChild(el('div', 'rating-last none', t('ratingFirst')));
+      }
+      box.appendChild(rp);
+    }
 
     /* the daily streak, counted from days that ended with a finished match */
     var sd = p.day || { n: 0, today: false };
     var srow = el('div', 'panel soc-streak' + (sd.today ? ' on' : ''));
-    srow.appendChild(el('div', 'ss-num', String(sd.n || 0)));
+    srow.appendChild(el('div', 'ss-num', (state.lang === 'en' || (sd.n || 0) >= 3) ? String(sd.n || 0) : ''));
     srow.appendChild(el('div', 'ss-txt', sd.today ? t('streakOn') : t('streakNone')));
-    srow.appendChild(el('div', 'ss-lbl', t('streakLbl')));
+    srow.appendChild(el('div', 'ss-lbl', state.lang === 'en' ? t('streakLbl') : arCount(sd.n || 0, 'day')));
     box.appendChild(srow);
 
     if (Social.profile && (Social.profile.cups || []).length) {
@@ -5047,7 +5760,10 @@
     if (r.rank <= 3) row.lastChild.innerHTML = '<svg class="i"><use href="#i-crown"/></svg>';
     row.appendChild(avatarEl(r.avatar, r.displayName, 'md'));
     var nm = el('div', 'lb-name');
-    nm.appendChild(el('div', 'lb-dn', r.displayName));
+    var dn = el('div', 'lb-dn');
+    dn.appendChild(el('span', null, r.displayName));
+    if (r.clan) dn.appendChild(el('span', 'clantag', r.clan));
+    nm.appendChild(dn);
     nm.appendChild(el('div', 'lb-un', '@' + r.name));
     row.appendChild(nm);
     var sc = el('div', 'lb-score');
@@ -5055,6 +5771,423 @@
     sc.appendChild(el('span', null, t('winsShort')));
     row.appendChild(sc);
     return row;
+  }
+
+  /* ---------------- the rating ---------------- */
+
+  Object.assign(T, {
+    ratingTitle:    ['التقييم', 'Rating'],
+    ratingSub:      ['رقم لكل لعبة، بيتصفّر أول كل شهر', 'One number per game, reset on the first of each month'],
+    ratingSeason:   ['الموسم', 'Season'],
+    ratingResets:   ['بيتصفّر أول الشهر الجاي', 'Resets on the 1st'],
+    ratingYours:    ['تقييمك في', 'Your rating in'],
+    ratingRank:     ['المركز {} من {}', 'Rank {} of {}'],
+    ratingNone:     ['لسه من غير تقييم — العب ماتش كامل مع حد', 'No rating yet — finish a full match with a person'],
+    ratingBoard:    ['أحسن اللاعبين', 'Top players'],
+    ratingBoardNone:['لسه محدش خلّص ماتش كامل الشهر ده', 'Nobody has finished a full match this month yet'],
+    ratingLastLine: ['{} — أعلى حاجة كانت {} {}', '{} — your best was {} {}'],
+    ratingFirst:    ['ده أول موسم ليك', 'Your first season'],
+    ratingNote:     ['الماتشات ضد البوت مش بتتحسب', 'Matches against the bot do not count']
+  });
+
+  function seasonLabel(key) {
+    var months = state.lang === 'en'
+      ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      : ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    var m = /^(\d{4})-(\d{2})$/.exec(String(key || ''));
+    if (!m) return String(key || '');
+    var idx = Math.max(0, Math.min(11, Number(m[2]) - 1));
+    return months[idx] + ' ' + n(m[1]);
+  }
+
+  function bestRating(games) {
+    var best = null;
+    GAMES.forEach(function (g) {
+      var v = Number(games[g.id]) || 0;
+      if (!best || v > best.v) best = { g: g, v: v };
+    });
+    return best || { g: GAMES[0], v: 1000 };
+  }
+
+  function gameName(id) {
+    var g = gameDef(id);
+    return state.lang === 'en' ? g.en : g.ar;
+  }
+
+  function loadRating(game) {
+    if (!state.token) return;
+    if (game) Social.ratingGame = game;
+    var g = Social.ratingGame || 'domino';
+    socGet('/rating?game=' + encodeURIComponent(g)).then(function (r) {
+      if (!r || !r.ok) { Social.rating = null; renderRating(); return; }
+      Social.rating = r;
+      Social.ratingGame = r.game;
+      renderRating();
+    });
+  }
+
+  function openRating() {
+    if (!state.token) return;
+    openMe(false);
+    show('rating');
+    renderRating();
+    loadRating();
+  }
+
+  function renderRating() {
+    var box = $('rating-body');
+    if (!box) return;
+    clear(box);
+    var d = Social.rating;
+    if (!d) { socLoading(box); return; }
+
+    var head = el('div', 'panel rating-season');
+    head.appendChild(el('div', 'rs-lbl', t('ratingSeason')));
+    head.appendChild(el('div', 'rs-name', seasonLabel(d.season)));
+    head.appendChild(el('div', 'rs-note', t('ratingResets')));
+    box.appendChild(head);
+
+    var tabs = el('div', 'lb-scope');
+    GAMES.forEach(function (g) {
+      var b = el('button', 'lb-tab' + (d.game === g.id ? ' on' : ''), state.lang === 'en' ? g.en : g.ar);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        if (d.game === g.id) return;
+        Social.rating = null;
+        renderRating();
+        loadRating(g.id);
+      });
+      tabs.appendChild(b);
+    });
+    box.appendChild(tabs);
+
+    var mine = Number(d.mine && d.mine.games ? d.mine.games[d.game] : d.base) || d.base;
+    var card = el('div', 'panel rating-mine');
+    card.appendChild(el('div', 'rm-lbl', t('ratingYours') + ' ' + gameName(d.game)));
+    card.appendChild(el('div', 'rm-num', String(mine)));
+    if (d.me) {
+      card.appendChild(el('div', 'rm-rank', t('ratingRank')
+        .replace('{}', String(d.me.rank)).replace('{}', String(d.me.total))));
+    } else {
+      card.appendChild(el('div', 'rm-rank none', t('ratingNone')));
+    }
+    card.appendChild(el('div', 'rm-note', t('ratingNote')));
+    if (d.mine && d.mine.last && d.mine.last.games) {
+      var bestL = bestRating(d.mine.last.games);
+      card.appendChild(el('div', 'rm-last', t('ratingLastLine')
+        .replace('{}', seasonLabel(d.mine.last.season))
+        .replace('{}', state.lang === 'en' ? bestL.g.en : bestL.g.ar)
+        .replace('{}', String(bestL.v))));
+    } else {
+      card.appendChild(el('div', 'rm-last none', t('ratingFirst')));
+    }
+    box.appendChild(card);
+
+    var bh = el('div', 'clan-sec-h');
+    bh.appendChild(el('span', null, t('ratingBoard')));
+    box.appendChild(bh);
+    if (!d.board || !d.board.length) {
+      box.appendChild(el('div', 'soc-note', t('ratingBoardNone')));
+      return;
+    }
+    var list = el('div', 'lb-list panel');
+    d.board.forEach(function (r, i) {
+      var mineRow = state.user && String(r.name).toLowerCase() === String(state.user).toLowerCase();
+      var row = el('div', 'lb-row' + (mineRow ? ' mine' : '') + (i < 3 ? ' top' + (i + 1) : ''));
+      row.appendChild(el('span', 'lb-rank', String(r.rank)));
+      row.appendChild(avatarEl(r.avatar, r.displayName, 'md'));
+      var nm = el('div', 'lb-name');
+      nm.appendChild(el('div', 'lb-dn', r.displayName));
+      nm.appendChild(el('div', 'lb-un', '@' + r.name));
+      row.appendChild(nm);
+      var sc = el('div', 'lb-score');
+      sc.appendChild(el('b', null, String(r.rating)));
+      sc.appendChild(el('span', null, t('ratingTitle')));
+      row.appendChild(sc);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+
+    if (d.me) {
+      var inTop = d.board.some(function (r) { return String(r.name).toLowerCase() === String(state.user || '').toLowerCase(); });
+      if (!inTop) {
+        var pin = el('div', 'lb-mine');
+        pin.appendChild(el('div', 'lb-mine-h', t('yourRank')));
+        var wrap = el('div', 'lb-list panel');
+        var prow = el('div', 'lb-row mine');
+        prow.appendChild(el('span', 'lb-rank', String(d.me.rank)));
+        prow.appendChild(el('div', 'lb-name', '@' + state.user));
+        var psc = el('div', 'lb-score');
+        psc.appendChild(el('b', null, String(d.me.rating)));
+        psc.appendChild(el('span', null, t('ratingTitle')));
+        prow.appendChild(psc);
+        wrap.appendChild(prow);
+        pin.appendChild(wrap);
+        box.appendChild(pin);
+      }
+    }
+  }
+
+  /* ---------------- the clan ---------------- */
+
+  Object.assign(T, {
+    clanTitle:      ['الشلة', 'Clan'],
+    clanSub:        ['شلتك: اسم واحد ومجموع نقاط واحد', 'Your clan: one name, one shared score'],
+    clanNoneSub:    ['لسه ملكش شلة. اعمل واحدة أو انضم بكود من صاحبك.', 'You are not in a clan yet. Start one, or join with a friend\u2019s code.'],
+    clanCreate:     ['اعمل شلة', 'Start a clan'],
+    clanName:       ['اسم الشلة', 'Clan name'],
+    clanCreateBtn:  ['اعملها', 'Create it'],
+    clanJoin:       ['انضم بكود', 'Join with a code'],
+    clanCodePh:     ['الكود (٥ حروف)', 'Code (5 letters)'],
+    clanJoinBtn:    ['انضم', 'Join'],
+    clanCodeLbl:    ['كود الدعوة', 'Invite code'],
+    clanCopy:       ['دوس على الكود عشان تنسخه', 'Tap the code to copy it'],
+    clanCopied:     ['الكود اتنسخ', 'Code copied'],
+    clanPoints:     ['نقاط الشلة', 'Clan score'],
+    clanMembers:    ['الأعضاء', 'Members'],
+    clanCapNote:    ['الشلة بتاخد {} عضو', 'A clan holds up to {} members'],
+    clanOwner:      ['الكبير', 'Owner'],
+    clanMemberWord: ['عضو', 'members'],
+    clanKick:       ['شيله من الشلة', 'Remove from clan'],
+    clanKickAsk:    ['تشيل {} من الشلة؟', 'Remove {} from the clan?'],
+    clanKickYes:    ['شيله', 'Remove'],
+    clanLeave:      ['أسيب الشلة', 'Leave clan'],
+    clanLeaveAsk:   ['لو سيبت الشلة، نقاطك هتخرج من مجموعها.', 'If you leave, your points come out of the clan score.'],
+    clanDisband:    ['حل الشلة', 'Disband clan'],
+    clanDisbandAsk: ['لو حليت الشلة، كل الأعضاء هيخرجوا والمجموع هيضيع.', 'Disbanding sends every member out and the shared score goes with it.'],
+    clanBoardTitle: ['أقوى الشلل', 'Top clans'],
+    clanBoardNone:  ['لسه مفيش شلل على الموقع', 'No clans yet'],
+    clanBad:        ['اسم الشلة لازم من ٢ لـ ٢٠ حرف', 'A clan name needs 2 to 20 letters'],
+    clanTaken:      ['الاسم ده متاخد، جرب اسم تاني', 'That name is taken, try another'],
+    clanAlready:    ['انت في شلة بالفعل', 'You are already in a clan'],
+    clanFull:       ['الشلة كاملة', 'That clan is full'],
+    clanNoCode:     ['مفيش شلة بالكود ده', 'No clan with that code'],
+    clanNotOwner:   ['الكبير بس اللي يعمل ده', 'Only the owner can do that'],
+    clanNotIn:      ['اللاعب ده مش في الشلة', 'That player is not in this clan'],
+    clanSlow:       ['استنى شوية وحاول تاني', 'Slow down and try again'],
+    clanBusy:       ['حصلت مشكلة، جرب تاني', 'Something went wrong, try again'],
+    clanFail:       ['مش قادر أجيب الشلة دلوقتي', 'Could not load the clan right now'],
+    retry:          ['جرب تاني', 'Try again']
+  });
+
+  /* a lone Arabic zero reads as a dot, so the scores on this screen stay latin */
+  function plainNum(v) { return String(Math.round(Number(v) || 0)); }
+
+  function clanErr(code) {
+    var map = {
+      badname: 'clanBad', taken: 'clanTaken', already: 'clanAlready', busy: 'clanBusy',
+      full: 'clanFull', 'no-clan': 'clanNoCode', 'not-owner': 'clanNotOwner',
+      'not-in-clan': 'clanNotIn', slowdown: 'clanSlow', auth: 'errAuth', offline: 'errOffline'
+    };
+    return t(map[code] || 'clanBusy');
+  }
+
+  function loadClan() {
+    if (!state.token) return;
+    Social.clanLoading = true;
+    renderClan();
+    socGet('/clan').then(function (r) {
+      Social.clanLoading = false;
+      if (!r || !r.ok) { Social.clanErr = (r && r.error) || 'offline'; renderClan(); return; }
+      Social.clanErr = '';
+      Social.clan = r.clan || null;
+      Social.clanBoard = r.board || [];
+      renderClan();
+    });
+  }
+
+  function openClan() {
+    if (!state.token) return;
+    openMe(false);
+    show('clan');
+    renderClan();
+    loadClan();
+  }
+
+  function clanDo(path, body) {
+    if (Social.clanBusy) return;
+    Social.clanBusy = true;
+    socPost(path, body).then(function (r) {
+      Social.clanBusy = false;
+      if (!r || !r.ok) { toast(clanErr(r && r.error), true); return; }
+      if (r.clan !== undefined) Social.clan = r.clan || null;
+      if (r.board) Social.clanBoard = r.board;
+      Social.clanErr = '';
+      renderClan();
+      loadClan();
+    });
+  }
+
+  function copyClanCode(code) {
+    function done() { toast(t('clanCopied')); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, function () { toast(code); });
+        return;
+      }
+    } catch (e) { /* fall through to showing it */ }
+    toast(code);
+  }
+
+  function askClanKick(m) {
+    openInfo(t('clanKick'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t('clanKickAsk').replace('{}', m.displayName || m.name)));
+      body.appendChild(btn(t('clanKickYes'), 'btn danger block', function () {
+        closeInfo();
+        clanDo('/clan/kick', { name: m.name });
+      }));
+    });
+  }
+
+  function askClanOut(disband) {
+    openInfo(t(disband ? 'clanDisband' : 'clanLeave'), function (body) {
+      body.appendChild(el('div', 'fld-sub', t(disband ? 'clanDisbandAsk' : 'clanLeaveAsk')));
+      body.appendChild(btn(t(disband ? 'clanDisband' : 'clanLeave'), 'btn danger block', function () {
+        closeInfo();
+        clanDo(disband ? '/clan/disband' : '/clan/leave', {});
+      }));
+    });
+  }
+
+  function clanForms(box) {
+    box.appendChild(el('div', 'soc-note', t('clanNoneSub')));
+
+    var cr = el('div', 'panel clan-card');
+    cr.appendChild(el('div', 'clan-card-h', t('clanCreate')));
+    var nameIn = el('input', 'inp');
+    nameIn.type = 'text';
+    nameIn.maxLength = 20;
+    nameIn.autocomplete = 'off';
+    nameIn.placeholder = t('clanName');
+    cr.appendChild(nameIn);
+    cr.appendChild(btn(t('clanCreateBtn'), 'btn gold block', function () {
+      var nm = String(nameIn.value || '').replace(/\s+/g, ' ').trim();
+      if (nm.length < 2) { toast(t('clanBad'), true); return; }
+      clanDo('/clan/create', { name: nm });
+    }));
+    box.appendChild(cr);
+
+    var jn = el('div', 'panel clan-card');
+    jn.appendChild(el('div', 'clan-card-h', t('clanJoin')));
+    var codeIn = el('input', 'inp clan-code-in');
+    codeIn.type = 'text';
+    codeIn.maxLength = 5;
+    codeIn.autocomplete = 'off';
+    codeIn.spellcheck = false;
+    codeIn.placeholder = t('clanCodePh');
+    jn.appendChild(codeIn);
+    jn.appendChild(btn(t('clanJoinBtn'), 'btn block', function () {
+      if (needAccount(t('needAcctClan'))) return;
+      var cd = String(codeIn.value || '').trim().toUpperCase();
+      if (cd.length < 4) { toast(t('clanNoCode'), true); return; }
+      clanDo('/clan/join', { code: cd });
+    }));
+    box.appendChild(jn);
+  }
+
+  function clanHead(box, c) {
+    var me = String(state.user || '').toLowerCase();
+    var iAmOwner = String(c.owner || '').toLowerCase() === me;
+    var card = el('div', 'panel clan-card');
+
+    var top = el('div', 'clan-top');
+    top.appendChild(el('div', 'clan-mark', String(c.name || '?').slice(0, 1).toUpperCase()));
+    var tw = el('div', 'clan-top-txt');
+    tw.appendChild(el('div', 'clan-name', c.name));
+    var sub = el('div', 'clan-sub');
+    sub.appendChild(el('span', 'clan-sub-l', t('clanCodeLbl')));
+    var chip = el('button', 'clan-code', c.code);
+    chip.type = 'button';
+    chip.title = t('clanCopy');
+    chip.addEventListener('click', function () { copyClanCode(c.code); });
+    sub.appendChild(chip);
+    tw.appendChild(sub);
+    top.appendChild(tw);
+    card.appendChild(top);
+
+    var score = el('div', 'clan-score');
+    score.appendChild(el('b', null, plainNum(c.points || 0)));
+    score.appendChild(el('span', null, t('clanPoints')));
+    card.appendChild(score);
+    card.appendChild(el('div', 'clan-cap', t('clanCapNote').replace('{}', arCount(c.cap || 20, 'member'))));
+
+    var mh = el('div', 'clan-sec-h');
+    mh.appendChild(el('span', null, t('clanMembers')));
+    mh.appendChild(el('span', 'clan-count', n((c.members || []).length) + '/' + n(c.cap || 20)));
+    card.appendChild(mh);
+
+    (c.members || []).forEach(function (m) {
+      var mine = String(m.name || '').toLowerCase() === me;
+      var row = el('div', 'clan-mem' + (m.owner ? ' owner' : '') + (mine ? ' mine' : ''));
+      row.appendChild(avatarEl(m.avatar, m.displayName, 'sm'));
+      var nm = el('div', 'cm-name');
+      nm.appendChild(el('div', 'cm-dn', (m.displayName || m.name) + (mine ? ' (' + t('you') + ')' : '')));
+      nm.appendChild(el('div', 'cm-un', '@' + m.name));
+      row.appendChild(nm);
+      if (m.owner) row.appendChild(el('span', 'cm-crown', t('clanOwner')));
+      var pts = el('div', 'cm-pts');
+      pts.appendChild(el('b', null, plainNum(m.points || 0)));
+      pts.appendChild(el('span', null, t('points')));
+      row.appendChild(pts);
+      if (iAmOwner && !m.owner) {
+        var kx = el('button', 'kickx', '\u00d7');
+        kx.type = 'button';
+        kx.title = t('clanKick');
+        kx.addEventListener('click', function () { askClanKick(m); });
+        row.appendChild(kx);
+      }
+      card.appendChild(row);
+    });
+
+    var acts = el('div', 'clan-acts');
+    acts.appendChild(btn(t('clanLeave'), 'btn ghost small', function () { askClanOut(false); }));
+    if (iAmOwner) acts.appendChild(btn(t('clanDisband'), 'btn danger small', function () { askClanOut(true); }));
+    card.appendChild(acts);
+    box.appendChild(card);
+  }
+
+  function clanBoardList(box, c) {
+    var head = el('div', 'clan-sec-h clan-board-h');
+    head.appendChild(el('span', null, t('clanBoardTitle')));
+    box.appendChild(head);
+    var rows = Social.clanBoard || [];
+    if (!rows.length) { box.appendChild(el('div', 'soc-note', t('clanBoardNone'))); return; }
+    var list = el('div', 'lb-list panel');
+    rows.forEach(function (r, i) {
+      var mine = !!c && r.code === c.code;
+      var row = el('div', 'lb-row' + (mine ? ' mine' : '') + (i < 3 ? ' top' + (i + 1) : ''));
+      row.appendChild(el('span', 'lb-rank', i < 3 ? '' : n(i + 1)));
+      if (i < 3) row.lastChild.innerHTML = '<svg class="i"><use href="#i-crown"/></svg>';
+      var nm = el('div', 'lb-name');
+      nm.appendChild(el('div', 'lb-dn', r.name));
+      nm.appendChild(el('div', 'lb-un', n(r.members || 0) + ' ' + t('clanMemberWord')));
+      row.appendChild(nm);
+      var sc = el('div', 'lb-score');
+      sc.appendChild(el('b', null, plainNum(r.points || 0)));
+      sc.appendChild(el('span', null, t('points')));
+      row.appendChild(sc);
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+  }
+
+  function renderClan() {
+    var box = $('clan-body');
+    if (!box) return;
+    clear(box);
+    if (!state.token) return;
+    if (Social.clanLoading && !Social.clanBoard && !Social.clan) { socLoading(box); return; }
+    if (Social.clanErr && !Social.clan) {
+      var bad = el('div', 'panel soc-empty');
+      bad.appendChild(el('div', 'se-title', t('clanFail')));
+      bad.appendChild(btn(t('retry'), 'btn ghost small', function () { loadClan(); }));
+      box.appendChild(bad);
+      return;
+    }
+    var c = Social.clan;
+    if (c) clanHead(box, c);
+    else clanForms(box);
+    clanBoardList(box, c);
   }
 
   function friendAct(path, name) {
@@ -5074,7 +6207,16 @@
     });
   }
 
+  /* a guest can play anything, but friends, clans and the rating only exist on
+     a saved account, so those three ask for one at the moment it matters */
+  function needAccount(why) {
+    if (!state.guest) return false;
+    openClaim(why);
+    return true;
+  }
+
   function addFriend(name) {
+    if (needAccount(t('needAcctFriend'))) return;
     var v = String(name || '').trim().replace(/^@/, '');
     if (!v) return;
     socPost('/friend/add', { name: v }).then(function (r) {
@@ -5218,6 +6360,8 @@
     if ($('btn-profile')) $('btn-profile').addEventListener('click', openProfile);
     if ($('btn-friends')) $('btn-friends').addEventListener('click', openFriends);
     if ($('btn-board')) $('btn-board').addEventListener('click', openBoard);
+    if ($('btn-clan')) $('btn-clan').addEventListener('click', openClan);
+    if ($('btn-rating')) $('btn-rating').addEventListener('click', openRating);
     if ($('btn-tour')) $('btn-tour').addEventListener('click', openTour);
     if ($('btn-forgot')) $('btn-forgot').addEventListener('click', openRecover);
     if ($('btn-quickplay')) $('btn-quickplay').addEventListener('click', quickPlay);
@@ -5261,6 +6405,9 @@
     $('btn-logout').addEventListener('click', doLogout);
     $('btn-login').addEventListener('click', doLogin);
     $('btn-signup').addEventListener('click', doSignup);
+    if ($('btn-playnow')) $('btn-playnow').addEventListener('click', function () { guestStart('', true); });
+    if ($('guest-save')) $('guest-save').addEventListener('click', function () { openClaim(); });
+    if ($('guest-chip')) $('guest-chip').addEventListener('click', function () { openClaim(); });
     $('login-pass').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
     $('login-user').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('login-pass').focus(); });
 
@@ -5428,6 +6575,7 @@
       });
     }
     if ($('chat-chip')) $('chat-chip').addEventListener('click', function () { setChatMode('open'); });
+    if ($('chat-scrim')) $('chat-scrim').addEventListener('click', function () { setChatMode('hidden'); });
 
     /* live voice controls */
     var vp = $('voice-power');
@@ -5484,6 +6632,7 @@
       if (document.visibilityState === 'visible') markSeen();
     });
     if ($('btn-admin')) $('btn-admin').addEventListener('click', openAdmin);
+    if ($('lg-open')) $('lg-open').addEventListener('click', openLeagueBoard);
     if ($('btn-admin-refresh')) $('btn-admin-refresh').addEventListener('click', loadAdmin);
     if ($('btn-admin-back')) $('btn-admin-back').addEventListener('click', function () {
       show(state.room ? 'room' : 'modes');

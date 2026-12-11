@@ -75,6 +75,7 @@
     <span data-i18n="appName">دومينو وطاولة</span>
   </div>
   <div class="tb-tools">
+    <button id="guest-chip" class="guest-chip hidden" type="button" data-i18n="guestSaveChip">ضيف · احفظ حسابك</button>
     <button id="btn-me" class="me-chip" type="button" aria-haspopup="dialog" aria-expanded="false">
       <span id="me-av" class="me-av">A</span>
       <span id="user-name" class="me-name"></span>
@@ -116,6 +117,16 @@
       <span data-i18n="boardTitle">المتصدرين</span>
       <b id="board-badge" class="pts-badge hidden"></b>
     </button>
+    <button id="btn-clan" class="sc-row" type="button">
+      <svg class="i"><use href="#i-users2"/></svg>
+      <span data-i18n="clanTitle">الشلة</span>
+      <b id="clan-badge" class="pts-badge hidden"></b>
+    </button>
+    <button id="btn-rating" class="sc-row" type="button">
+      <svg class="i"><use href="#i-bolt"/></svg>
+      <span data-i18n="ratingTitle">التقييم</span>
+      <b id="rating-badge" class="pts-badge hidden"></b>
+    </button>
     <button id="btn-theme" class="sc-row" type="button"></button>
     <button id="btn-sound" class="sc-row" type="button"></button>
     <button id="btn-lang" class="sc-row" type="button">English</button>
@@ -143,7 +154,11 @@
         <circle cx="45" cy="12" r="3.2" fill="#1b2a2f"/><circle cx="45" cy="26" r="3.2" fill="#1b2a2f"/>
       </svg>
       <h1 data-i18n="authTitle">أهلا بيك في الدومينو</h1>
-      <p class="muted small" data-i18n="authSub">سجل حساب والعب أونلاين مع صحابك</p>
+      <p class="muted small" data-i18n="authSub">دومينو وطاولة ٣١ وسكرو وكونكان — العب حالا مع صحابك أو ضد البوت</p>
+
+      <button id="btn-playnow" class="btn gold block play-now" type="button" data-i18n="playNow">العب على طول</button>
+      <p class="auth-note" data-i18n="playNowSub">من غير حساب. العب حالا وسجّل بعدين عشان إحصائياتك تتحفظ</p>
+      <div class="auth-or"><span data-i18n="orSign">أو بحسابك</span></div>
 
       <label class="fld-label" for="login-user" data-i18n="username">اسم المستخدم</label>
       <input id="login-user" class="inp" maxlength="18" autocomplete="username" data-ph="usernamePh" placeholder="مثال: ahmed_99">
@@ -165,6 +180,21 @@
     <div class="hub-head">
       <h1 class="page-title" data-i18n="chooseMode">اختار اللعبة وطريقة اللعب</h1>
       <p class="page-sub" data-i18n="chooseModeSub">دومينو، طاولة ٣١، سكرو، وكونكان — أونلاين مع صحابك أو ضد البوت</p>
+    </div>
+    <div id="guest-bar" class="guest-bar hidden">
+      <span class="gb-txt" data-i18n="guestNote">انت بتلعب كضيف. سجّل حسابك عشان إحصائياتك تتحفظ</span>
+      <button id="guest-save" class="btn gold tiny" type="button" data-i18n="saveAccount">احفظ حسابك</button>
+    </div>
+    <div id="league-card" class="league-card hidden">
+      <div class="lg-row">
+        <span class="lg-ico"><svg class="i"><use href="#i-trophy"/></svg></span>
+        <div class="lg-body">
+          <div class="lg-title"><span data-i18n="leagueTitle">ليلة الدوري</span><b id="lg-state" class="lg-state"></b></div>
+          <div id="lg-sub" class="lg-sub"></div>
+        </div>
+        <button id="lg-open" class="btn ghost tiny" type="button" data-i18n="leagueBoard">الترتيب</button>
+      </div>
+      <div id="lg-me" class="lg-me hidden"></div>
     </div>
     <div class="hub-quick">
       <button id="btn-quickplay" class="btn gold" type="button">
@@ -226,6 +256,7 @@
   <!-- ================= ROOM ================= -->
   <section id="screen-room" class="screen hidden">
     <div id="reconnect-bar" class="reconnect-bar hidden"><i class="rcdot"></i><span id="reconnect-txt"></span></div>
+    <div id="chat-scrim" class="chat-scrim hidden"></div>
     <div class="room-head">
       <div class="rh-right">
         <span id="room-code" class="code-pill">------</span>
@@ -254,8 +285,10 @@
 
     <div class="room-grid">
       <div class="play-col">
-        <div id="players-row" class="players-row"></div>
-        <div id="status-bar" class="status-bar"></div>
+        <div class="room-strip">
+          <div id="players-row" class="players-row"></div>
+          <div id="status-bar" class="status-bar"></div>
+        </div>
         <div id="game-table" class="game-table hidden"></div>
         <div id="board" class="board">
           <div id="chain" class="chain"></div>
@@ -369,6 +402,14 @@
       </div>
     </div>
     <div class="panel admin-panel">
+      <h2 class="panel-title" data-i18n="adminReports">البلاغات</h2>
+      <div id="admin-reports" class="admin-list"></div>
+    </div>
+    <div class="panel admin-panel">
+      <h2 class="panel-title" data-i18n="adminStats">الأرقام</h2>
+      <div id="admin-stats" class="an-grid"></div>
+    </div>
+    <div class="panel admin-panel">
       <h2 class="panel-title" data-i18n="adminRooms">كل الغرف</h2>
       <div id="admin-rooms" class="admin-list"></div>
     </div>
@@ -425,6 +466,36 @@
     </div>
     <p class="page-sub" data-i18n="boardSub">أكتر اللاعبين كسبوا ماتشات</p>
     <div id="board-body"></div>
+  </div>
+</section>
+
+<!-- ================= RATING ================= -->
+<section id="screen-rating" class="screen hidden">
+  <div class="app soc-app">
+    <div class="soc-head">
+      <button class="btn ghost small" type="button" data-back="modes">
+        <svg class="i"><use href="#i-back"/></svg><span data-i18n="back">رجوع</span>
+      </button>
+      <h1 class="page-title" data-i18n="ratingTitle">التقييم</h1>
+      <span class="soc-head-pad"></span>
+    </div>
+    <p class="page-sub" data-i18n="ratingSub">رقم لكل لعبة، بيتصفّر أول كل شهر</p>
+    <div id="rating-body"></div>
+  </div>
+</section>
+
+<!-- ================= CLAN ================= -->
+<section id="screen-clan" class="screen hidden">
+  <div class="app soc-app">
+    <div class="soc-head">
+      <button class="btn ghost small" type="button" data-back="modes">
+        <svg class="i"><use href="#i-back"/></svg><span data-i18n="back">رجوع</span>
+      </button>
+      <h1 class="page-title" data-i18n="clanTitle">الشلة</h1>
+      <span class="soc-head-pad"></span>
+    </div>
+    <p class="page-sub" data-i18n="clanSub">شلتك: اسم واحد ومجموع نقاط واحد</p>
+    <div id="clan-body"></div>
   </div>
 </section>
 

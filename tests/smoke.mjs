@@ -69,6 +69,10 @@ function client(token, room) {
 
 async function main() {
   console.log('target ' + BASE);
+  const home0 = await fetch(BASE + '/');
+  const html = await home0.text();
+  const stamp = (html.match(/\?v=([0-9A-Za-z._-]+)/) || [])[1] || '?';
+  console.log('build stamp ' + stamp);
 
   console.log('server');
   const health = await fetch(BASE + '/healthz');
@@ -78,7 +82,13 @@ async function main() {
 
   console.log('accounts');
   const name = rand(), pass1 = 'domino' + Math.floor(Math.random() * 900 + 100);
+  const t0 = Date.now();
   const signup = await api('/api/signup', { username: name, password: pass1 });
+  const signupMs = Date.now() - t0;
+  console.log('  signup took ' + signupMs + 'ms');
+  /* on the edge a signup that takes seconds is a sign the password hash is
+     costing more than the plan allows; it shows up here, not in a unit test */
+  ok('التسجيل بيرد بسرعة كفاية', signupMs < 2500, signupMs + 'ms');
   ok('تسجيل حساب جديد', signup.data && signup.data.ok === true, JSON.stringify(signup.data));
   const token = signup.data && signup.data.token;
   ok('التسجيل بيرجّع جلسة', !!token);
@@ -92,8 +102,12 @@ async function main() {
   const bad = await api('/api/login', { username: name, password: 'wrongpass1' });
   ok('باسورد غلط مرفوض', bad.data && bad.data.error === 'badlogin', JSON.stringify(bad.data));
 
+  const t1 = Date.now();
   const login = await api('/api/login', { username: name, password: pass1 });
+  const loginMs = Date.now() - t1;
+  console.log('  login took ' + loginMs + 'ms');
   ok('تسجيل الدخول', login.data && login.data.ok === true, JSON.stringify(login.data));
+  ok('الدخول بيرد بسرعة كفاية', loginMs < 2500, loginMs + 'ms');
   let tok = login.data && login.data.token;
   const tokBefore = tok;
 
@@ -171,6 +185,69 @@ async function main() {
   await new Promise((r) => setTimeout(r, 2500));
   const slowed = A.errors.slice(before).some((e) => e.code === 'slowdown');
   ok('الشات بيوقف السبام', slowed, JSON.stringify(A.errors.slice(before).map((e) => e.code)));
+
+  console.log('الشلة');
+  const clanName = 'شلة' + Math.random().toString(36).slice(2, 6);
+  const c0 = await api('/api/clan/create', { token: tok, name: 'x' });
+  ok('اسم شلة قصير مرفوض', c0.data && c0.data.error === 'badname', JSON.stringify(c0.data));
+  const c1 = await api('/api/clan/create', { token: tok, name: clanName });
+  ok('الشلة اتعملت', !!(c1.data && c1.data.ok && c1.data.clan), JSON.stringify(c1.data && c1.data.error));
+  const clanCode = c1.data && c1.data.clan && c1.data.clan.code;
+  ok('كود الشلة ٥ حروف', typeof clanCode === 'string' && /^[A-Z0-9]{5}$/.test(clanCode), String(clanCode));
+  ok('العضو الأول هو الكبير', !!(c1.data && c1.data.clan && c1.data.clan.members.length === 1 && c1.data.clan.members[0].owner));
+  const c1dup = await api('/api/clan/create', { token: tok, name: clanName + 'z' });
+  ok('مش ينفع تعمل شلتين', c1dup.data && c1dup.data.error === 'already', JSON.stringify(c1dup.data));
+  const cTaken = await api('/api/clan/create', { token: s2.data.token, name: clanName });
+  ok('اسم شلة متكرر مرفوض', cTaken.data && cTaken.data.error === 'taken', JSON.stringify(cTaken.data));
+
+  const badJoin = await api('/api/clan/join', { token: s2.data.token, code: 'ZZZZZ' });
+  ok('كود غلط مرفوض', badJoin.data && badJoin.data.error === 'no-clan', JSON.stringify(badJoin.data));
+  const j2 = await api('/api/clan/join', { token: s2.data.token, code: clanCode });
+  ok('التاني انضم بكود الشلة', !!(j2.data && j2.data.ok && j2.data.clan && j2.data.clan.members.length === 2),
+    JSON.stringify(j2.data && (j2.data.error || (j2.data.clan && j2.data.clan.members.length))));
+  const sum = j2.data && j2.data.clan && j2.data.clan.members.reduce((n, m) => n + m.points, 0);
+  ok('مجموع الشلة = مجموع نقاط الأعضاء', !!(j2.data && j2.data.clan && j2.data.clan.points === sum),
+    'clan ' + (j2.data && j2.data.clan && j2.data.clan.points) + ' sum ' + sum);
+
+  const mine = await api('/api/clan?token=' + encodeURIComponent(tok));
+  ok('/api/clan بيرجّع شلتي', !!(mine.data && mine.data.ok && mine.data.clan && mine.data.clan.name === clanName));
+  ok('لوحة الشلل فيها شلتي', !!(mine.data && (mine.data.board || []).some((b) => b.code === clanCode)));
+
+  const tags = await api('/api/clans?names=' + encodeURIComponent(name + ',' + name2));
+  ok('أسماء اللاعبين بترجع الشلة بتاعتهم', !!(tags.data && tags.data.ok &&
+    tags.data.clans && tags.data.clans[name] === clanName && tags.data.clans[name2] === clanName), JSON.stringify(tags.data));
+
+  const board = await api('/api/leaderboard?limit=50&token=' + encodeURIComponent(tok));
+  const mineRow = board.data && (board.data.top || []).concat(board.data.me ? [board.data.me] : [])
+    .find((r) => String(r.name).toLowerCase() === name.toLowerCase());
+  ok('المتصدرين بيرجعوا اسم الشلة', !!(mineRow && mineRow.clan === clanName), JSON.stringify(mineRow && mineRow.clan));
+
+  const kickBad = await api('/api/clan/kick', { token: s2.data.token, name: name });
+  ok('مش الكبير مينفعش يشيل حد', kickBad.data && kickBad.data.error === 'not-owner', JSON.stringify(kickBad.data));
+  const kick = await api('/api/clan/kick', { token: tok, name: name2 });
+  ok('الكبير شال عضو', !!(kick.data && kick.data.ok && kick.data.clan && kick.data.clan.members.length === 1),
+    JSON.stringify(kick.data && (kick.data.error || (kick.data.clan && kick.data.clan.members.length))));
+  const goneClan = await api('/api/clan?token=' + encodeURIComponent(s2.data.token));
+  ok('اللي اتشال بقى بره الشلة', !!(goneClan.data && goneClan.data.ok && !goneClan.data.clan));
+
+  const disband = await api('/api/clan/disband', { token: tok });
+  ok('الكبير حل الشلة', !!(disband.data && disband.data.ok && !disband.data.clan));
+  const afterDisband = await api('/api/clan?token=' + encodeURIComponent(tok));
+  ok('بعد الحل مفيش شلة', !!(afterDisband.data && afterDisband.data.ok && !afterDisband.data.clan));
+
+  console.log('التقييم');
+  const r0 = await api('/api/rating?token=' + encodeURIComponent(tok) + '&game=domino');
+  ok('التقييم بيرجع موسم', !!(r0.data && r0.data.ok && /^\d{4}-\d{2}$/.test(r0.data.season)), String(r0.data && r0.data.season));
+  ok('التقييم بيبدأ من ١٠٠٠ في الأربع ألعاب', !!(r0.data && r0.data.mine && r0.data.mine.games &&
+    ['domino', 'tawla', 'skru', 'konkan'].every((g) => r0.data.mine.games[g] === r0.data.base)),
+    JSON.stringify(r0.data && r0.data.mine && r0.data.mine.games));
+  const rBad = await api('/api/rating?token=bogus');
+  ok('التقييم محتاج جلسة', rBad.data && rBad.data.ok === false);
+  const rGame = await api('/api/rating?token=' + encodeURIComponent(tok) + '&game=konkan');
+  ok('التقييم بيتغيّر باللعبة', !!(rGame.data && rGame.data.ok && rGame.data.game === 'konkan'), String(rGame.data && rGame.data.game));
+  const meR = await api('/api/me?token=' + encodeURIComponent(tok));
+  ok('البروفايل فيه التقييم', !!(meR.data && meR.data.profile && meR.data.profile.rating &&
+    meR.data.profile.rating.games && typeof meR.data.profile.rating.games.domino === 'number'));
 
   A.ws.close(); B.ws.close();
   console.log('\n' + pass + ' ok, ' + fail + ' failed');

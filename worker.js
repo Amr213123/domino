@@ -45,12 +45,28 @@ function createMatch(mode, names) {
   return Engine.createMatch(mode, names);
 }
 
+/* a hand's pip total is hidden information. The engines put every seat's total
+   in the view, so the worker strips it for everyone but you while the round is
+   live; the reveal opens the hands anyway. */
+function scrubPips(v, seat, live) {
+  if (!v || !Array.isArray(v.seats)) return v;
+  v.seats = v.seats.map((s, i) => {
+    if (!s || i === seat) return s;
+    const c = Object.assign({}, s);
+    delete c.pips;
+    return c;
+  });
+  return v;
+}
+
 function viewMatch(match, seat) {
   const g = gameOf(match.mode);
-  if (g === 'tawla') return Tawla.viewFor(match, seat);
-  if (g === 'skru') return Skru.viewFor(match, seat);
-  if (g === 'konkan') return Konkan.viewFor(match, seat);
-  return Engine.viewFor(match, seat);
+  let v;
+  if (g === 'tawla') v = Tawla.viewFor(match, seat);
+  else if (g === 'skru') v = Skru.viewFor(match, seat);
+  else if (g === 'konkan') v = Konkan.viewFor(match, seat);
+  else v = Engine.viewFor(match, seat);
+  return scrubPips(v, seat, matchLive(match));
 }
 
 function matchLive(match) {
@@ -91,6 +107,73 @@ const PASS_MIN = 6;
 const PASS_MAX = 200;
 const PASS_RE = /^(?=.*\p{L})(?=.*\p{N})[\s\S]{6,200}$/u;
 
+/* clans: a small group a player belongs to, with a shared score */
+const CLAN_CAP = 20;
+const CLAN_NAME_RE = /^[\p{L}\p{N} _.-]{2,20}$/u;
+
+/* a player's ranked points: a human win is worth three, a human match one */
+function clanPoints(acc) {
+  const st = (acc && acc.stats) || {};
+  return (Number(st.hWins) || 0) * 3 + (Number(st.hGames) || 0);
+}
+
+/* rating: one number per game, human matches only, reset on the first of the month */
+const GAME_IDS = ['domino', 'tawla', 'skru', 'konkan'];
+const RATING_BASE = 1000;
+const RATING_K = 24;
+
+/* the month a rating belongs to, read in the players' own timezone */
+function seasonKey(now) {
+  const d = new Date(now || Date.now());
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit'
+    }).formatToParts(d);
+    const y = parts.find((p) => p.type === 'year');
+    const m = parts.find((p) => p.type === 'month');
+    if (y && m) return y.value + '-' + m.value;
+  } catch (e) { /* fall through to UTC */ }
+  return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0');
+}
+
+function freshRatings() {
+  const out = {};
+  for (const g of GAME_IDS) out[g] = RATING_BASE;
+  return out;
+}
+
+/* this season's numbers for an account; a new month starts everyone fresh and
+   the finished month is kept, so the profile can show last season's badge */
+function ratingState(acc) {
+  const season = seasonKey();
+  const held = acc && acc.rating && typeof acc.rating === 'object' ? acc.rating : null;
+  if (held && held.season === season && held.games) {
+    return {
+      season: season, games: Object.assign(freshRatings(), held.games),
+      last: held.last || null, at: held.at || 0,
+      played: held.played || {}
+    };
+  }
+  const last = held && held.games
+    ? { season: held.season, games: Object.assign(freshRatings(), held.games) }
+    : (held && held.last) || null;
+  return { season: season, games: freshRatings(), last: last, at: 0, played: {} };
+}
+
+/* straight elo: what a game against this opposition is worth */
+function ratingDelta(mine, oppAvg, won) {
+  const expect = 1 / (1 + Math.pow(10, (oppAvg - mine) / 400));
+  return Math.round(RATING_K * ((won ? 1 : 0) - expect));
+}
+
+function newClanCode() {
+  const buf = new Uint8Array(5);
+  crypto.getRandomValues(buf);
+  let out = '';
+  for (let i = 0; i < 5; i++) out += 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[buf[i] % 32];
+  return out;
+}
+
 /* seeded admin: only the PBKDF2 salt + hash are in the repo, never the password */
 const ADMIN_USER = 'admin';
 const ADMIN_SALT = 'jy47JAuUnnRPXXI5jEbnVA==';
@@ -106,6 +189,19 @@ const VOICE_MIMES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/mpeg', 'audi
 /* live chat */
 const CHAT_KEEP = 80;
 const CHAT_MAX_TEXT = 200;
+
+/* a chat word filter a stranger can rely on: one short list, applied before
+   anything is stored or broadcast, so the room never holds the word */
+const CHAT_BAD = ['كلب', 'حمار', 'غبي', 'حقير', 'شرموط', 'قحبة', 'عاهر', 'زبالة', 'تافه', 'طيز', 'نيك', 'خول', 'fuck', 'shit', 'bitch', 'asshole', 'idiot', 'retard', 'slut', 'whore', 'bastard', 'nigger'];
+
+function chatFilter(text) {
+  let out = String(text || ''), hits = 0;
+  for (const w of CHAT_BAD) {
+    const re = new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    out = out.replace(re, () => { hits += 1; return '***'; });
+  }
+  return { text: out, hits: hits };
+}
 const REACTIONS = ['👍', '❤️', '😂', '😮', '😢'];
 /* quick-chat phrases: only the key travels, each client renders it in its own language */
 const QUICK_KEYS = ['attack', 'retreat', 'group', 'wait', 'nice', 'safe', 'bravo', 'start', 'sorry', 'thanks'];
@@ -224,7 +320,7 @@ const GUEST_PREFIX = 'ضيف';
 /* the one place the build is named. It is stamped into the asset query strings
    in index.html and into the service worker's cache name when those files are
    served, so a deploy cannot leave the two out of step by hand. */
-const BUILD = '31.4';
+const BUILD = '35';
 
 /* ---------------- worker entry ---------------- */
 
@@ -235,6 +331,40 @@ export default {
 
     if (path === '/healthz') return new Response('ok');
 
+    /* client-side events worth counting: an invite link was opened, a match
+       actually started. Public, small, and limited so it cannot be spun */
+    if (path === '/api/track' && request.method === 'POST') {
+      const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/track', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: await request.text()
+      });
+      return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+
+    if (path === '/api/league') {
+      const tk = url.searchParams.get('token') || '';
+      const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/league?token=' + encodeURIComponent(tk));
+      return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
+
+    /* a player reports a chat line; the record lands in the admin queue */
+    if (path === '/api/report' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await verifyToken(env, String(body.token || ''));
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-internal': '1' },
+        body: JSON.stringify({
+          room: body.room, from: who.user, target: body.target,
+          text: body.text, why: body.why
+        })
+      });
+      return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8' } });
+    }
+
     if (path.indexOf('/api/admin/') === 0) {
       const token = url.searchParams.get('token') || '';
       const who = await verifyToken(env, token);
@@ -244,6 +374,41 @@ export default {
       const headers = { 'content-type': 'application/json', 'x-admin': '1' };
       if (path === '/api/admin/users') {
         const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/admin/users');
+        return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      if (path === '/api/admin/stats') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/admin/stats');
+        return new Response(res.body, {
+          status: res.status,
+          headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+        });
+      }
+      if (path === '/api/admin/user-act' && request.method === 'POST') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/user-act', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: body || '{}'
+        });
+        return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      if (path === '/api/admin/reports') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/reports', { headers: { 'x-internal': '1' } });
+        return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      if (path === '/api/admin/report-act' && request.method === 'POST') {
+        const res = await env.USERS.get(env.USERS.idFromName('users')).fetch('https://users/report-act', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-internal': '1' },
+          body: body || '{}'
+        });
+        return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+      }
+      if (path === '/api/admin/chat') {
+        const code = String(url.searchParams.get('code') || '').toUpperCase();
+        if (!code) return json({ ok: false, error: 'nocode' }, 400);
+        const res = await env.ROOMS.get(env.ROOMS.idFromName('room:' + code)).fetch('https://room/chatlog', {
+          headers: { 'x-internal': '1' }
+        });
         return new Response(res.body, { status: res.status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
       }
       if (path === '/api/admin/logs') {
@@ -318,6 +483,15 @@ export default {
       const token = url.searchParams.get('token') || '';
       const who = await verifyToken(env, token);
       if (!who) return new Response('unauthorized', { status: 401 });
+      /* a ban is checked before any socket opens, so a banned account cannot
+         sit at a table, watch a room or use its chat */
+      try {
+        const fr = await env.USERS.get(env.USERS.idFromName('users')).fetch(
+          'https://users/flags?user=' + encodeURIComponent(String(who.user).toLowerCase()),
+          { headers: { 'x-internal': '1' } });
+        const fd = await fr.json();
+        if (fd && fd.ok && fd.banned) return new Response('banned', { status: 403 });
+      } catch (e) { /* the store answers for itself; a blip must not lock the door */ }
       const headers = new Headers(request.headers);
       headers.set('x-user', encodeURIComponent(who.user));
       headers.set('x-admin', who.admin ? '1' : '0');
@@ -386,6 +560,43 @@ function userFrom(request) {
    Users: accounts + sessions
    ============================================================ */
 
+/* ============================================================
+   League night: Friday 20:00 Cairo time, four hours, points only
+   from all-human matches. Cairo observes DST, so the local clock is
+   read through one Intl call and the rest is plain arithmetic.
+   ============================================================ */
+
+const LEAGUE_TZ = 'Africa/Cairo';
+const LEAGUE_HOURS = 4;
+
+function cairoOffset(ts) {
+  const p = new Intl.DateTimeFormat('en-US', {
+    timeZone: LEAGUE_TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+  }).formatToParts(new Date(ts));
+  const o = {};
+  for (const x of p) o[x.type] = x.value;
+  const wall = Date.UTC(Number(o.year), Number(o.month) - 1, Number(o.day),
+    Number(o.hour) % 24, Number(o.minute), Number(o.second));
+  return wall - (ts - (ts % 1000));
+}
+
+/* the night that started most recently, and the one after it */
+function leagueWindow(now) {
+  const off = cairoOffset(now);
+  const local = now + off;
+  const day = 86400000;
+  const wd = new Date(local).getUTCDay();          /* 0 = Sunday, 5 = Friday */
+  const midnight = local - (local % day);
+  let startLocal = midnight + (5 - wd) * day + 20 * 3600000;
+  if (startLocal > local) startLocal -= 7 * day;
+  const startsAt = startLocal - off;
+  const win = LEAGUE_HOURS * 3600000;
+  const key = new Date(startLocal).toISOString().slice(0, 10);
+  const on = now < startsAt + win;
+  return { on: on, key: key, startsAt: startsAt, endsAt: startsAt + win, nextAt: startsAt + 7 * day };
+}
+
 export class Users {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -429,10 +640,151 @@ export class Users {
     return { ok: true };
   }
 
+  /* ---- counting ----
+     One record holds every number the owner wants to read: sessions, guest
+     sign-ups, guest to account conversion, rooms opened and rooms that ever got
+     a second player, invite clicks, first match started and finished, and a
+     per-day table of finished matches by game. Day one and day seven are kept
+     per account, decided by the account's own age, so "returned" means came
+     back, not was online. */
+  async anState() {
+    return (await this.ctx.storage.get('an')) || {
+      sessions: 0, guests: 0, claims: 0, inviteClicks: 0, roomsCreated: 0, roomsFilled: 0,
+      firstStarted: 0, firstFinished: 0, byDay: {}
+    };
+  }
+  async anBump(fn) {
+    const a = await this.anState();
+    fn(a);
+    const keys = Object.keys(a.byDay || {}).sort();
+    while (keys.length > 31) delete a.byDay[keys.shift()];
+    await this.ctx.storage.put('an', a);
+    return a;
+  }
+  async anTouch(acc, key) {
+    if (!acc || !acc.createdAt) return;
+    const day = Math.floor((Date.now() - Number(acc.createdAt)) / 86400000);
+    if ((day === 1 && !acc.d1) || (day === 7 && !acc.d7)) {
+      if (day === 1) acc.d1 = true;
+      if (day === 7) acc.d7 = true;
+      await this.ctx.storage.put(key, acc);
+    }
+  }
+  dayKeyOf(ts) {
+    const d = new Date(ts);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const path = url.pathname;
     const ip = request.headers.get('x-ip') || 'unknown';
+
+    /* a client-side event the server cannot see on its own: an invite link was
+       opened, or a match actually started on a table */
+    if (path === '/track' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const ev = String(body.ev || '');
+      if (ev === 'invite') {
+        await this.anBump((a) => { a.inviteClicks = (a.inviteClicks || 0) + 1; });
+        return json({ ok: true });
+      }
+      if (ev === 'match-end') {
+        const who = String(body.user || '');
+        const game = String(body.game || 'domino');
+        const key = who ? 'u:' + who.toLowerCase() : '';
+        const acc = key ? await this.ctx.storage.get(key) : null;
+        await this.anBump((a) => {
+          const day = this.dayKeyOf(Date.now());
+          a.byDay = a.byDay || {};
+          a.byDay[day] = a.byDay[day] || {};
+          a.byDay[day][game] = (a.byDay[day][game] || 0) + 1;
+        });
+        if (acc && !acc.finishedAt) {
+          acc.finishedAt = Date.now();
+          await this.ctx.storage.put(key, acc);
+          await this.anBump((a) => { a.firstFinished = (a.firstFinished || 0) + 1; });
+        }
+        return json({ ok: true });
+      }
+      if (ev === 'match-start') {
+        const who = String(body.user || '');
+        const game = String(body.game || 'domino');
+        const key = who ? 'u:' + who.toLowerCase() : '';
+        const acc = key ? await this.ctx.storage.get(key) : null;
+        await this.anBump((a) => {
+          const day = this.dayKeyOf(Date.now());
+          a.byDay = a.byDay || {};
+          a.byDay[day] = a.byDay[day] || {};
+          a.byDay[day][game + ':start'] = (a.byDay[day][game + ':start'] || 0) + 1;
+        });
+        if (acc && !acc.startedAt) {
+          acc.startedAt = Date.now();
+          await this.ctx.storage.put(key, acc);
+          await this.anBump((a) => { a.firstStarted = (a.firstStarted || 0) + 1; });
+        }
+        if (acc) await this.anTouch(acc, key);
+        return json({ ok: true });
+      }
+      return json({ ok: true, skipped: true });
+    }
+
+    if (path === '/room-created' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      await this.anBump((a) => { a.roomsCreated = (a.roomsCreated || 0) + 1; });
+      return json({ ok: true });
+    }
+
+    if (path === '/room-filled' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      await this.anBump((a) => { a.roomsFilled = (a.roomsFilled || 0) + 1; });
+      return json({ ok: true });
+    }
+
+    if (path === '/league') {
+      const win = leagueWindow(Date.now());
+      const board = (win.key ? await this.ctx.storage.get('lg:' + win.key) : null) || { pts: {}, games: {} };
+      const pts = board.pts || {}, games = board.games || {};
+      const rows = Object.keys(pts).map((u) => ({
+        name: u, pts: Number(pts[u]) || 0, games: Number(games[u]) || 0
+      })).sort((a, b) => b.pts - a.pts || b.games - a.games || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+      const all = await this.ctx.storage.list({ prefix: 'u:' });
+      const disp = {};
+      for (const acc of all.values()) if (acc && acc.username) disp[String(acc.username).toLowerCase()] = acc.username;
+      for (const r of rows) if (disp[r.name]) r.name = disp[r.name];
+      const who = await this.sessionOf(url, '');
+      let me = null;
+      if (who) {
+        const u = String(who).toLowerCase();
+        const idx = rows.findIndex((r) => r.name.toLowerCase() === u);
+        me = { pts: Number(pts[u]) || 0, games: Number(games[u]) || 0, rank: idx >= 0 ? idx + 1 : 0 };
+      }
+      return json({ ok: true, on: win.on, key: win.key, startsAt: win.startsAt, endsAt: win.endsAt,
+        nextAt: win.nextAt, top: rows.slice(0, 10), players: rows.length, me: me });
+    }
+
+    if (path === '/admin/stats') {
+      const a = await this.anState();
+      /* how many accounts were old enough to come back, and how many did */
+      const all = await this.ctx.storage.list({ prefix: 'u:' });
+      let eligible1 = 0, back1 = 0, eligible7 = 0, back7 = 0, accounts = 0, guests = 0;
+      const now = Date.now();
+      for (const acc of all.values()) {
+        if (!acc || !acc.username) continue;
+        accounts++;
+        if (acc.guest) guests++;
+        const age = now - Number(acc.createdAt || now);
+        if (age >= 2 * 86400000) { eligible1++; if (acc.d1) back1++; }
+        if (age >= 8 * 86400000) { eligible7++; if (acc.d7) back7++; }
+      }
+      return json({
+        ok: true, stats: a,
+        accounts, guests,
+        d1: { eligible: eligible1, back: back1, pct: eligible1 ? Math.round((back1 / eligible1) * 100) : 0 },
+        d7: { eligible: eligible7, back: back7, pct: eligible7 ? Math.round((back7 / eligible7) * 100) : 0 }
+      });
+    }
 
     if (path === '/signup' || path === '/login') {
       let body;
@@ -497,6 +849,8 @@ export class Users {
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: account.username, exp: Date.now() + SESSION_MS });
       await this.ctx.storage.put(key, Object.assign({}, account, { lastSeenAt: Date.now() }));
+      await this.anBump((a) => { a.sessions = (a.sessions || 0) + 1; });
+      await this.anTouch(account, key);
       return json({ ok: true, token: token, username: account.username, admin: !!account.isAdmin,
         mustChange: !!account.mustChange, newCode: newCode });
     }
@@ -521,6 +875,7 @@ export class Users {
       if (!made) return json({ ok: false, error: 'busy' }, 503);
       const token = randomToken();
       await this.ctx.storage.put('s:' + token, { user: made.username, exp: Date.now() + SESSION_MS });
+      await this.anBump((a) => { a.sessions = (a.sessions || 0) + 1; a.guests = (a.guests || 0) + 1; });
       return json({ ok: true, token: token, username: made.username, guest: true });
     }
 
@@ -549,6 +904,7 @@ export class Users {
       });
       delete next.guest;
       await this.ctx.storage.put(key, next);
+      await this.anBump((a) => { a.claims = (a.claims || 0) + 1; });
       const hist = await this.ctx.storage.get('h:' + who.toLowerCase());
       if (hist) await this.ctx.storage.put('h:' + username.toLowerCase(), hist);
       const rel = await this.ctx.storage.get('fr:' + who.toLowerCase());
@@ -581,6 +937,90 @@ export class Users {
         guest: !!(acc && acc.guest), mustChange: !!(acc && acc.mustChange) });
     }
 
+    /* what the room needs to know before it lets someone talk: a mute and a
+       ban live on the account, not in the room, so they follow the player */
+    if (path === '/flags') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      const u = String(url.searchParams.get('user') || '').toLowerCase();
+      const acc = u ? await this.ctx.storage.get('u:' + u) : null;
+      if (!acc) return json({ ok: true, muted: false, until: 0, banned: false });
+      const until = Number(acc.muteUntil) || 0;
+      return json({ ok: true, muted: until > Date.now(), until: until, banned: !!acc.banned });
+    }
+
+    if (path === '/report' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const rep = {
+        id: 'r' + Date.now().toString(36) + Math.floor(Math.random() * 900 + 100).toString(36),
+        at: Date.now(),
+        room: String(body.room || '').slice(0, 12),
+        from: String(body.from || '').slice(0, 40),
+        target: String(body.target || '').slice(0, 40),
+        text: String(body.text || '').slice(0, 240),
+        why: String(body.why || '').slice(0, 40),
+        state: 'open'
+      };
+      const list = (await this.ctx.storage.get('reports')) || [];
+      list.unshift(rep);
+      await this.ctx.storage.put('reports', list.slice(0, 300));
+      await this.anBump((a) => { a.reports = (a.reports || 0) + 1; });
+      return json({ ok: true, id: rep.id });
+    }
+
+    if (path === '/reports') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      const list = (await this.ctx.storage.get('reports')) || [];
+      return json({ ok: true, reports: list.filter((r) => r.state === 'open').slice(0, 100) });
+    }
+
+    /* the admin can also act on a name directly, without waiting for a report */
+    if (path === '/user-act' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const u = String(body.user || '').toLowerCase();
+      const key = 'u:' + u;
+      const acc = u ? await this.ctx.storage.get(key) : null;
+      if (!acc) return json({ ok: false, error: 'nouser' }, 404);
+      const act = String(body.act || '');
+      const hrs = Math.max(1, Math.min(168, Number(body.hours) || 24));
+      if (act === 'mute') await this.ctx.storage.put(key, Object.assign({}, acc, { muteUntil: Date.now() + hrs * 3600000 }));
+      else if (act === 'unmute') await this.ctx.storage.put(key, Object.assign({}, acc, { muteUntil: 0 }));
+      else if (act === 'ban') await this.ctx.storage.put(key, Object.assign({}, acc, { banned: true, banAt: Date.now() }));
+      else if (act === 'unban') await this.ctx.storage.put(key, Object.assign({}, acc, { banned: false }));
+      else return json({ ok: false, error: 'noact' }, 400);
+      return json({ ok: true });
+    }
+
+    if (path === '/report-act' && request.method === 'POST') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const list = (await this.ctx.storage.get('reports')) || [];
+      const rep = list.find((r) => r.id === String(body.id || ''));
+      if (!rep) return json({ ok: false, error: 'noreport' }, 404);
+      const act = String(body.act || 'dismiss');
+      const key = 'u:' + String(rep.target || '').toLowerCase();
+      const acc = rep.target ? await this.ctx.storage.get(key) : null;
+      if (act === 'mute' && acc) {
+        const hrs = Math.max(1, Math.min(168, Number(body.hours) || 24));
+        await this.ctx.storage.put(key, Object.assign({}, acc, { muteUntil: Date.now() + hrs * 3600000 }));
+      } else if (act === 'unmute' && acc) {
+        await this.ctx.storage.put(key, Object.assign({}, acc, { muteUntil: 0 }));
+      } else if (act === 'ban' && acc) {
+        await this.ctx.storage.put(key, Object.assign({}, acc, { banned: true, banAt: Date.now() }));
+      } else if (act === 'unban' && acc) {
+        await this.ctx.storage.put(key, Object.assign({}, acc, { banned: false }));
+      }
+      rep.state = act === 'dismiss' ? 'dismissed' : 'acted';
+      rep.act = act;
+      rep.actAt = Date.now();
+      await this.ctx.storage.put('reports', list);
+      return json({ ok: true, report: rep });
+    }
+
     if (path === '/admin/users') {
       const out = [];
       const all = await this.ctx.storage.list({ prefix: 'u:' });
@@ -589,7 +1029,7 @@ export class Users {
         if (!v || !v.username) continue;
         out.push({
           username: v.username, createdAt: v.createdAt || 0,
-          lastSeenAt: v.lastSeenAt || 0, isAdmin: !!v.isAdmin
+          lastSeenAt: v.lastSeenAt || 0, isAdmin: !!v.isAdmin, susp: !!v.susp
         });
       }
       out.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
@@ -831,7 +1271,12 @@ export class Users {
         await this.ctx.storage.put('u:' + who.toLowerCase(), acc);
       }
       const blk = (await this.ctx.storage.get('blk:' + who.toLowerCase())) || {};
-      return json({ ok: true, profile: this.profileOf(acc), history: hist.slice(0, HISTORY_KEEP),
+      const prof = this.profileOf(acc);
+      const mine = await this.clanOf(acc.username);
+      prof.clan = mine ? { code: mine.code, name: mine.name, owner: String(mine.owner).toLowerCase() === acc.username.toLowerCase() } : null;
+      const rs = ratingState(acc);
+      prof.rating = { season: rs.season, games: rs.games, last: rs.last };
+      return json({ ok: true, profile: prof, history: hist.slice(0, HISTORY_KEEP),
         blocked: Object.keys(blk) });
     }
 
@@ -941,6 +1386,169 @@ export class Users {
 
     /* ---------- leaderboard ---------- */
 
+    /* ---------- clans ---------- */
+
+    if (path === '/clans' ) {
+      /* internal: room and lobby want the clan name next to each player */
+      const names = String(url.searchParams.get('names') || '').split(',').filter(Boolean).slice(0, 40);
+      const out = {};
+      for (const nm of names) {
+        const code = await this.ctx.storage.get('clu:' + nm.toLowerCase());
+        if (!code) continue;
+        const clan = await this.ctx.storage.get('cl:' + code);
+        if (clan) out[nm] = clan.name;
+      }
+      return json({ ok: true, clans: out });
+    }
+
+    if (path === '/clan') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const clan = await this.clanOf(who);
+      return json({ ok: true, clan: await this.clanView(clan), board: await this.clanBoard() });
+    }
+
+    if (path === '/clan/create' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc || acc.guest) return json({ ok: false, error: 'auth' }, 401);
+      const lim = await this.rate('clan:' + who.toLowerCase(), 5, 60 * 60 * 1000);
+      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
+      if (await this.clanOf(who)) return json({ ok: false, error: 'already' }, 409);
+      const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+      if (!CLAN_NAME_RE.test(name)) return json({ ok: false, error: 'badname' }, 400);
+      if (await this.ctx.storage.get('cln:' + name.toLowerCase())) return json({ ok: false, error: 'taken' }, 409);
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        const c = newClanCode();
+        if (!(await this.ctx.storage.get('cl:' + c))) { code = c; break; }
+      }
+      if (!code) return json({ ok: false, error: 'busy' }, 503);
+      const clan = { code: code, name: name, owner: acc.username, members: [acc.username], createdAt: Date.now() };
+      await this.ctx.storage.put('cl:' + code, clan);
+      await this.ctx.storage.put('cln:' + name.toLowerCase(), code);
+      await this.ctx.storage.put('clu:' + acc.username.toLowerCase(), code);
+      return json({ ok: true, clan: await this.clanView(clan), board: await this.clanBoard() });
+    }
+
+    if (path === '/clan/join' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc || acc.guest) return json({ ok: false, error: 'auth' }, 401);
+      const lim = await this.rate('clanj:' + who.toLowerCase(), 20, 60 * 60 * 1000);
+      if (!lim.ok) return json({ ok: false, error: 'slowdown', retry: lim.retry }, 429);
+      if (await this.clanOf(who)) return json({ ok: false, error: 'already' }, 409);
+      const code = String(body.code || '').trim().toUpperCase();
+      const clan = code ? await this.ctx.storage.get('cl:' + code) : null;
+      if (!clan) return json({ ok: false, error: 'no-clan' }, 404);
+      if ((clan.members || []).length >= CLAN_CAP) return json({ ok: false, error: 'full' }, 409);
+      const members = (clan.members || []).concat([acc.username]);
+      const next = Object.assign({}, clan, { members: members });
+      await this.ctx.storage.put('cl:' + clan.code, next);
+      await this.ctx.storage.put('clu:' + acc.username.toLowerCase(), clan.code);
+      return json({ ok: true, clan: await this.clanView(next), board: await this.clanBoard() });
+    }
+
+    if (path === '/clan/leave' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const clan = await this.clanOf(who);
+      if (!clan) return json({ ok: false, error: 'no-clan' }, 404);
+      const acc = await this.account(who);
+      const me = acc ? acc.username : who;
+      const rest = (clan.members || []).filter((n) => String(n).toLowerCase() !== String(me).toLowerCase());
+      await this.ctx.storage.delete('clu:' + String(me).toLowerCase());
+      if (!rest.length) {
+        await this.ctx.storage.delete('cl:' + clan.code);
+        await this.ctx.storage.delete('cln:' + String(clan.name).toLowerCase());
+        return json({ ok: true, clan: null, board: await this.clanBoard() });
+      }
+      const next = Object.assign({}, clan, {
+        members: rest,
+        owner: String(clan.owner).toLowerCase() === String(me).toLowerCase() ? rest[0] : clan.owner
+      });
+      await this.ctx.storage.put('cl:' + clan.code, next);
+      return json({ ok: true, clan: null, board: await this.clanBoard() });
+    }
+
+    if (path === '/clan/kick' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const clan = await this.clanOf(who);
+      if (!clan) return json({ ok: false, error: 'no-clan' }, 404);
+      if (String(clan.owner).toLowerCase() !== String(who).toLowerCase()) return json({ ok: false, error: 'not-owner' }, 403);
+      const target = String(body.name || '').trim().toLowerCase();
+      if (!target) return json({ ok: false, error: 'not-in-clan' }, 404);
+      if (target === String(who).toLowerCase()) return json({ ok: false, error: 'not-owner' }, 400);
+      if (!(clan.members || []).some((n) => String(n).toLowerCase() === target)) return json({ ok: false, error: 'not-in-clan' }, 404);
+      const rest = clan.members.filter((n) => String(n).toLowerCase() !== target);
+      await this.ctx.storage.delete('clu:' + target);
+      const next = Object.assign({}, clan, { members: rest });
+      await this.ctx.storage.put('cl:' + clan.code, next);
+      return json({ ok: true, clan: await this.clanView(next), board: await this.clanBoard() });
+    }
+
+    if (path === '/clan/disband' && request.method === 'POST') {
+      let body = {};
+      try { body = await request.json(); } catch (e) { return json({ ok: false, error: 'invalid' }, 400); }
+      const who = await this.sessionOf(url, body.token);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const clan = await this.clanOf(who);
+      if (!clan) return json({ ok: false, error: 'no-clan' }, 404);
+      if (String(clan.owner).toLowerCase() !== String(who).toLowerCase()) return json({ ok: false, error: 'not-owner' }, 403);
+      for (const n of clan.members || []) await this.ctx.storage.delete('clu:' + String(n).toLowerCase());
+      await this.ctx.storage.delete('cl:' + clan.code);
+      await this.ctx.storage.delete('cln:' + String(clan.name).toLowerCase());
+      return json({ ok: true, clan: null, board: await this.clanBoard() });
+    }
+
+    if (path === '/rating') {
+      const who = await this.sessionOf(url);
+      if (!who) return json({ ok: false, error: 'auth' }, 401);
+      const acc = await this.account(who);
+      if (!acc) return json({ ok: false, error: 'auth' }, 401);
+      const want = String(url.searchParams.get('game') || '');
+      const game = GAME_IDS.indexOf(want) >= 0 ? want : 'domino';
+      const rs = ratingState(acc);
+
+      /* the board is this month, this game: only players who finished a human
+         match this season have a number that means anything */
+      const rows = [];
+      const all = await this.ctx.storage.list({ prefix: 'u:' });
+      for (const pair of all) {
+        const a = pair[1];
+        if (!a || !a.username || a.guest) continue;
+        const st = ratingState(a);
+        if (!st.played || !st.played[game]) continue;
+        rows.push({
+          name: a.username,
+          displayName: this.dname(a),
+          avatar: a.avatar || '',
+          rating: Number(st.games[game]) || RATING_BASE
+        });
+      }
+      rows.sort((x, y) => (y.rating - x.rating) || x.name.localeCompare(y.name));
+      let me = null;
+      const meIdx = rows.findIndex((r) => String(r.name).toLowerCase() === String(acc.username).toLowerCase());
+      if (meIdx >= 0) me = { rating: rows[meIdx].rating, rank: meIdx + 1, total: rows.length };
+      const board = rows.slice(0, 20).map((r, i) => Object.assign({ rank: i + 1 }, r));
+      return json({
+        ok: true, game: game, season: rs.season, base: RATING_BASE,
+        mine: { season: rs.season, games: rs.games, last: rs.last },
+        board: board, me: me, total: rows.length
+      });
+    }
+
     if (path === '/leaderboard') {
       const who = await this.sessionOf(url);
       if (!who) return json({ ok: false, error: 'auth' }, 401);
@@ -953,6 +1561,12 @@ export class Users {
         mine.friends.forEach((f) => { only[String(f).toLowerCase()] = 1; });
       }
       const rows = [];
+      const clanIdx = await this.ctx.storage.list({ prefix: 'clu:' });
+      const clanNames = {};
+      for (const pair of clanIdx) {
+        const clan = await this.ctx.storage.get('cl:' + pair[1]);
+        if (clan) clanNames[String(pair[0]).slice(4)] = clan.name;
+      }
       const all = await this.ctx.storage.list({ prefix: 'u:' });
       for (const pair of all) {
         const v = pair[1];
@@ -963,7 +1577,8 @@ export class Users {
           name: v.username, displayName: this.dname(v), avatar: v.avatar || '',
           matchesWon: st.hWins || 0, games: st.hGames || 0,
           roundsWon: st.roundsWon || 0, best: st.best || 0, admin: !!v.isAdmin,
-          allWins: st.matchesWon || 0, allGames: st.games || 0
+          allWins: st.matchesWon || 0, allGames: st.games || 0,
+          clan: clanNames[v.username.toLowerCase()] || ''
         });
       }
       rows.sort((a, b) => (b.matchesWon - a.matchesWon) || (b.games - a.games) || a.name.localeCompare(b.name));
@@ -1060,6 +1675,12 @@ export class Users {
       const w = (body.winnerSeat === null || body.winnerSeat === undefined) ? -1 : Number(body.winnerSeat);
       if (!mode || !humans.length) return json({ ok: true, skipped: true });
 
+      const lgw = leagueWindow(Date.now());
+      /* win trading: two accounts that keep meeting, with the same one taking
+         every win. Nothing else in a room can see that pattern. */
+      const pairHumans = (humans.length === 2 && !bots) ? humans.map((x) => String(x).toLowerCase()).sort() : null;
+      const pairKey = pairHumans ? 'pt:' + pairHumans[0] + '|' + pairHumans[1] : '';
+      const pairRec = pairKey ? ((await this.ctx.storage.get(pairKey)) || { n: 0, first: 0, wins: {}, flagged: false }) : null;
       for (const h of humans) {
         const acc = await this.account(h);
         if (!acc) continue;
@@ -1079,9 +1700,10 @@ export class Users {
            board, so nobody climbs it by farming the computer */
         st.hGames = Number(st.hGames) || 0;
         st.hWins = Number(st.hWins) || 0;
+        const susp = !!(acc.susp || (pairRec && pairRec.flagged));
         if (!bots) {
           st.hGames += 1;
-          if (won) st.hWins += 1;
+          if (won && !susp) st.hWins += 1;
         }
         /* the daily streak counts days with a finished match, not matches */
         const today = dayKey(Date.now());
@@ -1093,6 +1715,22 @@ export class Users {
         else dn = 1;
         const day = { n: dn, last: today, best: Math.max(Number(d.best) || 0, dn) };
         await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { stats: st, day: day }));
+        /* league night: a win is 3, turning up is 1, and the computer never counts */
+        if (lgw.on && !bots) {
+          const lk = 'lg:' + lgw.key;
+          const lb = (await this.ctx.storage.get(lk)) || { pts: {}, games: {} };
+          lb.pts = lb.pts || {}; lb.games = lb.games || {};
+          const lu = acc.username.toLowerCase();
+          lb.pts[lu] = (Number(lb.pts[lu]) || 0) + (won ? 3 : 1);
+          lb.games[lu] = (Number(lb.games[lu]) || 0) + 1;
+          await this.ctx.storage.put(lk, lb);
+        }
+        /* a finished match is a finished match, bot or human: the first one is
+           what "أول ماتش خلص" counts, and a human match never passes /track */
+        if (!acc.finishedAt) {
+          await this.ctx.storage.put('u:' + acc.username.toLowerCase(), Object.assign({}, acc, { stats: st, day: day, finishedAt: Date.now() }));
+          await this.anBump((a) => { a.firstFinished = (a.firstFinished || 0) + 1; });
+        }
 
         const opp = [];
         names.forEach((nm, i) => {
@@ -1112,6 +1750,64 @@ export class Users {
         });
         await this.ctx.storage.put(hk, hist.slice(0, HISTORY_KEEP));
       }
+
+      /* the pair book: five or more meetings inside six hours with one side
+         taking ninety percent or more of them is trading, not a rivalry */
+      if (pairRec && pairHumans) {
+        const at = Date.now();
+        if (!pairRec.first) pairRec.first = at;
+        pairRec.n = (Number(pairRec.n) || 0) + 1;
+        const winUser = w >= 0 ? (humans.find((h) => Number(seats[h]) === w) || '').toLowerCase() : '';
+        if (winUser) pairRec.wins[winUser] = (Number(pairRec.wins[winUser]) || 0) + 1;
+        const top = Object.keys(pairRec.wins).reduce((m, k) => Math.max(m, Number(pairRec.wins[k]) || 0), 0);
+        if (!pairRec.flagged && pairRec.n >= 5 && (at - pairRec.first) < 6 * 3600000 && top / pairRec.n >= 0.9) {
+          pairRec.flagged = true;
+          for (const u of pairHumans) {
+            const a2 = await this.account(u);
+            if (a2 && !a2.susp) {
+              await this.ctx.storage.put('u:' + u, Object.assign({}, a2, { susp: true, suspAt: at }));
+              await this.anBump((a) => { a.suspects = (a.suspects || 0) + 1; });
+            }
+          }
+        }
+        await this.ctx.storage.put(pairKey, pairRec);
+      }
+
+      /* the rating: humans only, per game, so farming the computer moves nothing */
+      if (!bots && !(pairRec && pairRec.flagged)) {
+        const gameId = GAME_IDS.indexOf(game) >= 0 ? game : gameOf(mode);
+        const rows = [];
+        for (const h of humans) {
+          const acc = await this.account(h);
+          if (!acc) continue;
+          const seat = Number(seats[h]);
+          rows.push({
+            acc: acc,
+            seat: seat,
+            won: w >= 0 && (teams ? teamOf[seat] === w : seat === w),
+            state: ratingState(acc)
+          });
+        }
+        for (const row of rows) {
+          const rivals = rows.filter((o) => o !== row &&
+            (teams ? teamOf[o.seat] !== teamOf[row.seat] : true));
+          const oppAvg = rivals.length
+            ? rivals.reduce((sum, o) => sum + (Number(o.state.games[gameId]) || RATING_BASE), 0) / rivals.length
+            : RATING_BASE;
+          const mine = Number(row.state.games[gameId]) || RATING_BASE;
+          const next = Math.max(100, mine + ratingDelta(mine, oppAvg, row.won));
+          const games = Object.assign({}, row.state.games);
+          games[gameId] = next;
+          const played = Object.assign({}, row.state.played || {});
+          played[gameId] = Date.now();
+          await this.ctx.storage.put('u:' + row.acc.username.toLowerCase(), Object.assign({}, row.acc, {
+            rating: {
+              season: row.state.season, games: games, last: row.state.last || null,
+              at: Date.now(), played: played
+            }
+          }));
+        }
+      }
       return json({ ok: true });
     }
 
@@ -1119,6 +1815,55 @@ export class Users {
   }
 
   /* ---------- accounts, friends and presence: helpers ---------- */
+
+  async clanOf(name) {
+    const code = await this.ctx.storage.get('clu:' + String(name || '').toLowerCase());
+    return code ? ((await this.ctx.storage.get('cl:' + code)) || null) : null;
+  }
+
+  async clanView(clan) {
+    if (!clan) return null;
+    const members = [];
+    let total = 0;
+    for (const name of clan.members || []) {
+      const acc = await this.account(name);
+      const pts = acc ? clanPoints(acc) : 0;
+      total += pts;
+      members.push({
+        name: acc ? acc.username : name,
+        displayName: acc ? this.dname(acc) : name,
+        avatar: (acc && acc.avatar) || '',
+        points: pts,
+        owner: String(name).toLowerCase() === String(clan.owner).toLowerCase()
+      });
+    }
+    members.sort((a, b) => (b.points - a.points) || a.name.localeCompare(b.name));
+    return { code: clan.code, name: clan.name, owner: clan.owner, points: total, members: members, cap: CLAN_CAP };
+  }
+
+  async clanBoard() {
+    const map = {};
+    const clans = await this.ctx.storage.list({ prefix: 'cl:' });
+    for (const pair of clans) {
+      const c = pair[1];
+      if (!c || !c.code) continue;
+      map[c.code] = { code: c.code, name: c.name, points: 0, members: (c.members || []).length };
+    }
+    if (!Object.keys(map).length) return [];
+    const idx = await this.ctx.storage.list({ prefix: 'clu:' });
+    const byName = {};
+    for (const pair of idx) byName[String(pair[0]).slice(4)] = pair[1];
+    const accounts = await this.ctx.storage.list({ prefix: 'u:' });
+    for (const pair of accounts) {
+      const a = pair[1];
+      if (!a || !a.username || a.guest) continue;
+      const code = byName[a.username.toLowerCase()];
+      if (code && map[code]) map[code].points += clanPoints(a);
+    }
+    return Object.values(map)
+      .sort((x, y) => (y.points - x.points) || (y.members - x.members) || x.name.localeCompare(y.name))
+      .slice(0, 20);
+  }
 
   /* store a fresh code as a hash and hand the readable one back once */
   async mintCode(acc) {
@@ -1567,6 +2312,14 @@ export class Room {
       return json(out, out.ok ? 200 : 400);
     }
 
+    /* the admin reads a room's recent chat after a complaint: internal only,
+       the last sixty lines, with deletions kept as a dash */
+    if (url.pathname === '/chatlog') {
+      if (request.headers.get('x-internal') !== '1') return json({ ok: false, error: 'forbidden' }, 403);
+      const chat = (this.room && this.room.chat) || [];
+      return json({ ok: true, code: (this.room && this.room.code) || '', chat: chat.slice(-60).map((m) => ({ at: m.at, name: m.name, text: m.text, sys: !!m.sys, deleted: !!m.deleted })) });
+    }
+
     if (request.headers.get('Upgrade') !== 'websocket') {
       return json(this.room ? this.summary() : null, this.room ? 200 : 404);
     }
@@ -1604,6 +2357,7 @@ export class Room {
     const idx = this.room.players.findIndex((p) => p.name === name);
     if (idx < 0) return { ok: false, error: 'not-found' };
     this.room.players.splice(idx, 1);
+    await this.refreshClans();
     this.pushSys('kick', name, by || 'admin');
     await this.trimChat();
     if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
@@ -1630,6 +2384,22 @@ export class Room {
   }
 
   /* ---------- state ---------- */
+
+  /* a per-player, per-kind throttle that lives in memory: chat reactions, read
+     acks and typing are the cheapest things to spam, and none of them may cost
+     a storage write. A message over the limit is dropped, not queued. */
+  throttled(user, kind, ms) {
+    const now = Date.now();
+    if (!this.rl) this.rl = {};
+    const k = kind + ':' + user;
+    const last = this.rl[k] || 0;
+    if (now - last < ms) return true;
+    this.rl[k] = now;
+    /* the map is one small entry per player per kind; keep it from growing */
+    const keys = Object.keys(this.rl);
+    if (keys.length > 400) for (const x of keys) if (now - this.rl[x] > 600000) delete this.rl[x];
+    return false;
+  }
 
   async save() {
     if (!this.room) { await this.ctx.storage.deleteAll(); return; }
@@ -1786,6 +2556,24 @@ export class Room {
   }
 
   /* eight lines in twelve seconds is a person; thirty is a script */
+  /* the room's copy of an account's moderation state, refreshed at most once
+     a minute per player: a mute or ban lands on the account, the room obeys it */
+  async modState(user) {
+    if (!this.mod) this.mod = {};
+    const k = String(user || '').toLowerCase();
+    const cur = this.mod[k];
+    if (cur && Date.now() - cur.at < 60000) return cur;
+    let out = { at: Date.now(), muted: false, until: 0, banned: false };
+    try {
+      const r = await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch(
+        'https://users/flags?user=' + encodeURIComponent(k), { headers: { 'x-internal': '1' } });
+      const d = await r.json();
+      if (d && d.ok) out = { at: Date.now(), muted: !!d.muted, until: Number(d.until) || 0, banned: !!d.banned };
+    } catch (e) { /* no store, no mute: the room still works */ }
+    this.mod[k] = out;
+    return out;
+  }
+
   chatAllowed(name) {
     const now = Date.now();
     if (!this.room.chatAt) this.room.chatAt = {};
@@ -1938,6 +2726,7 @@ export class Room {
       capacity: mode.players,
       players: this.room.players.map((p, i) => ({
         name: p.name, seat: i, isBot: !!p.isBot, isAdmin: !!p.isAdmin,
+        clan: (this.room.clans && this.room.clans[p.name]) || '',
         connected: p.isBot ? true : this.isConnected(p.name)
       })),
       isPrivate: !!this.room.isPrivate,
@@ -1947,9 +2736,35 @@ export class Room {
     };
   }
 
+  /* the clan name that sits next to each player: decoration only, never blocks a seat */
+  async refreshClans() {
+    if (!this.room) return;
+    const names = this.room.players.filter((p) => !p.isBot).map((p) => p.name);
+    if (!names.length) { this.room.clans = {}; return; }
+    try {
+      const res = await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch(
+        'https://users/clans?names=' + encodeURIComponent(names.join(','))
+      );
+      if (res.ok) {
+        const data = await res.json();
+        this.room.clans = (data && data.clans) || {};
+      }
+    } catch (e) { /* leave the last known map in place */ }
+  }
+
   broadcast() {
     if (!this.room) return;
     const room = this.publicRoom();
+    /* which tile started this round: the first state of a round carries a
+       chain of exactly one tile, so the table can be laid out the same way
+       for everyone, and the same way again after a reload */
+    let seedId = null;
+    const st = this.room.match;
+    if (st && st.chain) {
+      if (st.chain.length === 1) this.room.chainSeed = st.chain[0].id;
+      else if (this.room.chainSeed && !st.chain.some((t) => t.id === this.room.chainSeed)) this.room.chainSeed = null;
+      seedId = this.room.chainSeed || null;
+    }
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() || {};
       const seat = this.room.players.findIndex((p) => p.name === a.user);
@@ -1959,6 +2774,7 @@ export class Room {
         room: room,
         you: seat,
         game: this.room.match ? viewMatch(this.room.match, seat) : null,
+        seedId: seedId,
         gameId: gameOf(this.room.mode),
         chat: this.viewChat(seat),
         typing: this.typingView(seat),
@@ -2081,6 +2897,11 @@ export class Room {
           const e = new Error('no-room'); e.code = 'no-room'; throw e;
         }
         const mode = MODES[create.mode];
+        try {
+          await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/room-created', {
+            method: 'POST', headers: { 'x-internal': '1' }
+          });
+        } catch (e) { /* best effort */ }
         this.room = {
           code: String(create.code || '').toUpperCase(),
           mode: create.mode,
@@ -2107,13 +2928,24 @@ export class Room {
           );
           const td = await tr.json();
           if (td && td.ok) {
-            this.room.tour = { id: td.tour, round: td.round, slot: td.slot };
+            this.room.tour = { id: td.tour, round: td.round, slot: td.slot, a: td.a || '', b: td.b || '' };
             this.room.isPrivate = true;
           }
         } catch (e) { /* not a cup room */ }
         void mode;
       }
 
+      /* a banned account does not get a seat, whatever code it holds */
+      {
+        const st0 = await this.modState(user);
+        if (st0.banned) { const e = new Error('banned'); e.code = 'banned'; throw e; }
+      }
+      /* a cup room belongs to the two players the tournament named, so a code
+         that leaks is not a way in */
+      if (this.room.tour && this.room.tour.a && this.room.phase === 'lobby'
+          && user !== this.room.tour.a && user !== this.room.tour.b) {
+        const e = new Error('cup-seat'); e.code = 'cup-seat'; throw e;
+      }
       const cameBack = this.room.players.some((p) => p.name === user) && this.room.phase !== 'lobby';
       let seat = this.room.players.findIndex((p) => p.name === user);
       if (seat < 0) {
@@ -2123,10 +2955,19 @@ export class Room {
         }
         this.room.players.push({ name: user, isBot: false, isAdmin: isAdminUser });
         seat = this.room.players.length - 1;
+        if (!this.room.anFilled && this.room.players.filter((p) => !p.isBot).length >= 2) {
+          this.room.anFilled = true;
+          try {
+            await this.env.USERS.get(this.env.USERS.idFromName('users')).fetch('https://users/room-filled', {
+              method: 'POST', headers: { 'x-internal': '1' }
+            });
+          } catch (e) { /* best effort */ }
+        }
         this.pushSys('join', user);
         await this.trimChat();
       }
       this.room.players[seat].isAdmin = isAdminUser;
+      await this.refreshClans();
       ws.serializeAttachment({ user: user, admin: isAdminUser });
       wsSend(ws, { t: 'joined', code: this.room.code, rejoin: cameBack, seat: seat });
       await this.save();
@@ -2168,9 +3009,15 @@ export class Room {
 
     switch (msg.t) {
       case 'chat': {
-        const text = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
-        if (!text) return;
+        const raw = String(msg.text || '').replace(/\s+/g, ' ').trim().slice(0, CHAT_MAX_TEXT);
+        if (!raw) return;
+        const st = await this.modState(user);
+        if (st.banned) { wsSend(ws, { t: 'error', code: 'banned' }); return; }
+        if (st.muted) { wsSend(ws, { t: 'error', code: 'muted' }); return; }
         if (!this.chatAllowed(user)) { wsSend(ws, { t: 'error', code: 'slowdown' }); return; }
+        const filtered = chatFilter(raw);
+        const text = filtered.text;
+        if (!text) return;
         const ch = msg.ch === 'team' ? 'team' : 'all';
         const team = ch === 'team' ? this.teamIndex(user) : -1;
         if (ch === 'team' && team < 0) return;
@@ -2233,6 +3080,7 @@ export class Room {
       case 'chatReact': {
         const emoji = String(msg.emoji || '');
         if (REACTIONS.indexOf(emoji) < 0) return;
+        if (this.throttled(user, 'react', 700)) return;
         const m = (this.room.chat || []).find((x) => x.id === String(msg.id || ''));
         if (!m || m.sys || m.deleted) return;
         if (!m.reactions) m.reactions = {};
@@ -2263,6 +3111,7 @@ export class Room {
 
       case 'chatAck':
       case 'chatSeen': {
+        if (this.throttled(user, 'ack', 350)) return;
         const field = msg.t === 'chatAck' ? 'ack' : 'seen';
         if (!this.room[field]) this.room[field] = {};
         const seq = Math.max(0, Math.min(Number(msg.seq) || 0, this.room.msgSeq || 0));
@@ -2273,6 +3122,7 @@ export class Room {
       }
 
       case 'typing': {
+        if (this.throttled(user, 'typing', 900)) return;
         if (!this.room.typing) this.room.typing = {};
         const tch = msg.ch === 'team' ? 'team' : 'all';
         if (msg.on) this.room.typing[user] = { at: Date.now(), ch: tch };
@@ -2350,6 +3200,7 @@ export class Room {
 
       case 'leave': {
         this.room.players.splice(seat, 1);
+        await this.refreshClans();
         this.pushSys('leave', user);
         await this.trimChat();
         if (this.room.match) { this.room.match = null; this.room.phase = 'lobby'; }
@@ -2822,7 +3673,9 @@ export class Tournament {
       if (!this.t) return json({ ok: false });
       const hit = this.findSlot(String(url.searchParams.get('code') || '').toUpperCase());
       if (!hit) return json({ ok: false });
-      return json({ ok: true, tour: this.t.id, round: hit.round, slot: hit.slot, mode: this.t.mode });
+      const sl = (this.t.rounds[hit.round] || [])[hit.slot] || {};
+      return json({ ok: true, tour: this.t.id, round: hit.round, slot: hit.slot, mode: this.t.mode,
+        a: (sl.a && sl.a.user) || '', b: (sl.b && sl.b.user) || '' });
     }
 
     if (path === '/result' && request.method === 'POST') {
@@ -2906,12 +3759,19 @@ export class Tournament {
   view(who) {
     const t = this.t || this.blank(Date.now());
     const entry = who ? t.entries.find((e) => e.user === who) : null;
+    /* a cup room code is an invitation for two players, not a public field:
+       everyone else sees the bracket without the way into a live table */
+    const rounds = (t.rounds || []).map((slots) => (slots || []).map((sl) => {
+      if (!sl) return sl;
+      const mine = !!who && ((sl.a && sl.a.user === who) || (sl.b && sl.b.user === who));
+      return { a: sl.a, b: sl.b, code: mine ? sl.code : '', winner: sl.winner, endedAt: sl.endedAt };
+    }));
     return {
       tour: {
         id: t.id, name: t.name, mode: t.mode, size: t.size, state: t.state,
         startAt: t.startAt, roundEndsAt: t.roundEndsAt || 0,
         entries: t.entries.map((e) => ({ user: e.user, name: e.name })),
-        rounds: t.rounds, champion: t.champion, runnerUp: t.runnerUp,
+        rounds: rounds, champion: t.champion, runnerUp: t.runnerUp,
         prizes: TOUR_PRIZES, history: (t.history || []).slice(0, 5)
       },
       me: !!entry
@@ -3058,3 +3918,12 @@ export class Tournament {
     }
   }
 }
+
+/* exported for tests/rating.mjs: the season rollover and the elo maths.
+   Workers only allow functions and handlers as exports, so the constants go
+   out through a function. */
+function ratingInfo() {
+  return { base: RATING_BASE, k: RATING_K, games: GAME_IDS.slice() };
+}
+
+export { seasonKey, ratingState, ratingDelta, ratingInfo };
